@@ -97,7 +97,7 @@ step without one, all its boxes).
   `logging.level.com.pinkkila.backend: DEBUG`.
 - [x] `application-prod.yaml`: `logging.level.com.pinkkila.backend: INFO`, `app.demo.nightly-reset.enabled: true`.
 - [x] `build.gradle`: `bootJar { archiveFileName = 'app.jar' }`, so the Dockerfile doesn't depend on the version.
-- [ ] **Check:** `bootRun` runs with `backend/` as its working directory, so Spring Boot finds
+- [x] **Check:** `bootRun` runs with `backend/` as its working directory, so Spring Boot finds
   `backend/compose.yaml`. The IntelliJ run configuration needs `backend/` as its working directory too. `.idea`
   isn't tracked, so if that isn't the default, you set it by hand.
 - [x] **Done when:** `./gradlew test` passes against Postgres 18; `./gradlew bootRun` starts Postgres from
@@ -105,18 +105,18 @@ step without one, all its boxes).
 
 ### Step 2 – Frontend scaffold cleanup and tooling
 
-- [ ] `index.html`: `lang="fi"` and the title "Työnjohto (demo)". A small SVG favicon of our own in `public/`
+- [x] `index.html`: `lang="fi"` and the title "Työnjohto (demo)". A small SVG favicon of our own in `public/`
   replaces the Vite one (decision 12).
-- [ ] Remove the template `App` content, `ThemeProvider` (decision 7), `src/assets/react.svg`, `public/vite.svg`
+- [x] Remove the template `App` content, `ThemeProvider` (decision 7), `src/assets/react.svg`, `public/vite.svg`
   and `frontend/README.md` (decision 12). `App` becomes a Finnish placeholder with the header "Työnjohto (demo)".
-- [ ] `vite.config.ts`: `server.proxy: { "/api": "http://localhost:8080" }`.
-- [ ] Scripts: `"typecheck": "tsc -b"` (decision 13), `"test": "vitest run"`.
-- [ ] Dependencies, both listed in the plan: `zod` and, as a dev dependency, `vitest`. The milestone-1 tests are
+- [x] `vite.config.ts`: `server.proxy: { "/api": "http://localhost:8080" }`.
+- [x] Scripts: `"typecheck": "tsc -b"` (decision 13), `"test": "vitest run"`.
+- [x] Dependencies, both listed in the plan: `zod` and, as a dev dependency, `vitest`. The milestone-1 tests are
   plain functions, so no `jsdom` is needed.
-- [ ] ESLint: a `no-restricted-syntax` rule with the selector `JSXAttribute[name.name='dangerouslySetInnerHTML']`
+- [x] ESLint: a `no-restricted-syntax` rule with the selector `JSXAttribute[name.name='dangerouslySetInnerHTML']`
   and a clear message, replacing `react/no-danger`.
-- [ ] **Done when:** lint, typecheck, test and build pass. I'll also check once by hand that a
-  `dangerouslySetInnerHTML` makes lint fail (not committed).
+- [x] **Done when:** lint, typecheck, test and build pass. `eslint.config.test.ts` (Vitest, type-checked through
+  `tsconfig.node.json`) proves that a `dangerouslySetInnerHTML` makes lint fail and that ordinary JSX passes.
 
 ### Step 3 – Dockerfile and the local full stack
 
@@ -523,7 +523,7 @@ customers, about 80 % `BIWEEKLY`, about 72 visits a week (about 720 in all) and 
 - [ ] The Boot 4 property name for `fail-on-unknown-properties` (step 7).
 - [x] Whether Flyway supports Postgres 18 without warnings (step 8).
 - [ ] Whether the `node:26` image ships Corepack (step 3).
-- [ ] That the IntelliJ run configuration's working directory is `backend/`, so Spring Boot finds
+- [x] That the IntelliJ run configuration's working directory is `backend/`, so Spring Boot finds
   `backend/compose.yaml` (step 1).
 - [ ] If the generator's targets and the scenario layout ever clash, the rules win: the test fails, and the
   generator is never bent to break a rule.

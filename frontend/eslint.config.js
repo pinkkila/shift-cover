@@ -20,6 +20,14 @@ export default defineConfig([
     },
     rules: {
       'react-refresh/only-export-components': 'off',
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+          message:
+            "Don't use dangerouslySetInnerHTML: it bypasses React's escaping (XSS). Render text as children instead.",
+        },
+      ],
     },
   },
 ])

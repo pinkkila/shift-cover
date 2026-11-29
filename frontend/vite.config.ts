@@ -11,4 +11,8 @@ export default defineConfig({
       "@": resolve(import.meta.dirname, "./src"),
     },
   },
+  server: {
+    // In development the API runs on Spring Boot. In the image, the backend serves the frontend on the same origin.
+    proxy: { "/api": "http://localhost:8080" },
+  },
 })
