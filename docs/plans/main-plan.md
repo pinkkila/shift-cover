@@ -403,8 +403,9 @@ other 5xx becomes 500 `INTERNAL_ERROR`.
   becomes `SCHEDULE_CONFLICT`. The rest become a generic `DATA_CONFLICT`. Read the constraint name from the
   driver (`PSQLException.getServerErrorMessage().getConstraint()`) instead of parsing the message text.
 - As a safety net for anything that gets past the advice (e.g. errors thrown in filters):
-  `server.error.include-stacktrace=never`, `server.error.include-message=never`,
-  `server.error.include-binding-errors=never`, `server.error.include-exception=false`.
+  `spring.web.error.include-stacktrace=never`, `spring.web.error.include-message=never`,
+  `spring.web.error.include-binding-errors=never`, `spring.web.error.include-exception=false`. These are the
+  Spring Boot 4 names; the old `server.error.*` properties are no longer read.
 - Controllers return **DTO records only, never aggregates**, so a new field in an aggregate can't leak by
   accident.
 
@@ -940,7 +941,9 @@ README.md           in Finnish
   the internal Docker network.
 - **Firewall:** 80 and 443 open, SSH (22) only from your own IP.
 - **Secrets:** DB password etc. in `.env` on the server. `.env.example` in the repo, `.env` in `.gitignore`.
-- **Actuator:** `management.endpoints.web.exposure.include=health`, `management.endpoint.health.show-details=never`.
+- **Actuator:** `management.endpoints.web.exposure.include=health`, `management.endpoint.health.show-details=never`
+  and `management.endpoint.health.probes.enabled=false`. Spring Boot 4 enables the liveness and readiness probes
+  everywhere; nothing here uses them, and without them `/actuator/health` returns only the status.
 - **Domain and DNS:** the demo runs at **`https://shift-cover.pinkkila.com`**. `pinkkila.com` is managed in
   Route 53.
     - Give the instance a fixed address: an EC2 **Elastic IP**. Without one, the public IP changes whenever the instance

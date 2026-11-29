@@ -41,3 +41,8 @@ dependencies {
 tasks.named('test') {
     useJUnitPlatform()
 }
+
+tasks.named('bootJar') {
+    // A fixed name, so the Dockerfile doesn't depend on the version.
+    archiveFileName = 'app.jar'
+}

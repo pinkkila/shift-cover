@@ -1,0 +1,23 @@
+# Development database only, with local-only credentials. Spring Boot's Docker Compose support starts it when the
+# app runs with backend/ as its working directory (./gradlew bootRun, or BackendApplication in the IDE).
+services:
+  postgres:
+    image: 'postgres:18'
+    environment:
+      POSTGRES_DB: 'shiftcover'
+      POSTGRES_USER: 'shiftcover'
+      POSTGRES_PASSWORD: 'shiftcover'
+    ports:
+      - '127.0.0.1:5432:5432'
+    healthcheck:
+      # Over TCP, not the socket: on the first start, the temporary init server listens only on the socket.
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U shiftcover -d shiftcover']
+      interval: 2s
+      timeout: 5s
+      retries: 15
+    volumes:
+      # Postgres 18 keeps its data under /var/lib/postgresql/18/docker, so the volume mounts the parent.
+      - 'postgres-data:/var/lib/postgresql'
+
+volumes:
+  postgres-data:

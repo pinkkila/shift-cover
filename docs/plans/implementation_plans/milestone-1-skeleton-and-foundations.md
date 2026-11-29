@@ -80,24 +80,27 @@ step without one, all its boxes).
 
 ### Step 1 – Backend scaffold to the plan
 
-- [ ] `TestcontainersConfiguration`: `postgres:latest` → `postgres:18`.
-- [ ] Move the root `compose.yaml` to `backend/compose.yaml`, the dev file (decision 11): `postgres:18`, local-only
+- [x] `TestcontainersConfiguration`: `postgres:latest` → `postgres:18`.
+- [x] Move the root `compose.yaml` to `backend/compose.yaml`, the dev file (decision 11): `postgres:18`, local-only
   credentials (`shiftcover` / `shiftcover`), a `pg_isready` healthcheck, a named volume on `/var/lib/postgresql`
   (Postgres 18 layout) and the port `127.0.0.1:5432:5432`. Spring Boot finds it without any
   `spring.docker.compose.*` properties.
-- [ ] `application.yaml` (shared):
+- [x] `application.yaml` (shared):
     - `spring.profiles.default: dev`;
-    - the error safety net `server.error.include-stacktrace: never`, `include-message: never`,
-      `include-binding-errors: never`, `include-exception: false`;
-    - `management.endpoints.web.exposure.include: health`, `management.endpoint.health.show-details: never`.
-- [ ] `application-dev.yaml`: `logging.level.org.springframework.jdbc.core: DEBUG`,
+    - the error safety net `spring.web.error.include-stacktrace: never`, `include-message: never`,
+      `include-binding-errors: never`, `include-exception: false` (the Spring Boot 4 names; the old
+      `server.error.*` properties are no longer read);
+    - `management.endpoints.web.exposure.include: health`, `management.endpoint.health.show-details: never`,
+      `management.endpoint.health.probes.enabled: false` (Spring Boot 4 enables the liveness and readiness probes
+      everywhere, and nothing here uses them).
+- [x] `application-dev.yaml`: `logging.level.org.springframework.jdbc.core: DEBUG`,
   `logging.level.com.pinkkila.backend: DEBUG`.
-- [ ] `application-prod.yaml`: `logging.level.com.pinkkila.backend: INFO`, `app.demo.nightly-reset.enabled: true`.
-- [ ] `build.gradle`: `bootJar { archiveFileName = 'app.jar' }`, so the Dockerfile doesn't depend on the version.
+- [x] `application-prod.yaml`: `logging.level.com.pinkkila.backend: INFO`, `app.demo.nightly-reset.enabled: true`.
+- [x] `build.gradle`: `bootJar { archiveFileName = 'app.jar' }`, so the Dockerfile doesn't depend on the version.
 - [ ] **Check:** `bootRun` runs with `backend/` as its working directory, so Spring Boot finds
   `backend/compose.yaml`. The IntelliJ run configuration needs `backend/` as its working directory too. `.idea`
   isn't tracked, so if that isn't the default, you set it by hand.
-- [ ] **Done when:** `./gradlew test` passes against Postgres 18; `./gradlew bootRun` starts Postgres from
+- [x] **Done when:** `./gradlew test` passes against Postgres 18; `./gradlew bootRun` starts Postgres from
   `backend/compose.yaml` and the app, and `/actuator/health` returns `{"status":"UP"}` and nothing else.
 
 ### Step 2 – Frontend scaffold cleanup and tooling
@@ -518,7 +521,7 @@ customers, about 80 % `BIWEEKLY`, about 72 visits a week (about 720 in all) and 
   I'll check the imports against the current docs.
 - [ ] That Jackson 3 really renders the ProblemDetail properties top-level (step 7 asserts it).
 - [ ] The Boot 4 property name for `fail-on-unknown-properties` (step 7).
-- [ ] Whether Flyway supports Postgres 18 without warnings (step 8).
+- [x] Whether Flyway supports Postgres 18 without warnings (step 8).
 - [ ] Whether the `node:26` image ships Corepack (step 3).
 - [ ] That the IntelliJ run configuration's working directory is `backend/`, so Spring Boot finds
   `backend/compose.yaml` (step 1).

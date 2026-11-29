@@ -1,3 +1,27 @@
 spring:
   application:
     name: backend
+  profiles:
+    # The IDE, bootRun, bootTestRun and the tests run as dev. Both containers set SPRING_PROFILES_ACTIVE=prod.
+    default: dev
+  web:
+    error:
+      # Safety net for errors that never reach GlobalExceptionHandler (e.g. thrown in a filter).
+      # Spring Boot 4 name: the old server.error.* properties are no longer read.
+      include-stacktrace: never
+      include-message: never
+      include-binding-errors: never
+      include-exception: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      # Spring Boot 4 enables the liveness and readiness probes everywhere. Nothing here uses them, and without
+      # them /actuator/health returns only the status.
+      probes:
+        enabled: false
