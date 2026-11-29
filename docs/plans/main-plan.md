@@ -390,7 +390,7 @@ Spring's default error JSON, an HTML error page or a stack trace.
 
 - `detail` is always written by us for the user. **Never** copy `ex.getMessage()` into a response. Example:
   Jackson's message for a bad enum value contains the full Java class name
-  (`com.pinkkila.shiftcover.absence.AbsenceType`). `MALFORMED_REQUEST` returns "Pyynnön muoto on virheellinen."
+  (`com.pinkkila.backend.absence.AbsenceType`). `MALFORMED_REQUEST` returns "Pyynnön muoto on virheellinen."
   instead.
 - 500 responses contain only the generic text "Odottamaton virhe. Virhetunnus: …". The stack trace, exception
   message, SQL and constraint names go to the log only.
@@ -492,8 +492,9 @@ record CancelVisitRequest(
 - Absence range: `startDate` today or later, `endDate` not before `startDate`, at most 14 days. A broken range is
   `INVALID_ABSENCE_RANGE` (422), a start in the past `DATE_IN_PAST`.
 - A manually entered reschedule date only has to be today or later; the rules then check working days and hours.
-- The reassign and reschedule checks, the ranker and the slot finder all call **the same rule code**
-  (`ScheduleRules`). The suggestions and the final save can never disagree.
+- The reassign and reschedule checks, the ranker, the slot finder and the demo data generator all call **the same
+  rule code** (`ScheduleRules`). The suggestions and the final save can never disagree, and the seeded days pass
+  the same rules.
 - Failures throw `RuleViolationException` with a list of rule codes and become 422 with `violations[]`.
 
 **3. Database: the last line of defense**
@@ -543,8 +544,7 @@ record CancelVisitRequest(
     - 404 `NOT_FOUND` on a visit action -> refetch and say that the demo may have been reset;
     - 500 -> a toast with the `errorId`.
 - **XSS:** React escapes text by default, so the rules are:
-    - never use `dangerouslySetInnerHTML` (enforced with the ESLint rule `react/no-danger` from
-      `eslint-plugin-react`);
+    - never use `dangerouslySetInnerHTML` (enforced with ESLint's core `no-restricted-syntax` rule);
     - never put user input into `href`/`src`;
     - render the customer message as plain text (`whitespace-pre-line`).
 - **Don't strip characters.** Names like "O'Connor" or "Åkerlund" must work. Trim and limit length on input, and
@@ -705,10 +705,12 @@ Kaikki muutokset poistuvat kaikilta kokeilijoilta."
 marked Aino absent when the next reviewer arrives. Three cheap safeguards instead of per-visitor sandboxes (which
 would add a tenant column to every table, query and constraint):
 
-- **Nightly reset:** `DemoResetJob` runs the same reset at 03:00
-  (`@Scheduled(cron = "0 0 3 * * *", zone = "Europe/Helsinki")`), behind `app.demo.nightly-reset.enabled`. It is
-  off in tests, which call the reset directly. It also keeps "today" populated when the app runs for weeks
-  without a restart.
+- **Nightly reset:** `DemoResetJob` runs the same reset at midnight
+  (`@Scheduled(cron = "0 0 0 * * *", zone = "Europe/Helsinki")`), behind `app.demo.nightly-reset.enabled`. It runs
+  at midnight because the data and the scenario are built for one "today": a later run would leave the hours after
+  midnight on a new day whose data has no scenario. Midnight also stays clear of the DST change, which in Finland
+  happens between 03:00 and 04:00. It is off in tests, which call the reset directly. It also keeps "today"
+  populated when the app runs for weeks without a restart.
 - **State-aware hint:** `GET /api/demo/scenario` returns the scenario cleaner, the scenario date and a state
   (`NOT_STARTED`, `IN_PROGRESS`, `COMPLETED`). The "Kokeile näin" banner changes with it (texts below).
 - **README note:** "Demo on jaettu: kaikki kokeilijat näkevät samat tiedot. Tiedot nollautuvat joka yö, ja voit
@@ -732,8 +734,8 @@ only on hand-made visits.
   history too.
 - Fictional names only, `@example.com` emails, obviously fake phone numbers. No real addresses or people.
 - The generator must respect every database constraint, including both exclusion constraints, and every rule in
-  `ScheduleRules`. A test runs it against Testcontainers Postgres, so a generator bug fails in CI instead of
-  breaking the deployed demo.
+  `ScheduleRules`: it checks every visit it places with `ScheduleRules` itself. A test runs it against
+  Testcontainers Postgres, so a generator bug fails in CI instead of breaking the deployed demo.
 
 **Aino's scenario day.** One designated cleaner, Aino, whose day on the scenario date is set up so that reporting
 her absence shows **every branch**:
@@ -772,14 +774,17 @@ the next Monday:
   tests.
 - Java toolchain in `build.gradle`: `java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }`. Use the
   Gradle wrapper from start.spring.io.
-- Dev convenience: `TestShiftCoverApplication` (in `src/test`) with the `@ServiceConnection` Postgres container
-  from `TestcontainersConfiguration`, so `./gradlew bootTestRun` starts the app with a throwaway database. This is
-  the only dev database setup: no `spring-boot-docker-compose` dependency and no `../../compose.yaml`.
-- **One Postgres version everywhere:** `postgres:18` in Testcontainers, `docker-compose.yml` and the deploy
+- Dev database: `spring-boot-docker-compose` (`developmentOnly`, so it is never in the jar, the image or the
+  tests) with `backend/compose.yaml`, which holds Postgres only. Running `BackendApplication` from the IDE or with
+  `./gradlew bootRun` starts that Postgres, because both run in `backend/`, where Spring Boot looks for the file.
+  The root `compose.yaml` is the reviewers' local start (Postgres + app) and isn't used in development.
+  `TestBackendApplication` (in `src/test`) with the `@ServiceConnection` Postgres container from
+  `TestcontainersConfiguration` works too: `./gradlew bootTestRun` starts the app with a throwaway database.
+- **One Postgres version everywhere:** `postgres:18` in Testcontainers, both compose files and the deploy
   compose, never `latest`. A local `latest` tag can be months old, so tests and prod would quietly run different
   versions. From 18 on, the image keeps its data under `/var/lib/postgresql/18/docker`, so the compose volumes
   mount `/var/lib/postgresql`, not `/var/lib/postgresql/data`.
-- Package by feature under `com.pinkkila.shiftcover`: `visit` (including `CustomerMessages`), `absence`,
+- Package by feature under `com.pinkkila.backend`: `visit` (including `CustomerMessages`), `absence`,
   `scheduling` (ranker, rules, slot finder, travel time), `audit`, `demo`, `dayboard` (read queries), plus
   `shared.web` (`ProblemType`, `GlobalExceptionHandler`, `ProblemDocsController`, `RequestIdFilter`).
 
@@ -789,7 +794,7 @@ the next Monday:
 - Dependencies approved by this plan: Tailwind + shadcn/ui, lucide-react, TanStack Query (server state,
   invalidation after mutations), Zod (forms, API responses and ProblemDetail), react-hook-form +
   `@hookform/resolvers` with shadcn `Field` components (via react-hook-form's `Controller`). Dev: Vitest,
-  Playwright, `eslint-plugin-react` (for `react/no-danger`).
+  Playwright.
 - `src/api/client.ts` (`apiFetch`, `ApiError`), `src/api/schemas.ts` (Zod), `src/lib/errors.ts` (code -> Finnish
   message).
 - Views: Päivänäkymä (with the Avoimet käynnit panel) and Muutosloki. Tabs are enough; no router library. The
@@ -817,20 +822,22 @@ backend/
   build.gradle
   settings.gradle
   gradlew, gradle/wrapper/
-  src/main/java/com/pinkkila/shiftcover/{visit,absence,scheduling,audit,demo,dayboard,shared/web}
+  compose.yaml      postgres only, for local development (Spring Boot's Docker Compose support)
+  src/main/java/com/pinkkila/backend/{visit,absence,scheduling,audit,demo,dayboard,shared/web}
   src/main/resources/application.yaml, application-dev.yaml, application-prod.yaml
   src/main/resources/db/migration/V1__schema.sql
-  src/test/java/com/pinkkila/shiftcover/...
+  src/test/java/com/pinkkila/backend/...
 frontend/           Vite app (pnpm)
   e2e/              Playwright tests
 Dockerfile          multi-stage: node build -> gradle bootJar -> JRE runtime (non-root)
-docker-compose.yml  postgres + app (local)
+compose.yaml        postgres + app: the local start for reviewers (docker compose up)
 deploy/
   docker-compose.prod.yml   caddy + app + postgres, no host ports except Caddy 80/443
   Caddyfile                 HTTPS + security headers
 .env.example        committed; .env is git-ignored
 .github/workflows/  CI
 docs/plans/         this plan
+  implementation_plans/     one implementation plan per milestone
 docs/adr/           five short ADRs in English, linked from the README
 LICENSE             MIT
 README.md           in Finnish
@@ -905,8 +912,9 @@ README.md           in Finnish
     - open a visit and go back (`page.goBack()`) -> the dialog closes and the board is still open; then move a
       visit from the board to a suggested slot -> it shows at the new time.
 - **CI (GitHub Actions):** `actions/setup-java` (Temurin 25) + `gradle/actions/setup-gradle` (caching),
-  `./gradlew test`; frontend with pnpm (`pnpm/action-setup`): lint (including `react/no-danger`) + typecheck +
-  Vitest + build. (Should item 5) E2E against compose.
+  `./gradlew test`; frontend with pnpm (`pnpm/action-setup`): lint (including the `dangerouslySetInnerHTML` ban)
+  + typecheck + Vitest + build. On `main`, a third job builds the image and pushes it to GHCR (see Deployment).
+  (Should item 5) E2E against compose.
 - Manual test checklist in the README (including phone width, the reset button and a check of the response
   headers in the deployed app).
 
@@ -946,9 +954,10 @@ README.md           in Finnish
   ```
   Check that the app still works with this CSP, including "Kopioi viesti".
 - JVM flag: `-XX:MaxRAMPercentage=60`. Spring profile `prod` (no SQL logging).
-- Deploy: GitHub Actions builds and pushes the image (GHCR or ECR), then on the server
-  `docker compose pull && docker compose up -d`. A plain `git pull && docker compose up -d --build` on the server
-  is also fine.
+- Deploy: GitHub Actions builds a `linux/arm64` image (the `t4g` instance is ARM64) and pushes it to GHCR. On the
+  server, run `docker compose pull && docker compose up -d` by hand: SSH is open only from your own IP, so the
+  workflow never logs in to the server. The image isn't built on the server, because a Gradle + pnpm build in 2 GB
+  next to the running app and Postgres risks running out of memory.
 - The skeleton is deployed in milestone 1, not at the end.
 - **Release check:** open the link in a private window and on a phone, check the response headers (browser dev
   tools or securityheaders.com), and add a free uptime monitor.
@@ -956,15 +965,15 @@ README.md           in Finnish
 ## Milestones
 
 1. **Skeleton and foundations:** Gradle project, Vite app, compose, Flyway `V1__schema.sql` (with all
-   constraints, including both exclusion constraints), aggregates + repositories, relative seed generator (full
-   size and history) + nightly reset job, `DayBoardQuery` + `GET /api/day`, read-only board in both layouts (timeline
-   and phone list). **Also:** `GlobalExceptionHandler` + error catalogue, `RequestIdFilter`, dev/prod logging profiles,
-   `apiFetch`
-   with ProblemDetail parsing. Deployed with HTTPS and the hardened compose. (These are cheap to build first and painful
-   to retrofit.)
-2. **Core exception:** absence with a date range and `AbsenceType` -> flagged visits -> `ScheduleRules` and ranker
-   (TDD) -> open visits panel + visit dialog with suggestions -> reassign with validation and 422/409 handling ->
-   Tuuraaja badge. `DemoScenarioTest` starts here.
+   constraints, including both exclusion constraints), aggregates + repositories, travel time and the five hard
+   rules of `ScheduleRules` (TDD; the generator checks every visit it places with them), relative seed generator
+   (full size and history) + nightly reset job, `DayBoardQuery` + `GET /api/day`, read-only board in both layouts
+   (timeline and phone list). **Also:** `GlobalExceptionHandler` + error catalogue, `RequestIdFilter`, dev/prod
+   logging profiles, `apiFetch` with ProblemDetail parsing. CI (tests + the image to GHCR), deployed with HTTPS and
+   the hardened compose. (These are cheap to build first and painful to retrofit.)
+2. **Core exception:** absence with a date range and `AbsenceType` -> flagged visits -> ranker (TDD, on the hard
+   rules from milestone 1) and the action checks -> open visits panel + visit dialog with suggestions -> reassign
+   with validation and 422/409 handling -> Tuuraaja badge. `DemoScenarioTest` starts here.
 3. **No-substitute path and the normal workflow:** slot finder (TDD) + reschedule options + reschedule (the same
    dialog moves any visit from the board), cancel with confirmation; the four message variants + "Kopioi viesti";
    change log view.
@@ -995,7 +1004,8 @@ The top of the README answers exactly what the assignment asks for, and fits on 
     - Without an ADR: one Docker image; Vite instead of Next.
 5. **Testaus:** what is tested and how to run the tests (`./gradlew test`, `pnpm test`, Playwright).
 6. **Jatkokehitys:** the out-of-scope list + next steps.
-7. **Käynnistysohje:** `docker compose up` -> http://localhost:8080. For development: `./gradlew bootTestRun` +
+7. **Käynnistysohje:** `docker compose up` -> http://localhost:8080. For development: `./gradlew bootRun`
+   (starts Postgres through Docker Compose) or `./gradlew bootTestRun` (Testcontainers), plus
    `pnpm install && pnpm dev`.
 
 Below that, for readers who want more:
