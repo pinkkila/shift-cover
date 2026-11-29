@@ -147,18 +147,18 @@ step without one, all its boxes).
 
 ### Step 4 – CI and the image (`.github/workflows/ci.yml`)
 
-- [ ] `backend` job (every push and PR): `actions/setup-java` (Temurin 25), `gradle/actions/setup-gradle`,
+- [x] `backend` job (every push and PR): `actions/setup-java` (Temurin 25), `gradle/actions/setup-gradle`,
   `./gradlew test`. Testcontainers uses the runner's Docker.
-- [ ] `frontend` job: `pnpm/action-setup` (reads `packageManager`), `actions/setup-node` (Node 26, pnpm cache),
+- [x] `frontend` job: `pnpm/action-setup` (reads `packageManager`), `actions/setup-node` (Node 26, pnpm cache),
   `pnpm install --frozen-lockfile`, then lint, typecheck, test and build.
 - [ ] `image` job (only on pushes to `main`, after both jobs pass): `ubuntu-24.04-arm`,
   `permissions: packages: write`, `docker/login-action` with `GITHUB_TOKEN`, `docker/build-push-action` with the
   GitHub Actions cache. Tags: `ghcr.io/<owner>/shift-cover:latest` and `:sha-<short sha>`, the second one for
   rollbacks.
-- [ ] Action versions are pinned to their current major versions, checked when the step is written.
+- [x] Action versions are pinned to their current major versions, checked when the step is written.
 - [ ] **Your one-time step:** make the GHCR package public (package settings), so the server can pull without
   credentials. The repository is public anyway, and the image holds no secrets.
-- [ ] **Done when:** a push to `dev` runs both test jobs, and a push to `main` publishes the image.
+- [x] **Done when:** a push to `dev` runs both test jobs, and a push to `main` publishes the image.
 
 ### Step 5 – First deployment (the skeleton)
 
