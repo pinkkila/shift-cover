@@ -195,14 +195,14 @@ errors the `errorId` ("Virhetunnus: 3f2a…").
 Spring Data JDBC is built around aggregates (DDD style). One repository per aggregate root, child entities saved
 and loaded together with their root, and references **between** aggregates by ID only.
 
-| Aggregate root | Children (own tables)                        | References by ID                                                    | Key fields                                                                                              |
-|----------------|----------------------------------------------|---------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------|
-| `Cleaner`      | `CleanerRestriction` (`cleaner_restriction`) | –                                                                   | name, home lat/lon, work start/end, `maxMinutesPerDay` (visit + travel minutes, see Substitute ranking) |
-| `Customer`     | `CustomerPet` (`customer_pet`)               | –                                                                   | name, fictional address, fake phone number, lat/lon, key handling type, notes                           |
-| `Contract`     | –                                            | customer, regular cleaner                                           | frequency (WEEKLY/BIWEEKLY), `firstVisitDate`, start time, duration                                     |
-| `Visit`        | –                                            | contract, customer, assigned cleaner, regular cleaner               | `visitDate`, `startTime`, `durationMinutes`, status, `@Version version`                                 |
-| `Absence`      | –                                            | cleaner                                                             | `startDate`, `endDate` (inclusive), `type` (`AbsenceType`), createdAt                                   |
-| `ChangeEvent`  | –                                            | visit (optional), absence (optional); at least one is set (`CHECK`) | type, actor ("Työnjohtaja (demo)"), summary, createdAt                                                  |
+| Aggregate root | Children (own tables)                        | References by ID                                                    | Key fields                                                                                                             |
+|----------------|----------------------------------------------|---------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------|
+| `Cleaner`      | `CleanerRestriction` (`cleaner_restriction`) | –                                                                   | first and last name, home lat/lon, work start/end, `maxMinutesPerDay` (visit + travel minutes, see Substitute ranking) |
+| `Customer`     | `CustomerPet` (`customer_pet`)               | –                                                                   | first and last name, fictional address, fake phone number, lat/lon, key handling type, notes                           |
+| `Contract`     | –                                            | customer, regular cleaner                                           | frequency (WEEKLY/BIWEEKLY), `firstVisitDate`, start time, duration                                                    |
+| `Visit`        | –                                            | contract, customer, assigned cleaner, regular cleaner               | `visitDate`, `startTime`, `durationMinutes`, status, `@Version version`                                                |
+| `Absence`      | –                                            | cleaner                                                             | `startDate`, `endDate` (inclusive), `type` (`AbsenceType`), createdAt                                                  |
+| `ChangeEvent`  | –                                            | visit (optional), absence (optional); at least one is set (`CHECK`) | type, actor ("Työnjohtaja (demo)"), summary, createdAt                                                                 |
 
 - `AbsenceType`: `SICK_LEAVE` (Sairauspoissaolo), `CHILD_CARE_LEAVE` (Tilapäinen hoitovapaa), `VACATION` (Loma),
   `OTHER` (Muu poissaolo). No free-text reason (see Data protection).
@@ -361,7 +361,7 @@ Spring's default error JSON, an HTML error page or a stack trace.
 | Situation                                                                                        | Status    | `code`                                          |
 |--------------------------------------------------------------------------------------------------|-----------|-------------------------------------------------|
 | Bean Validation failed (body or parameters)                                                      | 400       | `VALIDATION_FAILED` (+ `errors[]`)              |
-| Malformed JSON, unknown enum value, wrong parameter type (`?date=abc`)                           | 400       | `MALFORMED_REQUEST`                             |
+| Malformed JSON, unknown enum value, wrong parameter type (`?date=abc`), missing parameter        | 400       | `MALFORMED_REQUEST`                             |
 | Unknown ID or path                                                                               | 404       | `NOT_FOUND`                                     |
 | Wrong method / media type                                                                        | 405 / 415 | `METHOD_NOT_ALLOWED` / `UNSUPPORTED_MEDIA_TYPE` |
 | Stale client version or concurrent change                                                        | 409       | `VERSION_CONFLICT`                              |
@@ -370,6 +370,10 @@ Spring's default error JSON, an HTML error page or a stack trace.
 | Other database constraint violation                                                              | 409       | `DATA_CONFLICT` (generic detail)                |
 | Business rule broken (see the violation codes below)                                             | 422       | `RULE_VIOLATION` (+ `violations[]`)             |
 | Anything else                                                                                    | 500       | `INTERNAL_ERROR` (generic detail + `errorId`)   |
+
+Spring MVC can raise more exception types than the catalogue names (406, 413, …). So that `type`, `code`,
+`status` and `title` always come from one `ProblemType`, any other 4xx becomes 400 `MALFORMED_REQUEST` and any
+other 5xx becomes 500 `INTERNAL_ERROR`.
 
 **Violation codes.** The ranker's blockers and the 422 `violations[]` use the same codes, because both come from
 `ScheduleRules`:
@@ -413,6 +417,10 @@ Spring's default error JSON, an HTML error page or a stack trace.
 - `prod` profile: application packages at INFO. Plain text with `%X{requestId}` in the console pattern (must),
   or Spring Boot structured JSON logging with `logging.structured.format.console=ecs` (should item 1), which
   includes the MDC automatically.
+- `dev` is the default profile (`spring.profiles.default: dev`), so the IDE, `bootRun`, `bootTestRun` and the tests
+  need no setting. Both containers (the root `compose.yaml` and the deploy compose) set
+  `SPRING_PROFILES_ACTIVE=prod` explicitly, and the deploy check confirms `prod` in the startup log. Without it, the
+  app would quietly run with SQL logging and without the nightly reset.
 
 **Request ID (correlation ID):**
 
@@ -574,7 +582,8 @@ should be:
   Customer messages).
 - **Data minimization.** Key handling stores the type only, never codes. No personal identity numbers. Customer
   notes have a length limit. Drafted messages are not stored.
-- **Fake contact data.** Emails use `@example.com` (reserved for examples), and phone numbers are obviously fake.
+- **Fake contact data.** Phone numbers are obviously fake. No email is stored, because nothing in the demo uses
+  one; if one is ever added, it uses `@example.com` (reserved for examples).
 - **API returns only what the view needs.** DTOs, never aggregates (see Error handling).
 - **Logs contain IDs, not personal data** (see Logging).
 
@@ -674,6 +683,9 @@ backoff, uses the row ID as the idempotency key so a retry never sends twice, an
 All errors follow the ProblemDetail catalogue above. The 200 responses of reassign, reschedule and cancel include
 `customerMessage` (see Customer messages).
 
+Dates are ISO `YYYY-MM-DD` strings and times are `HH:mm` strings (`@JsonFormat`), in requests and responses alike,
+so the Zod schemas can check a fixed contract.
+
 ```
 GET    /api/day?date=YYYY-MM-DD            cleaners + visits + absences for one day
 GET    /api/open-visits                     every NEEDS_REASSIGNMENT visit from today on, by date and start time
@@ -692,9 +704,10 @@ GET    /problems/{slug}                     error type documentation (HTML, outs
 
 ## Seed data = demo script
 
-Generate the data **relative to today** (via an injectable `java.time.Clock`, timezone `Europe/Helsinki`) on
-startup, on a manual reset and every night, so the demo always has a populated "today". If today is a weekend,
-the board opens on the next weekday, and that weekday is the scenario date.
+Generate the data **relative to today** (via an injectable `java.time.Clock` in `Europe/Helsinki`, never the
+system zone, because the containers run in UTC) on startup, on a manual reset and every night, so the demo always
+has a populated "today". If today is a weekend, the board opens on the next weekday, and that weekday is the
+scenario date.
 
 **Reset** = truncate the tables and regenerate, in one transaction. Truncate **without** `RESTART IDENTITY`: the ID
 sequences keep counting, so a stale browser tab that sends "reassign visit 41, version 0" gets a 404 instead of
@@ -732,7 +745,7 @@ only on hand-made visits.
 - Visits from six weeks back to four weeks ahead (about 720). The past visits are the history behind "has visited
   this customer before". About 5 % of them were done by a substitute, so cleaners other than the regular one have
   history too.
-- Fictional names only, `@example.com` emails, obviously fake phone numbers. No real addresses or people.
+- Fictional names only, obviously fake phone numbers and no email addresses. No real addresses or people.
 - The generator must respect every database constraint, including both exclusion constraints, and every rule in
   `ScheduleRules`: it checks every visit it places with `ScheduleRules` itself. A test runs it against
   Testcontainers Postgres, so a generator bug fails in CI instead of breaking the deployed demo.
@@ -784,9 +797,11 @@ the next Monday:
   compose, never `latest`. A local `latest` tag can be months old, so tests and prod would quietly run different
   versions. From 18 on, the image keeps its data under `/var/lib/postgresql/18/docker`, so the compose volumes
   mount `/var/lib/postgresql`, not `/var/lib/postgresql/data`.
-- Package by feature under `com.pinkkila.backend`: `visit` (including `CustomerMessages`), `absence`,
-  `scheduling` (ranker, rules, slot finder, travel time), `audit`, `demo`, `dayboard` (read queries), plus
-  `shared.web` (`ProblemType`, `GlobalExceptionHandler`, `ProblemDocsController`, `RequestIdFilter`).
+- Package by feature under `com.pinkkila.backend`: `cleaner` (`Cleaner`, `CleanerRestriction`), `customer`
+  (`Customer`, `CustomerPet` and `Contract`, because a contract is the customer's agreement), `visit` (including
+  `CustomerMessages`), `absence`, `scheduling` (ranker, rules, slot finder, travel time), `audit`, `demo`,
+  `dayboard` (read queries), plus `shared` (`ClockConfig`) and `shared.web` (`ProblemType`,
+  `GlobalExceptionHandler`, `ProblemDocsController`, `RequestIdFilter`).
 
 **Frontend:** Vite + React + TypeScript (not Next.js; see below), **pnpm** (version pinned in the
 `packageManager` field of `package.json`)
@@ -823,7 +838,7 @@ backend/
   settings.gradle
   gradlew, gradle/wrapper/
   compose.yaml      postgres only, for local development (Spring Boot's Docker Compose support)
-  src/main/java/com/pinkkila/backend/{visit,absence,scheduling,audit,demo,dayboard,shared/web}
+  src/main/java/com/pinkkila/backend/{cleaner,customer,visit,absence,scheduling,audit,demo,dayboard,shared,shared/web}
   src/main/resources/application.yaml, application-dev.yaml, application-prod.yaml
   src/main/resources/db/migration/V1__schema.sql
   src/test/java/com/pinkkila/backend/...
@@ -968,12 +983,13 @@ README.md           in Finnish
    constraints, including both exclusion constraints), aggregates + repositories, travel time and the five hard
    rules of `ScheduleRules` (TDD; the generator checks every visit it places with them), relative seed generator
    (full size and history) + nightly reset job, `DayBoardQuery` + `GET /api/day`, read-only board in both layouts
-   (timeline and phone list). **Also:** `GlobalExceptionHandler` + error catalogue, `RequestIdFilter`, dev/prod
-   logging profiles, `apiFetch` with ProblemDetail parsing. CI (tests + the image to GHCR), deployed with HTTPS and
-   the hardened compose. (These are cheap to build first and painful to retrofit.)
+   (timeline and phone list) with the text badges ("Poissa", "Avoin", "Tuuraaja", "Peruttu"). **Also:**
+   `GlobalExceptionHandler` + error catalogue, `RequestIdFilter`, dev/prod logging profiles, `apiFetch` with
+   ProblemDetail parsing. CI (tests + the image to GHCR), deployed with HTTPS and the hardened compose. (These are
+   cheap to build first and painful to retrofit.)
 2. **Core exception:** absence with a date range and `AbsenceType` -> flagged visits -> ranker (TDD, on the hard
    rules from milestone 1) and the action checks -> open visits panel + visit dialog with suggestions -> reassign
-   with validation and 422/409 handling -> Tuuraaja badge. `DemoScenarioTest` starts here.
+   with validation and 422/409 handling. `DemoScenarioTest` starts here.
 3. **No-substitute path and the normal workflow:** slot finder (TDD) + reschedule options + reschedule (the same
    dialog moves any visit from the board), cancel with confirmation; the four message variants + "Kopioi viesti";
    change log view.

@@ -32,28 +32,29 @@ here (the generator checks every visit it places with them).
 visits panel, customer messages, the change log view, the hint banner, the reset endpoint and button, Playwright.
 What exactly moves to milestone 2 is listed at the end, so nothing gets lost.
 
-## Decisions this plan makes
+## Decisions (approved 2026-11-29)
 
-The main plan leaves these open. Each one is my proposal. Say if you want any of them changed.
+The main plan left these open. All of them were approved on 2026-11-29, and the ones that change the main plan's
+content (1, 2, 3, 4, 8, 9, 14 and 16) are edited into it.
 
 | #  | Decision                                                                                                                                                                         | Why                                                                                                                                                                                                         |
 |----|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | 1  | Two more feature packages: `cleaner` (`Cleaner`, `CleanerRestriction`) and `customer` (`Customer`, `CustomerPet`, `Contract`).                                                    | The main plan's package list has no home for these three aggregates. `Contract` goes with `Customer` because a contract is the customer's agreement.                                                         |
 | 2  | Names are stored as `first_name` + `last_name`, for cleaners and customers alike.                                                                                                | Messages and the board use first names ("Hei Liisa!", "Bea"). Splitting a full name breaks on names like "Anna Maria Virtanen".                                                                              |
 | 3  | No email column.                                                                                                                                                                 | Nothing in the demo uses an email (data minimization). The `@example.com` rule applies if one is ever added.                                                                                                |
-| 4  | `spring.profiles.default: dev`. Both containers (the root `compose.yaml` and the deploy compose) set `SPRING_PROFILES_ACTIVE=prod` explicitly.                                   | No run configuration has to set a profile: the IDE, `bootRun` and `bootTestRun` get `dev` by default. Tests run with `dev` too, which only makes the test output more verbose (SQL and the app's DEBUG lines). |
+| 4  | `spring.profiles.default: dev`. Both containers (the root `compose.yaml` and the deploy compose) set `SPRING_PROFILES_ACTIVE=prod` explicitly, and the deploy checks (steps 5 and 15) confirm `prod` in the startup log. | No run configuration has to set a profile: the IDE, `bootRun` and `bootTestRun` get `dev` by default. Tests run with `dev` too, which only makes the test output more verbose (SQL and the app's DEBUG lines). Without the variable, a container would quietly run `dev`: SQL logging in prod and no nightly reset. |
 | 5  | The board's default date comes from `GET /api/demo/scenario`, built now without `state` (that is added in milestone 2).                                                          | The server owns "today" (the injected `Clock`, Europe/Helsinki) and the weekend rule, so the frontend never computes "today" from the device clock. The hint banner later uses the same endpoint.          |
 | 6  | Date picker: previous/next buttons plus a native `<input type="date">`.                                                                                                           | shadcn's Calendar needs `react-day-picker` and `date-fns`, which the plan doesn't list. The native input opens the phone's own picker, and its value is already `YYYY-MM-DD`, so nothing is parsed with `new Date(string)`. |
 | 7  | Remove the template's `ThemeProvider` (dark mode toggled by a hidden "d" key).                                                                                                   | The plan has no dark mode. A hidden hotkey would surprise a reviewer, and one theme is one set of states to check at 375 px.                                                                                |
-| 8  | Times in the API are `"HH:mm"` strings (`@JsonFormat`). Dates are ISO `YYYY-MM-DD`.                                                                                               | It's a fixed contract that the Zod schemas can check, whatever Jackson's default for `LocalTime` is.                                                                                                       |
+| 8  | Times in the API are `"HH:mm"` strings (`@JsonFormat`). Dates are ISO `YYYY-MM-DD`. Step 12's MockMvc test asserts one `startTime` exactly. | It's a fixed contract that the Zod schemas can check, whatever Jackson's default for `LocalTime` is. A forgotten `@JsonFormat` then fails a backend test, not only the Zod check in the browser. |
 | 9  | Exceptions that the catalogue doesn't name: an unmapped 4xx becomes 400 `MALFORMED_REQUEST`, an unmapped 5xx becomes 500 `INTERNAL_ERROR`. A missing request parameter is `MALFORMED_REQUEST`. | `type`, `code`, `status` and `title` must always come from one `ProblemType`. Spring can raise more exception types (406, 413, …) than the catalogue lists.                                                 |
-| 10 | The image job runs natively on GitHub's arm64 runner (`ubuntu-24.04-arm`).                                                                                                        | In my earlier question I described cross-building (native build stages, an arm64 JRE stage). The native runner is simpler: no QEMU and no platform flags in the Dockerfile. It is free for public repositories; if the repo is still private at that step, the fallback is QEMU. |
-| 11 | Two compose files: `backend/compose.yaml` for development (Postgres only, port `127.0.0.1:5432:5432`) and the root `compose.yaml` for reviewers (Postgres + app, Postgres publishes no port). Approved. | Spring Boot finds the dev file in its working directory without extra properties, and the fixed port suits IntelliJ's database tool. In the reviewer file, the app reaches Postgres over the internal Docker network, so it can never clash with a Postgres already on the reviewer's machine. |
-| 12 | Delete the template leftovers: `frontend/README.md`, the template `App`, `vite.svg`, `react.svg`.                                                                                | The README is the root one (milestone 5). Template leftovers look unfinished to a reviewer.                                                                                                                 |
+| 10 | The image job runs natively on GitHub's arm64 runner (`ubuntu-24.04-arm`). | No QEMU emulation and no platform flags in the Dockerfile. The runner is free for public repositories, and this one is public. |
+| 11 | Two compose files: `backend/compose.yaml` for development (Postgres only, port `127.0.0.1:5432:5432`) and the root `compose.yaml` for reviewers (Postgres + app, Postgres publishes no port). | Spring Boot finds the dev file in its working directory without extra properties, and the fixed port suits IntelliJ's database tool. In the reviewer file, the app reaches Postgres over the internal Docker network, so it can never clash with a Postgres already on the reviewer's machine. |
+| 12 | Delete the template leftovers: `frontend/README.md`, the template `App`, `vite.svg`, `react.svg`. A small SVG favicon of our own in `public/` replaces `vite.svg`. | The README is the root one (milestone 5). Template leftovers look unfinished to a reviewer. Without a favicon link, browsers request `/favicon.ico`, which gets a 404 and leaves a blank tab icon. |
 | 13 | Fix the `typecheck` script to `tsc -b`.                                                                                                                                           | `tsc --noEmit` with the root `tsconfig.json` (`"files": []`) checks **0 files** today. Only `pnpm build` really type-checks.                                                                                |
-| 14 | Render the board's badges ("Poissa", "Avoin", "Tuuraaja", "Peruttu") now.                                                                                                         | `/api/day` returns status and the substitute flag anyway, and the seeded history already has substitute visits on past days. (The main plan lists the Tuuraaja badge under milestone 2.)                    |
+| 14 | Render the board's badges ("Poissa", "Avoin", "Tuuraaja", "Peruttu") now. The badge mapping is a plain function with a Vitest test. | `/api/day` returns status and the substitute flag anyway, and the seeded history already has substitute visits on past days. Only "Tuuraaja" can be seen in milestone 1: the seed has no absences and no open or cancelled visits (a seeded cancellation would have no change log entry), so the test covers the others. |
 | 15 | Basic loading, empty, weekend and error states now; milestone 4 polishes them.                                                                                                    | The board isn't usable without them.                                                                                                                                                                         |
-| 16 | The `Clock` bean lives in `shared` (`ClockConfig`). Tests use a `MutableClock` (a `Clock` subclass they move by hand).                                                             | One place for time, as CLAUDE.md requires. Tests move the clock and never sleep.                                                                                                                            |
+| 16 | The `Clock` bean lives in `shared` (`ClockConfig`) and is `Clock.system(ZoneId.of("Europe/Helsinki"))`, never `systemDefaultZone()`. Tests use a `MutableClock` (a `Clock` subclass they move by hand) in the same zone. | One place for time, as CLAUDE.md requires, and tests move the clock instead of sleeping. The containers run in UTC: with the system zone, the midnight reset (22:00 UTC, 21:00 in summer) would build the data for the previous day. |
 | 17 | Each domain exception gets its handler in the milestone that first throws it (all in milestone 2).                                                                                | Each handler is then tested through a real endpoint. Milestone 1 builds the complete `ProblemType` catalogue, the handler and every Spring MVC error path.                                                   |
 
 ## Resolved: nightly reset at 00:00
@@ -101,7 +102,8 @@ step without one, all its boxes).
 
 ### Step 2 – Frontend scaffold cleanup and tooling
 
-- [ ] `index.html`: `lang="fi"`, title "Työnjohto (demo)", the Vite favicon link removed.
+- [ ] `index.html`: `lang="fi"` and the title "Työnjohto (demo)". A small SVG favicon of our own in `public/`
+  replaces the Vite one (decision 12).
 - [ ] Remove the template `App` content, `ThemeProvider` (decision 7), `src/assets/react.svg`, `public/vite.svg`
   and `frontend/README.md` (decision 12). `App` becomes a Finnish placeholder with the header "Työnjohto (demo)".
 - [ ] `vite.config.ts`: `server.proxy: { "/api": "http://localhost:8080" }`.
@@ -180,7 +182,8 @@ step without one, all its boxes).
 - [ ] Clone the repo (or copy `deploy/` and `.env.example`), create `.env`, then pull and `up -d`.
 
 - [ ] **Done when:** the placeholder loads over HTTPS, `curl -I` shows the headers from the Caddyfile,
-  `/actuator/health` returns only the status, and ports 5432 and 8080 can't be reached from outside.
+  `/actuator/health` returns only the status, ports 5432 and 8080 can't be reached from outside, and
+  `docker compose logs app` shows that the `prod` profile is active (decision 4).
 
 ### Step 6 – Request ID and logging
 
@@ -329,7 +332,7 @@ Four commits:
 **Calendar:**
 
 - Scenario date = today on Monday–Friday, otherwise the next Monday. "Today" comes from the `Clock` in
-  Europe/Helsinki.
+  Europe/Helsinki (`shared.ClockConfig`, decision 16).
 - Visits are generated from today − 6 weeks to today + 4 weeks.
 - Week parity 0 is the scenario week. A `BIWEEKLY` contract recurs on one weekday in one parity, a `WEEKLY` one on
   the same weekday and time in both. `firstVisitDate` is the first occurrence inside the window.
@@ -433,7 +436,8 @@ customers, about 80 % `BIWEEKLY`, about 72 visits a week (about 720 in all) and 
     - `@DataJdbcTest` for the query with a small hand-made fixture: an absent cleaner, a cleaner without visits,
       visits on other dates left out, a cancelled visit included with its status, the sort order, the substitute
       flag and pets;
-    - `@SpringBootTest` + MockMvc with a fixed clock: the scenario date returns 7 cleaners and Aino's four visits;
+    - `@SpringBootTest` + MockMvc with a fixed clock: the scenario date returns 7 cleaners and Aino's four visits,
+      with one `startTime` asserted exactly as an `HH:mm` string, e.g. `"08:30"` (decision 8);
       `?date=abc` → 400 `MALFORMED_REQUEST`; a weekend date returns the cleaners without visits; with the clock on
       a Saturday, the scenario date is the next Monday.
 
@@ -475,7 +479,8 @@ customers, about 80 % `BIWEEKLY`, about 72 visits a week (about 720 in all) and 
 - [ ] **Phone (narrower than 768 px):** one compact list per cleaner ("8.30–10.30 Virtanen Avoin"). The open
   visits panel comes in milestone 2.
 - [ ] **Badges:** "Avoin", "Tuuraaja" and "Peruttu" (faded) as text, with colour only repeating them
-  (decision 14).
+  (decision 14). The badge mapping is a plain function with a Vitest test, because only "Tuuraaja" can be seen in
+  the browser in milestone 1.
 - [ ] **States:** skeletons while loading, "Ei käyntejä tälle päivälle.", "Viikonloppuna ei ole käyntejä.", and an
   error box with the code's message, "Yritä uudelleen" and, for a 500, "Virhetunnus: …".
 - [ ] The visit blocks aren't clickable yet; the visit dialog comes in milestone 2.
@@ -489,7 +494,8 @@ customers, about 80 % `BIWEEKLY`, about 72 visits a week (about 720 in all) and 
     - the board for today in both layouts;
     - HTTPS and the headers;
     - a clean browser console, so the CSP blocks nothing;
-    - `/api/day?date=abc` returns a ProblemDetail whose `errorId` turns up in `docker compose logs app`.
+    - `/api/day?date=abc` returns a ProblemDetail whose `errorId` turns up in `docker compose logs app`;
+    - the same log shows that the `prod` profile is active (decision 4).
 - [ ] Then the "Done when" list at the top holds.
 
 ---
@@ -516,6 +522,5 @@ customers, about 80 % `BIWEEKLY`, about 72 visits a week (about 720 in all) and 
 - [ ] Whether the `node:26` image ships Corepack (step 3).
 - [ ] That the IntelliJ run configuration's working directory is `backend/`, so Spring Boot finds
   `backend/compose.yaml` (step 1).
-- [ ] Whether arm64 runners are available if the repository is private (step 4).
 - [ ] If the generator's targets and the scenario layout ever clash, the rules win: the test fails, and the
   generator is never bent to break a rule.
