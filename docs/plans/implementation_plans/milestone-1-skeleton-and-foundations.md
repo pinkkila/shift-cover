@@ -151,12 +151,12 @@ step without one, all its boxes).
   `./gradlew test`. Testcontainers uses the runner's Docker.
 - [x] `frontend` job: `pnpm/action-setup` (reads `packageManager`), `actions/setup-node` (Node 26, pnpm cache),
   `pnpm install --frozen-lockfile`, then lint, typecheck, test and build.
-- [ ] `image` job (only on pushes to `main`, after both jobs pass): `ubuntu-24.04-arm`,
+- [x] `image` job (only on pushes to `main`, after both jobs pass): `ubuntu-24.04-arm`,
   `permissions: packages: write`, `docker/login-action` with `GITHUB_TOKEN`, `docker/build-push-action` with the
   GitHub Actions cache. Tags: `ghcr.io/<owner>/shift-cover:latest` and `:sha-<short sha>`, the second one for
   rollbacks.
 - [x] Action versions are pinned to their current major versions, checked when the step is written.
-- [ ] **Your one-time step:** make the GHCR package public (package settings), so the server can pull without
+- [x] **Your one-time step:** make the GHCR package public (package settings), so the server can pull without
   credentials. The repository is public anyway, and the image holds no secrets.
 - [x] **Done when:** a push to `dev` runs both test jobs, and a push to `main` publishes the image.
 
