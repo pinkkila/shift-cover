@@ -774,7 +774,7 @@ the next Monday:
   Gradle wrapper from start.spring.io.
 - Dev convenience: `TestShiftCoverApplication` (in `src/test`) with the `@ServiceConnection` Postgres container
   from `TestcontainersConfiguration`, so `./gradlew bootTestRun` starts the app with a throwaway database. This is
-  the only dev database setup: no `spring-boot-docker-compose` dependency and no `backend/compose.yaml`.
+  the only dev database setup: no `spring-boot-docker-compose` dependency and no `../../compose.yaml`.
 - **One Postgres version everywhere:** `postgres:18` in Testcontainers, `docker-compose.yml` and the deploy
   compose, never `latest`. A local `latest` tag can be months old, so tests and prod would quietly run different
   versions. From 18 on, the image keeps its data under `/var/lib/postgresql/18/docker`, so the compose volumes
