@@ -1,5 +1,10 @@
 # Development database only, with local-only credentials. Spring Boot's Docker Compose support starts it when the
 # app runs with backend/ as its working directory (./gradlew bootRun, or BackendApplication in the IDE).
+
+# Named explicitly: by default Compose uses the directory name, and "backend" is so generic that another
+# project's backend/compose.yaml would share these containers and the volume.
+name: shift-cover-dev
+
 services:
   postgres:
     image: 'postgres:18'

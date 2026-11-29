@@ -81,7 +81,7 @@ step without one, all its boxes).
 ### Step 1 – Backend scaffold to the plan
 
 - [x] `TestcontainersConfiguration`: `postgres:latest` → `postgres:18`.
-- [x] Move the root `compose.yaml` to `backend/compose.yaml`, the dev file (decision 11): `postgres:18`, local-only
+- [x] Move the root `compose.yaml` to `backend/compose.yaml`, the dev file (decision 11): `name: shift-cover-dev`, `postgres:18`, local-only
   credentials (`shiftcover` / `shiftcover`), a `pg_isready` healthcheck, a named volume on `/var/lib/postgresql`
   (Postgres 18 layout) and the port `127.0.0.1:5432:5432`. Spring Boot finds it without any
   `spring.docker.compose.*` properties.
@@ -120,7 +120,7 @@ step without one, all its boxes).
 
 ### Step 3 – Dockerfile and the local full stack
 
-- [ ] `Dockerfile`, three stages as in the main plan:
+- [x] `Dockerfile`, three stages as in the main plan:
     1. `node:26-slim`: `corepack enable && pnpm install --frozen-lockfile && pnpm build` in `frontend/`.
        **Check:** Node 25 and newer may no longer bundle Corepack. If the image has none, the stage runs
        `npm install -g corepack` first.
@@ -130,17 +130,19 @@ step without one, all its boxes).
        `ENTRYPOINT ["java", "-XX:MaxRAMPercentage=60", "-jar", "/app/app.jar"]`.
 
   BuildKit cache mounts for `~/.gradle` and the pnpm store keep rebuilds fast.
-- [ ] `.dockerignore`: `.git`, `**/node_modules`, `**/build`, `**/.gradle`, `frontend/dist`, `docs`, `.env`,
+- [x] `.dockerignore`: `.git`, `**/node_modules`, `**/build`, `**/.gradle`, `frontend/dist`, `docs`, `.env`,
   `.idea`. It keeps the build context small, and nothing outside `frontend/` and `backend/` can end up in an
   image.
-- [ ] A new root `compose.yaml`, the reviewers' local start (decision 11):
+- [x] A new root `compose.yaml`, the reviewers' local start (decision 11):
     - `postgres:18` with the same healthcheck and volume layout as the dev file, but **no** `ports:`;
     - `app`: `build: .`, `SPRING_PROFILES_ACTIVE: prod`, datasource variables pointing at `postgres:5432`,
       `depends_on` with `condition: service_healthy`, port `127.0.0.1:8080:8080`.
 
-  Compose names each project after its directory (`shift-cover` and `backend`), so the two files get separate
-  containers and volumes, and dev data never mixes with the reviewer stack.
-- [ ] **Done when:** `docker compose up` in the repo root serves the placeholder at http://localhost:8080 and
+  Both files name their Compose project explicitly (`name: shift-cover` and `name: shift-cover-dev`), so they
+  get separate containers and volumes, and dev data never mixes with the reviewer stack. Without `name:`,
+  Compose would use the directory names, and `backend` is so generic that another project's
+  `backend/compose.yaml` would share the dev containers and volume.
+- [x] **Done when:** `docker compose up` in the repo root serves the placeholder at http://localhost:8080 and
   `/actuator/health` is UP, and `./gradlew bootRun` still uses only `backend/compose.yaml`.
 
 ### Step 4 – CI and the image (`.github/workflows/ci.yml`)
@@ -522,7 +524,7 @@ customers, about 80 % `BIWEEKLY`, about 72 visits a week (about 720 in all) and 
 - [ ] That Jackson 3 really renders the ProblemDetail properties top-level (step 7 asserts it).
 - [ ] The Boot 4 property name for `fail-on-unknown-properties` (step 7).
 - [x] Whether Flyway supports Postgres 18 without warnings (step 8).
-- [ ] Whether the `node:26` image ships Corepack (step 3).
+- [x] Whether the `node:26` image ships Corepack (step 3).
 - [x] That the IntelliJ run configuration's working directory is `backend/`, so Spring Boot finds
   `backend/compose.yaml` (step 1).
 - [ ] If the generator's targets and the scenario layout ever clash, the rules win: the test fails, and the

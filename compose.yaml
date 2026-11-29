@@ -1,0 +1,39 @@
+# The local start for reviewers: `docker compose up`, then http://localhost:8080. Development uses
+# backend/compose.yaml instead (Postgres only).
+
+# Named explicitly, so the containers and the volume get the same names whatever the clone's directory is called.
+name: shift-cover
+
+services:
+  postgres:
+    image: 'postgres:18'
+    environment:
+      POSTGRES_DB: 'shiftcover'
+      POSTGRES_USER: 'shiftcover'
+      POSTGRES_PASSWORD: 'shiftcover'
+    # No ports: the app reaches Postgres over the internal network, so it never clashes with a local Postgres.
+    healthcheck:
+      # Over TCP, not the socket: on the first start, the temporary init server listens only on the socket.
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U shiftcover -d shiftcover']
+      interval: 2s
+      timeout: 5s
+      retries: 15
+    volumes:
+      # Postgres 18 keeps its data under /var/lib/postgresql/18/docker, so the volume mounts the parent.
+      - 'postgres-data:/var/lib/postgresql'
+
+  app:
+    build: .
+    environment:
+      SPRING_PROFILES_ACTIVE: 'prod'
+      SPRING_DATASOURCE_URL: 'jdbc:postgresql://postgres:5432/shiftcover'
+      SPRING_DATASOURCE_USERNAME: 'shiftcover'
+      SPRING_DATASOURCE_PASSWORD: 'shiftcover'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:8080:8080'
+
+volumes:
+  postgres-data:

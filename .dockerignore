@@ -1,0 +1,10 @@
+# Keeps the build context small. The Dockerfile copies only frontend/ and backend/, and the stages build
+# everything else themselves.
+.git
+.idea
+.env
+docs
+**/node_modules
+**/build
+**/.gradle
+frontend/dist
