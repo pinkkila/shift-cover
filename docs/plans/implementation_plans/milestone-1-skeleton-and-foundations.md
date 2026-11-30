@@ -201,12 +201,12 @@ step without one, all its boxes).
 
 ### Step 6 – Request ID and logging
 
-- [ ] `shared.web.RequestIdFilter` (`OncePerRequestFilter`, `@Order(HIGHEST_PRECEDENCE)`), exactly as in the main
+- [x] `shared.web.RequestIdFilter` (`OncePerRequestFilter`, `@Order(HIGHEST_PRECEDENCE)`), exactly as in the main
   plan: it reuses `X-Request-Id` only if it matches `^[A-Za-z0-9-]{1,64}$`, otherwise generates a UUID; puts it in
   the MDC as `requestId`; sets the response header; clears the MDC in `finally`.
-- [ ] `logging.pattern.level: "%5p [%X{requestId:-}]"` in `application.yaml`, so every line carries the ID in both
+- [x] `logging.pattern.level: "%5p [%X{requestId:-}]"` in `application.yaml`, so every line carries the ID in both
   profiles. (ECS JSON is should item 1, not this milestone.)
-- [ ] **Tests** (plain unit tests with `MockHttpServletRequest` and `MockFilterChain`): a valid ID is reused and
+- [x] **Tests** (plain unit tests with `MockHttpServletRequest` and `MockFilterChain`): a valid ID is reused and
   echoed; an ID with a newline, one of 65 characters and an empty one are each replaced; the MDC holds the ID
   inside the chain and is cleared afterwards, even when the chain throws.
 

@@ -13,6 +13,11 @@ spring:
       include-binding-errors: never
       include-exception: false
 
+logging:
+  pattern:
+    # The request ID from RequestIdFilter on every line, in both profiles: "INFO [3f2a...]". Empty outside requests.
+    level: "%5p [%X{requestId:-}]"
+
 management:
   endpoints:
     web:
