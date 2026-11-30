@@ -27,6 +27,12 @@ class DemoTablesTests {
     }
 
     @Test
+    void theCleanersFirstNamesAreUnique() {
+        // ScenarioQuery finds the scenario cleaner by first name, because the IDs change with every reset.
+        assertThat(DemoTables.CLEANERS).extracting(DemoCleaner::firstName).doesNotHaveDuplicates();
+    }
+
+    @Test
     void thePostalAreasAreInTheCapitalRegion() {
         assertThat(DemoTables.POSTAL_AREAS).extracting(PostalArea::code).doesNotHaveDuplicates();
         assertThat(DemoTables.POSTAL_AREAS).allSatisfy(area -> {

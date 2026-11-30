@@ -425,7 +425,7 @@ customers, about 80 % `BIWEEKLY`, about 72 visits a week (about 720 in all) and 
 
 ### Step 12 – Day board API and the scenario date
 
-- [ ] `dayboard.DayBoardQuery`: **one** SQL query through `JdbcClient` with named parameters, mapped to
+- [x] `dayboard.DayBoardQuery`: **one** SQL query through `JdbcClient` with named parameters, mapped to
   `DayBoardRow` and grouped per cleaner in Java, for example:
 
   ```sql
@@ -442,13 +442,13 @@ customers, about 80 % `BIWEEKLY`, about 72 visits a week (about 720 in all) and 
   ```
 
   The absence join can't duplicate rows: the exclusion constraint allows at most one absence per cleaner and day.
-- [ ] `GET /api/day?date=YYYY-MM-DD` returns DTO records only, roughly:
+- [x] `GET /api/day?date=YYYY-MM-DD` returns DTO records only, roughly:
   `{ date, cleaners: [{ id, firstName, absent, visits: [{ id, startTime, endTime, status, substitute,
   customer: { firstName, lastName, pets } }] }] }`.
   The absence type is not in the DTO at all, so it can't leak. Milestone 2 adds what the visit dialog needs
   (`version`, address, key handling, notes).
-- [ ] `GET /api/demo/scenario` → `{ cleanerId, cleanerFirstName, date }` (decision 5).
-- [ ] **Tests:**
+- [x] `GET /api/demo/scenario` → `{ cleanerId, cleanerFirstName, date }` (decision 5).
+- [x] **Tests:**
     - `@DataJdbcTest` for the query with a small hand-made fixture: an absent cleaner, a cleaner without visits,
       visits on other dates left out, a cancelled visit included with its status, the sort order, the substitute
       flag and pets;

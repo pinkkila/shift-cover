@@ -19,6 +19,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.Arrays;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -44,8 +45,17 @@ public final class TestData {
                 Arrays.stream(restrictions).map(CleanerRestriction::new).collect(Collectors.toSet()));
     }
 
+    public static Cleaner cleanerNamed(String firstName) {
+        return new Cleaner(null, firstName, "Siivooja", 60.17, 24.94, LocalTime.of(7, 30), LocalTime.of(16, 0), 450,
+                Set.of());
+    }
+
     public static Customer customer(PetType... pets) {
-        return new Customer(null, "Testi", "Asiakas", "Kuvitteellinen tie 1", "00100", "Helsinki", "040 000 0000",
+        return customerNamed("Testi", "Asiakas", pets);
+    }
+
+    public static Customer customerNamed(String firstName, String lastName, PetType... pets) {
+        return new Customer(null, firstName, lastName, "Kuvitteellinen tie 1", "00100", "Helsinki", "040 000 0000",
                 60.17, 24.94, KeyHandling.KEY_BOX, "",
                 Arrays.stream(pets).map(CustomerPet::new).collect(Collectors.toSet()));
     }
