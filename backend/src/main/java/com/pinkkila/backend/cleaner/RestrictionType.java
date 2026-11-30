@@ -2,10 +2,18 @@ package com.pinkkila.backend.cleaner;
 
 public enum RestrictionType {
 
-    /** Ei koirakohteita. */
-    NO_DOGS,
+    NO_DOGS("Ei koirakohteita"),
+    NO_CATS("Ei kissakohteita");
 
-    /** Ei kissakohteita. */
-    NO_CATS
+    private final String label;
+
+    RestrictionType(String label) {
+        this.label = label;
+    }
+
+    /** The Finnish text the supervisor sees, also as the PET_RESTRICTION message. */
+    public String label() {
+        return label;
+    }
 
 }

@@ -305,14 +305,14 @@ One migration with every table and constraint from the main plan:
 
 In `scheduling`, pure Java with no Spring and no repositories. The tests come first:
 
-- [ ] `GeoPoint(lat, lon)`. `TravelTime.minutes(a, b)` = ⌈haversine km × 1.3 ÷ 25 km/h × 60⌉ + 10.
-- [ ] `ViolationCode`: all nine codes with their Finnish messages. `PET_RESTRICTION` takes its text from the
+- [x] `GeoPoint(lat, lon)`. `TravelTime.minutes(a, b)` = ⌈haversine km × 1.3 ÷ 25 km/h × 60⌉ + 10.
+- [x] `ViolationCode`: all nine codes with their Finnish messages. `PET_RESTRICTION` takes its text from the
   restriction ("Ei koirakohteita" / "Ei kissakohteita"). `Violation(code, message)`.
-- [ ] `ScheduleRules.check(cleaner, proposed, otherVisitsThatDay, absences)` returns a `List<Violation>` in a
+- [x] `ScheduleRules.check(cleaner, proposed, otherVisitsThatDay, absences)` returns a `List<Violation>` in a
   fixed order (empty means allowed). The inputs are small records of their own (`CleanerProfile`, `PlannedVisit`
   with date, start, duration, location and pets), so the generator now, and the ranker and the services later,
   can all feed them.
-- [ ] The five hard rules:
+- [x] The five hard rules:
     1. `CLEANER_ABSENT`: an absence covers the date (start and end inclusive).
     2. `OVERLAP`: for every other visit A that day, `A.end + travel(A, P) ≤ P.start` or
        `P.end + travel(P, A) ≤ A.start`. Checking every pair gives the same result as checking only the previous
@@ -322,7 +322,7 @@ In `scheduling`, pure Java with no Spring and no repositories. The tests come fi
     4. `MAX_MINUTES_EXCEEDED`: visit minutes plus the travel between consecutive visits (sorted by start) is more
        than `maxMinutesPerDay`. The trip from home and back isn't counted.
     5. `PET_RESTRICTION`: `NO_DOGS` with a dog, `NO_CATS` with a cat.
-- [ ] **Tests** (parameterized, at the boundaries): back-to-back with exactly the travel time is allowed, a minute
+- [x] **Tests** (parameterized, at the boundaries): back-to-back with exactly the travel time is allowed, a minute
   less is `OVERLAP`; a start exactly at `workStart` and an end exactly at `workEnd` are allowed, a minute over is
   not; Saturday and Sunday; the main plan's working-time case (travel between visits counts, the trip from home
   doesn't); `NO_CATS` with a dog is allowed; absences that start or end on the date; several violations come in
