@@ -333,7 +333,7 @@ In `scheduling`, pure Java with no Spring and no repositories. The tests come fi
 Four commits:
 
 - [x] 11a fixed tables (cleaners, postal areas, street and name lists, the scenario date)
-- [ ] 11b the contract planner (template days)
+- [x] 11b the contract planner (template days)
 - [ ] 11c visits and history
 - [ ] 11d reset, startup and job
 
