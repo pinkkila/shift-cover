@@ -459,25 +459,25 @@ customers, about 80 % `BIWEEKLY`, about 72 visits a week (about 720 in all) and 
 
 ### Step 13 – Frontend: API layer, dates and URL state
 
-- [ ] `src/api/schemas.ts` (Zod 4): `ProblemDetail`, `DayBoard`, `Scenario`.
-- [ ] `src/api/client.ts`: `apiFetch(path, schema, init?)`.
+- [x] `src/api/schemas.ts` (Zod 4): `ProblemDetail`, `DayBoard`, `Scenario`.
+- [x] `src/api/client.ts`: `apiFetch(path, schema, init?)`.
     - An error response: parse the body with the ProblemDetail schema and throw `ApiError` (status, code, detail,
       errorId, errors).
     - A non-JSON error body (e.g. a 502 page from Caddy while the app restarts) → `ApiError` with a generic code.
     - A network failure → `NETWORK_ERROR`.
     - A 200 that doesn't match its schema → `INVALID_RESPONSE`.
-- [ ] `src/lib/errors.ts`: every backend `code`, plus the two frontend-only codes, → a Finnish message.
-- [ ] `src/lib/dates.ts`:
+- [x] `src/lib/errors.ts`: every backend `code`, plus the two frontend-only codes, → a Finnish message.
+- [x] `src/lib/dates.ts`:
     - `parseIsoDate` by hand (regex + range check);
     - `addDays` with `Date.UTC` arithmetic;
     - `isWeekend`;
     - `formatDay` ("ma 30.11.2026") and `formatTime` ("8.30") with `Intl.DateTimeFormat('fi-FI', { …, timeZone:
       'UTC' })` on a UTC-built date. A string is never parsed with `new Date(string)`.
-- [ ] `src/lib/url-state.ts`: reads `?date=`. A missing or invalid value falls back to the scenario date. Changing
+- [x] `src/lib/url-state.ts`: reads `?date=`. A missing or invalid value falls back to the scenario date. Changing
   the date uses `replaceState`. `view=log` and the dialog entries come in milestones 2–3.
-- [ ] TanStack Query: a `QueryClientProvider`, `useScenario()` and `useDayBoard(date)`. 4xx errors are not
+- [x] TanStack Query: a `QueryClientProvider`, `useScenario()` and `useDayBoard(date)`. 4xx errors are not
   retried; network errors and 5xx are retried once.
-- [ ] **Vitest:** ProblemDetail parsing (including `errors[]` and `errorId`), the non-JSON and invalid-response
+- [x] **Vitest:** ProblemDetail parsing (including `errors[]` and `errorId`), the non-JSON and invalid-response
   cases, a message for every code, the date helpers (month and year boundaries, invalid input such as
   `2026-02-30`) and the URL state fallback.
 
