@@ -164,15 +164,15 @@ step without one, all its boxes).
 
 **Repo files:**
 
-- [ ] `deploy/docker-compose.prod.yml`:
+- [x] `deploy/docker-compose.prod.yml`:
     - `caddy:2` with ports 80/443, `deploy/Caddyfile` mounted read-only, and volumes for `/data` and
       `/config`. The certificates live in `/data`: without that volume, every restart requests new ones and runs
       into Let's Encrypt rate limits.
     - `app` from GHCR with `SPRING_PROFILES_ACTIVE=prod`, the datasource from `.env` and no `ports:`.
     - `postgres:18` with a volume on `/var/lib/postgresql`, a healthcheck and no `ports:`.
     - `restart: unless-stopped` everywhere. Required variables fail fast: `${POSTGRES_PASSWORD:?…}`.
-- [ ] `deploy/Caddyfile`: as in the main plan (HTTPS, compression, the security headers, `-Server`).
-- [ ] `.env.example` in the repo root, as in the main plan's layout. `.env` is already git-ignored; I'll check that
+- [x] `deploy/Caddyfile`: as in the main plan (HTTPS, compression, the security headers, `-Server`).
+- [x] `.env.example` in the repo root, as in the main plan's layout. `.env` is already git-ignored; I'll check that
   `.gitignore` covers it. On the server:
   `docker compose -f deploy/docker-compose.prod.yml --env-file .env pull`, and the same with `up -d`.
 

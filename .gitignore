@@ -7,6 +7,10 @@ build/
 /docs/assignment/
 /docs/notes/
 
+### Secrets ###
+# The deploy's .env holds the database password. Only .env.example is committed.
+.env
+
 ### STS ###
 .apt_generated
 .classpath
