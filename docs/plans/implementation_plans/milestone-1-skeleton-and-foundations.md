@@ -283,14 +283,14 @@ One migration with every table and constraint from the main plan:
 
 ### Step 9 – Aggregates and repositories
 
-- [ ] Records as in the main plan (`Cleaner`, `Customer`, `Contract`, `Visit`, `Absence`, `ChangeEvent`), with
+- [x] Records as in the main plan (`Cleaner`, `Customer`, `Contract`, `Visit`, `Absence`, `ChangeEvent`), with
   `AggregateReference` between aggregates, `@MappedCollection(idColumn = …)` for `CleanerRestriction` and
   `CustomerPet`, `@Version Integer version` on `Visit` (the first stored value is 0), and small `with…` methods
   instead of setters. `period` is not mapped.
-- [ ] Enums: `RestrictionType`, `PetType`, `KeyHandling`, `ContractFrequency`, `VisitStatus`, `AbsenceType`,
+- [x] Enums: `RestrictionType`, `PetType`, `KeyHandling`, `ContractFrequency`, `VisitStatus`, `AbsenceType`,
   `ChangeEventType`.
-- [ ] One `ListCrudRepository` per aggregate root, with no query methods yet.
-- [ ] **Tests** (`@DataJdbcTest` + Testcontainers via `@ServiceConnection`, with small test-data builders):
+- [x] One `ListCrudRepository` per aggregate root, with no query methods yet.
+- [x] **Tests** (`@DataJdbcTest` + Testcontainers via `@ServiceConnection`, with small test-data builders):
     - round trip with children (restrictions, pets);
     - a stale copy saved after an update → `OptimisticLockingFailureException`;
     - CHECK constraints reject bad data (e.g. a duration of 29 and of 481, `work_start >= work_end`, a 15-day
