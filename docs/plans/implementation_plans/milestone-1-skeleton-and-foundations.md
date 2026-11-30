@@ -335,7 +335,7 @@ Four commits:
 - [x] 11a fixed tables (cleaners, postal areas, street and name lists, the scenario date)
 - [x] 11b the contract planner (template days)
 - [x] 11c visits and history
-- [ ] 11d reset, startup and job
+- [x] 11d reset, startup and job
 
 **Structure:**
 
@@ -408,20 +408,20 @@ customers, about 80 % `BIWEEKLY`, about 72 visits a week (about 720 in all) and 
 
 **Tests:**
 
-- [ ] Unit tests (no database):
+- [x] Unit tests (no database):
     - the scenario date for each day of the week;
     - the planner's template days all pass `ScheduleRules`;
     - the same date gives the same data.
-- [ ] Testcontainers, parameterized over a whole week (clock on Monday … Sunday):
+- [x] Testcontainers, parameterized over a whole week (clock on Monday … Sunday):
     - the reset breaks no constraint;
     - the counts are inside the target ranges (customers, `BIWEEKLY` share, visits a week, about 5 % past
       substitutes, load 65–80 %);
     - `ScheduleRules` accepts every visit for its assigned cleaner against the rest of that cleaner's day;
     - on the scenario date, Aino has four visits, one of them `AT_OFFICE`, and every other cleaner has at least
       two.
-- [ ] A second reset gives only IDs larger than the first one's (no `RESTART IDENTITY`; the HTTP 404 test is in
+- [x] A second reset gives only IDs larger than the first one's (no `RESTART IDENTITY`; the HTTP 404 test is in
   milestone 2).
-- [ ] Job: no `DemoResetJob` bean by default; with the property on, the bean exists and calls `reset("nightly")`.
+- [x] Job: no `DemoResetJob` bean by default; with the property on, the bean exists and calls `reset("nightly")`.
 
 ### Step 12 – Day board API and the scenario date
 
