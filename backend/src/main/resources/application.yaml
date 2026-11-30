@@ -18,6 +18,9 @@ management:
     web:
       exposure:
         include: health
+      # No /actuator listing page: only /actuator/health is reachable.
+      discovery:
+        enabled: false
   endpoint:
     health:
       show-details: never

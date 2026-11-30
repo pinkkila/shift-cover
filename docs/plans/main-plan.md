@@ -944,6 +944,8 @@ README.md           in Finnish
 - **Actuator:** `management.endpoints.web.exposure.include=health`, `management.endpoint.health.show-details=never`
   and `management.endpoint.health.probes.enabled=false`. Spring Boot 4 enables the liveness and readiness probes
   everywhere; nothing here uses them, and without them `/actuator/health` returns only the status.
+  `management.endpoints.web.discovery.enabled=false` removes the `/actuator` listing page, so it returns 404 and
+  only `/actuator/health` is reachable.
 - **Domain and DNS:** the demo runs at **`https://shift-cover.pinkkila.com`**. `pinkkila.com` is managed in
   Route 53.
     - Give the instance a fixed address: an EC2 **Elastic IP**. Without one, the public IP changes whenever the instance
@@ -971,11 +973,14 @@ README.md           in Finnish
   }
   ```
   Check that the app still works with this CSP, including "Kopioi viesti".
-- JVM flag: `-XX:MaxRAMPercentage=60`. Spring profile `prod` (no SQL logging).
+- JVM flag: `-XX:MaxRAMPercentage=60`, relative to the app container's `mem_limit: 1g` (a heap of about 600 MB).
+  Without the limit, the heap could grow to 60 % of the whole 2 GB instance and leave too little for Postgres and
+  the OS. Spring profile `prod` (no SQL logging).
 - Deploy: GitHub Actions builds a `linux/arm64` image (the `t4g` instance is ARM64) and pushes it to GHCR. On the
   server, run `docker compose pull && docker compose up -d` by hand: SSH is open only from your own IP, so the
   workflow never logs in to the server. The image isn't built on the server, because a Gradle + pnpm build in 2 GB
-  next to the running app and Postgres risks running out of memory.
+  next to the running app and Postgres risks running out of memory. To roll back, set `APP_TAG=sha-<short sha>` in
+  `.env` (the tag defaults to `latest`) and run the same commands.
 - The skeleton is deployed in milestone 1, not at the end.
 - **Release check:** open the link in a private window and on a phone, check the response headers (browser dev
   tools or securityheaders.com), and add a free uptime monitor.

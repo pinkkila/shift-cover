@@ -165,28 +165,37 @@ step without one, all its boxes).
 **Repo files:**
 
 - [x] `deploy/docker-compose.prod.yml`:
+    - `name: shift-cover-prod`, for the same reason as in Step 3: otherwise Compose names the project after the
+      `deploy` folder.
     - `caddy:2` with ports 80/443, `deploy/Caddyfile` mounted read-only, and volumes for `/data` and
       `/config`. The certificates live in `/data`: without that volume, every restart requests new ones and runs
       into Let's Encrypt rate limits.
     - `app` from GHCR with `SPRING_PROFILES_ACTIVE=prod`, the datasource from `.env` and no `ports:`.
+        - The image is `ghcr.io/pinkkila/shift-cover:${APP_TAG:-latest}`, so `APP_TAG=sha-<short sha>` in `.env`
+          rolls back to an earlier build (the `sha-` tags from Step 4).
+        - `mem_limit: 1g`: `-XX:MaxRAMPercentage=60` is relative to the container's limit, which gives a heap of
+          about 600 MB. Without a limit, the heap could grow to 60 % of the whole 2 GB instance.
     - `postgres:18` with a volume on `/var/lib/postgresql`, a healthcheck and no `ports:`.
     - `restart: unless-stopped` everywhere. Required variables fail fast: `${POSTGRES_PASSWORD:?…}`.
 - [x] `deploy/Caddyfile`: as in the main plan (HTTPS, compression, the security headers, `-Server`).
-- [x] `.env.example` in the repo root, as in the main plan's layout. `.env` is already git-ignored; I'll check that
-  `.gitignore` covers it. On the server:
+- [x] `.env.example` in the repo root, as in the main plan's layout: `POSTGRES_PASSWORD` (required) and `APP_TAG`
+  (optional). `.gitignore` didn't cover `.env` yet, so it was added there. On the server:
   `docker compose -f deploy/docker-compose.prod.yml --env-file .env pull`, and the same with `up -d`.
+- [x] Found in the deployment check: `/actuator` returned a listing page with `http://` links (the app doesn't
+  know that Caddy terminated HTTPS). `management.endpoints.web.discovery.enabled: false` in `application.yaml`
+  turns it into a 404, so only `/actuator/health` is reachable.
 
 **Your AWS steps (I can't do these), in this order:**
 
-- [ ] An EC2 `t4g.small` (arm64, e.g. Ubuntu 24.04) with Docker Engine and the Compose plugin. A 1–2 GB swap file
+- [x] An EC2 `t4g.small` (arm64, e.g. Ubuntu 24.04) with Docker Engine and the Compose plugin. A 1–2 GB swap file
   is a cheap safety net next to the JVM and Postgres in 2 GB of RAM.
-- [ ] An Elastic IP. A security group with 80 and 443 open to everyone, and 22 only from your own IP.
-- [ ] In Route 53, an `A` record `shift-cover` pointing to the Elastic IP (TTL 300). If `pinkkila.com` has CAA
+- [x] An Elastic IP. A security group with 80 and 443 open to everyone, and 22 only from your own IP.
+- [x] In Route 53, an `A` record `shift-cover` pointing to the Elastic IP (TTL 300). If `pinkkila.com` has CAA
   records, one of them must allow `letsencrypt.org`. Check that `dig shift-cover.pinkkila.com` resolves
   **before** starting Caddy.
-- [ ] Clone the repo (or copy `deploy/` and `.env.example`), create `.env`, then pull and `up -d`.
+- [x] Clone the repo (or copy `deploy/` and `.env.example`), create `.env`, then pull and `up -d`.
 
-- [ ] **Done when:** the placeholder loads over HTTPS, `curl -I` shows the headers from the Caddyfile,
+- [x] **Done when:** the placeholder loads over HTTPS, `curl -I` shows the headers from the Caddyfile,
   `/actuator/health` returns only the status, ports 5432 and 8080 can't be reached from outside, and
   `docker compose logs app` shows that the `prod` profile is active (decision 4).
 
