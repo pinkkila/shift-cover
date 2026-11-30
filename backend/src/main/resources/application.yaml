@@ -4,6 +4,10 @@ spring:
   profiles:
     # The IDE, bootRun, bootTestRun and the tests run as dev. Both containers set SPRING_PROFILES_ACTIVE=prod.
     default: dev
+  jackson:
+    deserialization:
+      # An unknown field is a 400 MALFORMED_REQUEST. Spring Boot's default ignores it silently.
+      fail-on-unknown-properties: true
   web:
     error:
       # Safety net for errors that never reach GlobalExceptionHandler (e.g. thrown in a filter).
@@ -17,6 +21,10 @@ logging:
   pattern:
     # The request ID from RequestIdFilter on every line, in both profiles: "INFO [3f2a...]". Empty outside requests.
     level: "%5p [%X{requestId:-}]"
+  level:
+    # Spring's base handler would also log every 405 as a WARN. GlobalExceptionHandler already logs each rejected
+    # request once, as a DEBUG line.
+    org.springframework.web.servlet.PageNotFound: error
 
 management:
   endpoints:

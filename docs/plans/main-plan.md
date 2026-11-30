@@ -328,7 +328,6 @@ Spring's default error JSON, an HTML error page or a stack trace.
   "title": "Virheellinen pyyntö",
   "status": 400,
   "detail": "Tarkista lomakkeen tiedot.",
-  "instance": "/api/absences",
   "code": "VALIDATION_FAILED",
   "errorId": "3f2a9c1e-7b1d-4c55-9a0e-2d4b6f8e1a90",
   "errors": [
@@ -444,6 +443,9 @@ other 5xx becomes 500 `INTERNAL_ERROR`.
 | DEBUG | Expected client errors (4xx), one line       | `request.rejected code=VERSION_CONFLICT path=/api/visits/41/reassign`                                                       |
 | WARN  | Something unexpected but handled             | `schedule.conflict.db visitId=41 cleanerId=3` (the exclusion constraint caught an overlap the service check missed: a race) |
 | ERROR | 5xx, **with** stack trace                    | `request.failed code=INTERNAL_ERROR` + exception                                                                            |
+
+`GlobalExceptionHandler` logs each rejected or failed request once. Spring's base handler would also log every 405
+as a WARN, so `logging.level.org.springframework.web.servlet.PageNotFound=error` turns that logger off.
 
 **Never logged:** customer or cleaner names, addresses, phone numbers, emails, message bodies, request/response
 bodies, and the absence type. IDs are enough to find everything else in the database.

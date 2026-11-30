@@ -212,13 +212,13 @@ step without one, all its boxes).
 
 ### Step 7 – The error catalogue and `GlobalExceptionHandler`
 
-- [ ] `shared.web.ProblemType`: all 11 types of the main plan's catalogue (405 and 415 share a row there), each
+- [x] `shared.web.ProblemType`: all 11 types of the main plan's catalogue (405 and 415 share a row there), each
   with slug, HTTP status, Finnish title, description and what to do. `typeUri()` is
   `https://shift-cover.pinkkila.com/problems/` + slug, and `code` is `name()`. The descriptions are written now,
   so the `/problems/{slug}` pages (should item 2) only need a controller.
-- [ ] One factory method builds every body: `type`, `title`, `status`, our own Finnish `detail`, `code`, and
+- [x] One factory method builds every body: `type`, `title`, `status`, our own Finnish `detail`, `code`, and
   `errorId` from the MDC.
-- [ ] `GlobalExceptionHandler extends ResponseEntityExceptionHandler` overrides
+- [x] `GlobalExceptionHandler extends ResponseEntityExceptionHandler` overrides
   `handleExceptionInternal(ex, body, headers, statusCode, request)`. It keeps the base class's headers (e.g.
   `Allow` on a 405) and replaces the body:
 
@@ -230,16 +230,18 @@ step without one, all its boxes).
   | `HttpRequestMethodNotSupportedException` / `HttpMediaTypeNotSupportedException`                      | `METHOD_NOT_ALLOWED` / `UNSUPPORTED_MEDIA_TYPE` |
   | anything else the base class handles                                                                 | 4xx → `MALFORMED_REQUEST`, 5xx → `INTERNAL_ERROR` (decision 9) |
 
-- [ ] `errors[]` holds `field`, `code` (the constraint's simple name, e.g. `NotNull`) and our Finnish `message`,
+- [x] `errors[]` holds `field`, `code` (the constraint's simple name, e.g. `NotNull`) and our Finnish `message`,
   and never the rejected value.
-- [ ] The catch-all `@ExceptionHandler(Exception.class)` returns 500 with "Odottamaton virhe. Virhetunnus: …".
-- [ ] Logging: DEBUG `request.rejected code=… path=…` for 4xx, ERROR `request.failed code=INTERNAL_ERROR` with the
-  stack trace for 5xx.
-- [ ] `spring.jackson.deserialization.fail-on-unknown-properties: true`. **Check** the property name for Spring
+- [x] The catch-all `@ExceptionHandler(Exception.class)` returns 500 with "Odottamaton virhe. Virhetunnus: …".
+- [x] Logging: DEBUG `request.rejected code=… path=…` for 4xx, ERROR `request.failed code=INTERNAL_ERROR` with the
+  stack trace for 5xx. Found in the check: the base class also logs every 405 as a WARN
+  (`o.s.web.servlet.PageNotFound`), so `logging.level.org.springframework.web.servlet.PageNotFound: error` keeps a
+  4xx to one DEBUG line.
+- [x] `spring.jackson.deserialization.fail-on-unknown-properties: true`. **Check** the property name for Spring
   Boot 4 and Jackson 3; the test below proves the behaviour either way.
-- [ ] `spring.mvc.problemdetails.enabled` stays off: our advice replaces it, and two
+- [x] `spring.mvc.problemdetails.enabled` stays off: our advice replaces it, and two
   `ResponseEntityExceptionHandler` beans would collide.
-- [ ] **Tests** (`@WebMvcTest` with a fixture controller in the test sources that has a POST with a validated
+- [x] **Tests** (`@WebMvcTest` with a fixture controller in the test sources that has a POST with a validated
   record body, a `LocalDate` parameter and an endpoint that throws `RuntimeException("secret SQL …")`):
     - invalid body → 400 `VALIDATION_FAILED` with `errors[]`, and no rejected value anywhere in the body;
     - malformed JSON, an unknown enum value, an unknown field, `?date=abc` and a missing parameter → 400
