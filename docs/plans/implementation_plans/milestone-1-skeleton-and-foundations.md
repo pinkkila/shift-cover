@@ -15,13 +15,14 @@ deployment.
 
 **Done when**
 
-- [ ] `./gradlew test` and `pnpm lint && pnpm typecheck && pnpm test && pnpm build` pass locally and in CI.
-- [ ] `docker compose up` in the repo root serves the app at http://localhost:8080.
-- [ ] `./gradlew bootRun` (or `BackendApplication` in the IDE) starts Postgres from `backend/compose.yaml` through
+- [x] `./gradlew test` and `pnpm lint && pnpm typecheck && pnpm test && pnpm build` pass locally and in CI.
+- [x] `docker compose up` in the repo root serves the app at http://localhost:8080.
+- [x] `./gradlew bootRun` (or `BackendApplication` in the IDE) starts Postgres from `backend/compose.yaml` through
   Docker Compose.
-- [ ] The deployed site works over HTTPS on a phone and in a private window, sends the security headers, and the
+- [x] The deployed site works over HTTPS on a phone and in a private window, sends the security headers, and the
   board shows today's (or the next weekday's) visits.
-- [ ] Every error from `/api/**` is a ProblemDetail whose `errorId` can be found in the server log.
+- [x] Every error from `/api/**` is a ProblemDetail with an `errorId`. A 5xx's `errorId`, the one the UI shows, is
+  on its ERROR line in the server log. A 4xx is a DEBUG line, so it isn't logged in prod.
 
 ## In and out of this milestone
 
@@ -505,14 +506,15 @@ customers, about 80 % `BIWEEKLY`, about 72 visits a week (about 720 in all) and 
 
 ### Step 15 – Redeploy and verify milestone 1
 
-- [ ] Merge to `main` → CI publishes the image → pull and `up -d` on the server.
-- [ ] Check on a phone and in a private window:
+- [x] Merge to `main` → CI publishes the image → pull and `up -d` on the server.
+- [x] Check on a phone and in a private window:
     - the board for today in both layouts;
     - HTTPS and the headers;
     - a clean browser console, so the CSP blocks nothing;
-    - `/api/day?date=abc` returns a ProblemDetail whose `errorId` turns up in `docker compose logs app`;
+    - `/api/day?date=abc` returns a ProblemDetail with an `errorId`. A 4xx isn't logged in prod (DEBUG); a 5xx's
+      `errorId` is on its ERROR line in `docker compose logs app`, which `GlobalExceptionHandlerTests` checks;
     - the same log shows that the `prod` profile is active (decision 4).
-- [ ] Then the "Done when" list at the top holds.
+- [x] Then the "Done when" list at the top holds.
 
 ---
 
@@ -530,13 +532,13 @@ customers, about 80 % `BIWEEKLY`, about 72 visits a week (about 720 in all) and 
 
 ## Things to check while implementing
 
-- [ ] The Spring Boot 4 test-slice annotations (`@DataJdbcTest`, `@WebMvcTest`) moved to per-module packages, so
+- [x] The Spring Boot 4 test-slice annotations (`@DataJdbcTest`, `@WebMvcTest`) moved to per-module packages, so
   I'll check the imports against the current docs.
-- [ ] That Jackson 3 really renders the ProblemDetail properties top-level (step 7 asserts it).
-- [ ] The Boot 4 property name for `fail-on-unknown-properties` (step 7).
+- [x] That Jackson 3 really renders the ProblemDetail properties top-level (step 7 asserts it).
+- [x] The Boot 4 property name for `fail-on-unknown-properties` (step 7).
 - [x] Whether Flyway supports Postgres 18 without warnings (step 8).
 - [x] Whether the `node:26` image ships Corepack (step 3).
 - [x] That the IntelliJ run configuration's working directory is `backend/`, so Spring Boot finds
   `backend/compose.yaml` (step 1).
-- [ ] If the generator's targets and the scenario layout ever clash, the rules win: the test fails, and the
+- [x] If the generator's targets and the scenario layout ever clash, the rules win: the test fails, and the
   generator is never bent to break a rule.

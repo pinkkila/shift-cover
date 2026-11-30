@@ -1007,7 +1007,6 @@ README.md           in Finnish
    errors in forms, every dialog checked at 375 px, CSP check, both E2E tests green at both widths.
 5. **Docs:** README (structure below), five ADRs, manual test checklist, screenshots or a short GIF.
 6. **Should items**, in the order listed under Scope.
-7. **Stretch:** the outbox, only if 1–6 are solid.
 
 ## README checklist (in Finnish)
 
