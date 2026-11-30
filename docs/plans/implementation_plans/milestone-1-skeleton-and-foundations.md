@@ -269,16 +269,16 @@ One migration with every table and constraint from the main plan:
 | `absence`             | `cleaner_id` (FK), `start_date`, `end_date`, `type`, `created_at timestamptz`                                                                                      | `type IN (…)`, `end_date - start_date BETWEEN 0 AND 13`, `ex_absence_cleaner_overlap` as in the main plan                                                                                  |
 | `change_event`        | `visit_id`, `absence_id` (nullable FKs), `type`, `actor`, `summary varchar(300)`, `created_at timestamptz`                                                           | at least one of `visit_id`/`absence_id` set, `type IN ('ABSENCE_REPORTED','VISIT_REASSIGNED','VISIT_RESCHEDULED','VISIT_CANCELLED')`                                                      |
 
-- [ ] Every table and constraint in the table above.
-- [ ] Everything is `NOT NULL` unless marked nullable.
-- [ ] `CREATE EXTENSION IF NOT EXISTS btree_gist;` comes first.
-- [ ] `period` is written as `GENERATED ALWAYS AS (…) STORED` explicitly. Postgres 18 makes new generated columns
+- [x] Every table and constraint in the table above.
+- [x] Everything is `NOT NULL` unless marked nullable.
+- [x] `CREATE EXTENSION IF NOT EXISTS btree_gist;` comes first.
+- [x] `period` is written as `GENERATED ALWAYS AS (…) STORED` explicitly. Postgres 18 makes new generated columns
   `VIRTUAL` by default, and the exclusion constraint needs a stored column.
-- [ ] `created_at` has no database default. It always comes from the injected `Clock` (CLAUDE.md), and a
+- [x] `created_at` has no database default. It always comes from the injected `Clock` (CLAUDE.md), and a
   `DEFAULT now()` would make it easy to bypass.
-- [ ] The weekday checks. They aren't in the main plan's list; they are cheap "last line of defense" checks on a
+- [x] The weekday checks. They aren't in the main plan's list; they are cheap "last line of defense" checks on a
   rule that `ScheduleRules` enforces anyway (no weekend work).
-- [ ] **Done when:** the context-load test migrates a fresh Postgres 18. (I'll also check whether Flyway warns
+- [x] **Done when:** the context-load test migrates a fresh Postgres 18. (I'll also check whether Flyway warns
   about Postgres 18.)
 
 ### Step 9 – Aggregates and repositories
