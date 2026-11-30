@@ -483,24 +483,24 @@ customers, about 80 % `BIWEEKLY`, about 72 visits a week (about 720 in all) and 
 
 ### Step 14 – The read-only board
 
-- [ ] shadcn components with `--dry-run` first (`badge`, `skeleton`, `alert`). I'll ask before installing any npm
+- [x] shadcn components with `--dry-run` first (`badge`, `skeleton`, `alert`). I'll ask before installing any npm
   package the plan doesn't list.
-- [ ] Header "Työnjohto (demo)". Date navigation: previous, the formatted day with the native date input, next.
+- [x] Header "Työnjohto (demo)". Date navigation: previous, the formatted day with the native date input, next.
   The date goes into the URL.
-- [ ] **Desktop (`md:`, 768 px and wider):**
+- [x] **Desktop (`md:`, 768 px and wider):**
     - a CSS grid from 7:00 to 18:00 with 5-minute columns and hour labels;
     - a row per cleaner with a "Poissa" badge when absent;
     - visit blocks placed from `startTime` and `endTime`, parsed by hand into minutes, with the time, the
       customer's last name and the badges.
-- [ ] **Phone (narrower than 768 px):** one compact list per cleaner ("8.30–10.30 Virtanen Avoin"). The open
+- [x] **Phone (narrower than 768 px):** one compact list per cleaner ("8.30–10.30 Virtanen Avoin"). The open
   visits panel comes in milestone 2.
-- [ ] **Badges:** "Avoin", "Tuuraaja" and "Peruttu" (faded) as text, with colour only repeating them
+- [x] **Badges:** "Avoin", "Tuuraaja" and "Peruttu" (faded) as text, with colour only repeating them
   (decision 14). The badge mapping is a plain function with a Vitest test, because only "Tuuraaja" can be seen in
   the browser in milestone 1.
-- [ ] **States:** skeletons while loading, "Ei käyntejä tälle päivälle.", "Viikonloppuna ei ole käyntejä.", and an
+- [x] **States:** skeletons while loading, "Ei käyntejä tälle päivälle.", "Viikonloppuna ei ole käyntejä.", and an
   error box with the code's message, "Yritä uudelleen" and, for a 500, "Virhetunnus: …".
-- [ ] The visit blocks aren't clickable yet; the visit dialog comes in milestone 2.
-- [ ] **Done when:** I check by hand in the browser at 375 px and at desktop width, on the scenario date, a past
+- [x] The visit blocks aren't clickable yet; the visit dialog comes in milestone 2.
+- [x] **Done when:** I check by hand in the browser at 375 px and at desktop width, on the scenario date, a past
   day (with substitute visits), an empty day and a weekend.
 
 ### Step 15 – Redeploy and verify milestone 1
