@@ -334,7 +334,7 @@ Four commits:
 
 - [x] 11a fixed tables (cleaners, postal areas, street and name lists, the scenario date)
 - [x] 11b the contract planner (template days)
-- [ ] 11c visits and history
+- [x] 11c visits and history
 - [ ] 11d reset, startup and job
 
 **Structure:**

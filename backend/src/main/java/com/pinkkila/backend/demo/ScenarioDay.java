@@ -11,7 +11,7 @@ import java.util.Set;
  * Reporting Aino's absence on it shows every branch of the substitute search, using the scheduling rules alone:
  *
  * <ol>
- *   <li>Liisa Virtanen: only Bea is free, and she is close (in 11c she also gets a history at Liisa's).</li>
+ *   <li>Liisa Virtanen: only Bea is free, she is close, and she has done Liisa's visit twice before.</li>
  *   <li>A dog home next to Eero's previous visit: Eero is the closest but has "Ei koirakohteita"; Dani is free
  *       but farther away.</li>
  *   <li>Carita is free but would go over her maximum minutes; Dani again is farther away.</li>
@@ -37,6 +37,15 @@ final class ScenarioDay {
 
     record ScenarioVisit(int cleanerKey, String start, int durationMinutes, ScenarioCustomer customer) {
     }
+
+    /**
+     * The fixed history behind visit 1: Bea did Liisa's visits four and six weeks before the scenario date, while
+     * Aino was away, and Aino did the one two weeks before. Liisa's visit is every other week, so the six-week
+     * window holds exactly these three past visits.
+     */
+    static final int HISTORY_VISIT = 0;
+    static final int HISTORY_CLEANER = BEA;
+    static final List<Integer> HISTORY_WEEKS_BACK = List.of(4, 6);
 
     static final List<ScenarioVisit> VISITS = List.of(
             // Aino, visits 1-4 in this order.

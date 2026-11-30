@@ -25,12 +25,13 @@ import java.util.Random;
 import java.util.Set;
 
 /**
- * Plans the demo customers and contracts in memory: pure, with no Spring and no database. A fixed seed makes it
- * deterministic, so the same date always gives exactly the same data.
+ * Plans the demo data in memory: pure, with no Spring and no database. A fixed seed makes it deterministic, so
+ * the same date always gives exactly the same data.
  *
  * <p>The schedule is a two-week template of ten template days (weekday × week parity). The scenario day is
  * hand-written ({@link ScenarioDay}). On the other nine, each cleaner gets customers in their own postal areas,
- * one after another, and every placement must pass {@link ScheduleRules} against the day built so far.
+ * one after another, and every placement must pass {@link ScheduleRules} against the day built so far. The
+ * contracts are then turned into visits by {@link DemoVisitPlanner}.
  */
 final class DemoDataPlanner {
 
@@ -53,6 +54,7 @@ final class DemoDataPlanner {
     private record TemplateDay(int cleanerKey, DayOfWeek weekday, int parity) {
     }
 
+    private final LocalDate today;
     private final LocalDate scenarioDate;
     private final LocalDate windowStart;
     private final Random random = new Random(SEED);
@@ -60,8 +62,11 @@ final class DemoDataPlanner {
     private final List<DemoCustomer> customers = new ArrayList<>();
     private final List<DemoContract> contracts = new ArrayList<>();
     private final Map<TemplateDay, List<PlannedVisit>> templateDays = new HashMap<>();
+    /** The contract keys of {@link ScenarioDay#VISITS}, in the same order. */
+    private final List<Integer> scenarioContractKeys = new ArrayList<>();
 
     private DemoDataPlanner(LocalDate today) {
+        this.today = today;
         this.scenarioDate = DemoCalendar.scenarioDate(today);
         this.windowStart = DemoCalendar.windowStart(today);
         this.unusedNames = shuffledNames();
@@ -78,7 +83,9 @@ final class DemoDataPlanner {
                 planWeekday(cleaner, weekday);
             }
         }
-        return new DemoData(DemoTables.CLEANERS, List.copyOf(customers), List.copyOf(contracts));
+        List<DemoVisit> visits = DemoVisitPlanner.plan(customers, contracts, today, random,
+                scenarioContractKeys.get(ScenarioDay.HISTORY_VISIT));
+        return new DemoData(DemoTables.CLEANERS, List.copyOf(customers), List.copyOf(contracts), visits);
     }
 
     private void addScenarioVisit(ScenarioDay.ScenarioVisit visit) {
@@ -87,6 +94,7 @@ final class DemoDataPlanner {
                 DemoTables.postalArea(c.postalCode()), phone(customers.size()), new GeoPoint(c.lat(), c.lon()),
                 c.keyHandling(), c.notes(), c.pets());
         customers.add(customer);
+        scenarioContractKeys.add(contracts.size());
         addContract(customer, visit.cleanerKey(), scenarioDate.getDayOfWeek(), List.of(0),
                 ContractFrequency.BIWEEKLY, LocalTime.parse(visit.start()), visit.durationMinutes());
     }

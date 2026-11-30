@@ -12,13 +12,14 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 import static com.pinkkila.backend.demo.ScenarioDay.AINO;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The rule-level half of the demo script: with Aino absent, each of her four visits leads to its own branch. The
- * ranking itself (who comes first, and Bea's history) is proven through the API in milestone 2.
+ * The rule-level half of the demo script: with Aino absent, each of her four visits leads to its own branch, and
+ * Bea has the history at Liisa's. The ranking itself (who comes first) is proven through the API in milestone 2.
  */
 class ScenarioDayTests {
 
@@ -47,6 +48,21 @@ class ScenarioDayTests {
     @Test
     void visit1OnlyBeaIsFree() {
         assertThat(allowed(outcomes(ainosVisit(1)))).containsExactly("Bea");
+    }
+
+    @Test
+    void beaDidLiisasVisitsFourAndSixWeeksAgoAndAinoDidOrWillDoAllTheOthers() {
+        int liisa = ainosDay.getFirst().contract().customerKey();
+        TreeMap<LocalDate, String> doneBy = new TreeMap<>();
+        data.visits().stream().filter(visit -> visit.customerKey() == liisa).forEach(visit ->
+                doneBy.put(visit.date(), data.cleaners().get(visit.assignedCleanerKey()).firstName()));
+
+        assertThat(data.customers().get(liisa).firstName()).isEqualTo("Liisa");
+        assertThat(doneBy.headMap(MONDAY)).containsExactly(
+                Map.entry(MONDAY.minusWeeks(6), "Bea"),
+                Map.entry(MONDAY.minusWeeks(4), "Bea"),
+                Map.entry(MONDAY.minusWeeks(2), "Aino"));
+        assertThat(doneBy.tailMap(MONDAY).values()).isNotEmpty().containsOnly("Aino");
     }
 
     @Test
