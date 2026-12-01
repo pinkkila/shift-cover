@@ -181,6 +181,11 @@ without one, all its boxes).
 - [x] On a phone and in a private window: the "Done when" list at the top. `curl -I` still shows the Caddyfile's
   headers: checked on 2026-12-01 (the CSP, HSTS, `nosniff`, the referrer and permissions policies, and no
   `Server`).
+    - Found after the release check: Chrome's console showed one CSP violation (`script-src`, blocked `eval`). It
+      was Zod 4's probe for `new Function`, which Zod catches but Chrome still reports. `z.config({ jitless: true })`
+      in `src/lib/zod-config.ts` turns the probe off; `main.tsx` imports it first, because Zod probes when the first
+      schema is created, as the modules load. Checked with the production build under the Caddyfile's CSP: the
+      violation before the fix, no console messages after. Live from the next deploy.
 
 ---
 
@@ -196,6 +201,9 @@ without one, all its boxes).
 ## Handed over to milestone 6
 
 - Should item 5 (E2E in CI against compose) runs `pnpm test:e2e` with `E2E_BASE_URL` (decision 2).
+- In that run, the tests also apply the Caddyfile's CSP to every response and fail on any console error or CSP
+  violation, which would have caught Zod's probe (step 6). Only against the production build: Vite's own dev scripts
+  break a strict CSP, so it can't run against the dev server.
 
 ## Things to check while implementing
 
