@@ -5,6 +5,7 @@ import { BoardSkeleton, ErrorBox, Notice } from "@/board/BoardStates"
 import { CleanerList } from "@/board/CleanerList"
 import { DateNav } from "@/board/DateNav"
 import { OpenVisitsPanel } from "@/board/OpenVisitsPanel"
+import { ScenarioHint } from "@/board/ScenarioHint"
 import { Timeline } from "@/board/Timeline"
 import { Button } from "@/components/ui/button"
 import { isWeekend } from "@/lib/dates"
@@ -13,7 +14,7 @@ import { MessageDialog } from "@/visit/MessageDialog"
 import { VisitDialog } from "@/visit/VisitDialog"
 
 /**
- * The day board and the Avoimet käynnit panel. The board opens on `?date=` or, without one, on the scenario date
+ * The "Kokeile näin" hint, the day board and the Avoimet käynnit panel. The board opens on `?date=` or, without one, on the scenario date
  * from the server, so "today" never comes from the device clock. The date lives in the URL, so a reload keeps it.
  * A visit on the board or in the panel opens the visit dialog on the visit's day (decision 12).
  */
@@ -36,6 +37,7 @@ export function DayBoardPage() {
   // a column of its own; narrower, the timeline needs the whole width.
   return (
     <div className="flex flex-col gap-4">
+      <ScenarioHint />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <DateNav date={date} onChange={url.setDate} />
         <Button className="h-11 md:h-8" onClick={url.openAbsenceDialog}>

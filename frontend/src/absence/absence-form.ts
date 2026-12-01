@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 import { ApiError } from "@/api/client"
+import type { Scenario } from "@/api/schemas"
 import { addDays, parseIsoDate } from "@/lib/dates"
 import { errorMessage } from "@/lib/errors"
 
@@ -67,6 +68,26 @@ export const AbsenceFormSchema = z
 
 export type AbsenceFormInput = z.input<typeof AbsenceFormSchema>
 export type AbsenceFormFieldName = keyof AbsenceFormInput
+
+/** "Ilmoita poissaolo": one day, the board's date, with the cleaner and the type still to choose. */
+export function blankValues(boardDate: string): AbsenceFormInput {
+  return { cleanerId: "", startDate: boardDate, endDate: boardDate, type: "" }
+}
+
+/**
+ * "Aloita esimerkki": the scenario cleaner's sick leave on the scenario date. Only filled in: the supervisor still
+ * saves it.
+ */
+export function exampleValues(
+  scenario: Pick<Scenario, "cleanerId" | "date">
+): AbsenceFormInput {
+  return {
+    cleanerId: String(scenario.cleanerId),
+    startDate: scenario.date,
+    endDate: scenario.date,
+    type: "SICK_LEAVE",
+  }
+}
 
 /** The toast after saving. Names are never inflected, so it says the count, not whose visits. */
 export function absenceSavedToast(openedVisits: number): {

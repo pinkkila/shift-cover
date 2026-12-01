@@ -86,10 +86,15 @@ export const ReportAbsenceResponseSchema = z.object({
   ),
 })
 
+/**
+ * The example: whose absence it is about, on which date (the board's default day), and how far it has got, for the
+ * "Kokeile näin" hint.
+ */
 export const ScenarioSchema = z.object({
   cleanerId: z.number().int(),
   cleanerFirstName: z.string(),
   date: isoDate,
+  state: z.enum(["NOT_STARTED", "IN_PROGRESS", "COMPLETED"]),
 })
 
 /**
@@ -158,6 +163,7 @@ export type DayBoard = z.infer<typeof DayBoardSchema>
 export type OpenVisits = z.infer<typeof OpenVisitsSchema>
 export type ReportAbsenceResponse = z.infer<typeof ReportAbsenceResponseSchema>
 export type Scenario = z.infer<typeof ScenarioSchema>
+export type ScenarioState = Scenario["state"]
 export type Substitutes = z.infer<typeof SubstitutesSchema>
 export type Slot = z.infer<typeof RescheduleOptionsSchema>["slots"][number]
 export type VisitChange = z.infer<typeof VisitChangeSchema>

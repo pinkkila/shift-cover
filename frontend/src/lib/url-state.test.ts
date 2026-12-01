@@ -7,6 +7,7 @@ import {
   dropInvalidDialog,
   isDialogEntry,
   openAbsenceDialog,
+  openExample,
   openVisit,
   readUrlState,
   showDay,
@@ -43,10 +44,17 @@ describe("reading the URL", () => {
   it("opens no dialog in Muutosloki: the dialogs belong to the board", () => {
     expect(readUrlState("?view=log&visit=41").dialog).toBeNull()
     expect(readUrlState("?view=log&dialog=absence").dialog).toBeNull()
+    expect(readUrlState("?view=log&dialog=example").dialog).toBeNull()
   })
 
   it("reads the absence dialog", () => {
     expect(readUrlState("?dialog=absence").dialog).toEqual({ kind: "absence" })
+  })
+
+  it("reads the example's absence dialog, so a reload keeps it filled in", () => {
+    expect(readUrlState("?date=2026-12-01&dialog=example").dialog).toEqual({
+      kind: "example",
+    })
   })
 
   it("reads the message dialog", () => {
@@ -113,6 +121,28 @@ describe("opening a dialog", () => {
       kind: "push",
       url: `${BASE}?date=2026-11-30&dialog=absence`,
       state: DIALOG_ENTRY,
+    })
+  })
+
+  it('moves the board to the scenario date for "Aloita esimerkki", then pushes the example as a marked entry', () => {
+    // The reviewer had browsed to another day.
+    expect(openExample(`${BASE}?date=2026-12-03`, null, "2026-12-01")).toEqual([
+      { kind: "replace", url: `${BASE}?date=2026-12-01`, state: null },
+      {
+        kind: "push",
+        url: `${BASE}?date=2026-12-01&dialog=example`,
+        state: DIALOG_ENTRY,
+      },
+    ])
+    // So closing it goes back to the board on the scenario date.
+    expect(
+      closeDialog(`${BASE}?date=2026-12-01&dialog=example`, DIALOG_ENTRY)
+    ).toEqual({ kind: "back" })
+  })
+
+  it("sets the scenario date for the example even when the URL had none", () => {
+    expect(openExample(BASE, null, "2026-12-01")[1]).toMatchObject({
+      url: `${BASE}?date=2026-12-01&dialog=example`,
     })
   })
 })
@@ -272,6 +302,7 @@ describe("dropping a dialog parameter that opens nothing", () => {
     "?date=2026-11-30",
     "?date=2026-11-30&visit=41",
     "?dialog=absence",
+    "?dialog=example",
     "?dialog=message",
   ])("leaves %s alone", (search) => {
     expect(dropInvalidDialog(`${BASE}${search}`, null)).toBeNull()

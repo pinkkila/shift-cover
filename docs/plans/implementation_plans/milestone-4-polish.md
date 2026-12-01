@@ -105,14 +105,14 @@ without one, all its boxes).
 
 ### Step 2 – Frontend: the hint and "Aloita esimerkki"
 
-- [ ] `state` in `ScenarioSchema`.
-- [ ] One pure function for the hint's texts (decision 6), and one for the example's form values (decision 7).
-- [ ] `dialog=example` in `url-state.ts`: the date replaced, then the dialog pushed with its mark (decision 7).
-- [ ] `AbsenceDialog` opens for `absence` and for `example`. For `example`, the form waits for the scenario and
+- [x] `state` in `ScenarioSchema`.
+- [x] One pure function for the hint's texts (decision 6), and one for the example's form values (decision 7).
+- [x] `dialog=example` in `url-state.ts`: the date replaced, then the dialog pushed with its mark (decision 7).
+- [x] `AbsenceDialog` opens for `absence` and for `example`. For `example`, the form waits for the scenario and
   starts from the example's values.
-- [ ] The hint on Päivänäkymä: its skeleton, "Aloita esimerkki" and the link to Muutosloki (decision 6).
-- [ ] `["scenario"]` is refetched by `refreshVisits` and after a reported absence.
-- [ ] **Vitest:** the three texts, on a weekday and on a Saturday whose scenario is on Monday; the example's URL steps
+- [x] The hint on Päivänäkymä: its skeleton, "Aloita esimerkki" and the link to Muutosloki (decision 6).
+- [x] `["scenario"]` is refetched by `refreshVisits` and after a reported absence.
+- [x] **Vitest:** the three texts, on a weekday and on a Saturday whose scenario is on Monday; the example's URL steps
   (the date replaced, the dialog pushed and marked, kept after a reload, closed with Back); the example's form values.
 - [ ] **Done when:** in the browser at both widths, "Aloita esimerkki" → the filled-in dialog → "Tallenna" → the
   second text, and after the whole scenario, the third with its link.

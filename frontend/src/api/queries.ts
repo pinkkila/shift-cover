@@ -60,8 +60,8 @@ export type ReportAbsenceRequest = {
 }
 
 /**
- * Reports an absence. The board, the panel and the change log are refetched before the mutation resolves, so the
- * visits already show "Avoin" when the dialog closes.
+ * Reports an absence. The board, the panel, the change log and the scenario (for the hint) are refetched before the
+ * mutation resolves, so the visits already show "Avoin" when the dialog closes.
  */
 export function useReportAbsence() {
   const queryClient = useQueryClient()
@@ -77,6 +77,7 @@ export function useReportAbsence() {
         queryClient.invalidateQueries({ queryKey: ["day"] }),
         queryClient.invalidateQueries({ queryKey: ["open-visits"] }),
         queryClient.invalidateQueries({ queryKey: ["events"] }),
+        queryClient.invalidateQueries({ queryKey: ["scenario"] }),
       ]),
   })
 }
@@ -195,7 +196,7 @@ export function useChangeLog() {
 
 /**
  * After a change, or when an action showed that the screen was out of date: the board, the panel, the suggestions,
- * the free times and the change log.
+ * the free times, the change log and the scenario (the hint follows how far the example has got).
  */
 export function refreshVisits(queryClient: QueryClient) {
   return Promise.all([
@@ -204,5 +205,6 @@ export function refreshVisits(queryClient: QueryClient) {
     queryClient.invalidateQueries({ queryKey: ["substitutes"] }),
     queryClient.invalidateQueries({ queryKey: ["reschedule-options"] }),
     queryClient.invalidateQueries({ queryKey: ["events"] }),
+    queryClient.invalidateQueries({ queryKey: ["scenario"] }),
   ])
 }

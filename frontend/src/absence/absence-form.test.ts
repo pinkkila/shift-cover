@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest"
 import {
   AbsenceFormSchema,
   absenceSavedToast,
+  blankValues,
+  exampleValues,
   saveErrors,
 } from "@/absence/absence-form"
 import { ApiError } from "@/api/client"
@@ -84,6 +86,28 @@ describe("the absence form", () => {
       ])
     }
   )
+})
+
+describe("the values the form opens with", () => {
+  it("starts from the board's date, with the cleaner and the type still to choose", () => {
+    expect(blankValues("2026-12-03")).toEqual({
+      cleanerId: "",
+      startDate: "2026-12-03",
+      endDate: "2026-12-03",
+      type: "",
+    })
+  })
+
+  it('fills in the example for "Aloita esimerkki", ready to save as it is', () => {
+    const values = exampleValues({ cleanerId: 15, date: "2026-12-01" })
+
+    expect(AbsenceFormSchema.parse(values)).toEqual({
+      cleanerId: 15,
+      startDate: "2026-12-01",
+      endDate: "2026-12-01",
+      type: "SICK_LEAVE",
+    })
+  })
 })
 
 describe("the toast after saving", () => {

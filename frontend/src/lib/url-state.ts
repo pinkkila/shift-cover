@@ -4,9 +4,15 @@ import { parseIsoDate } from "@/lib/dates"
 // closes a dialog instead of leaving the demo. These functions are pure: they read a URL and `history.state` and
 // return the history steps to take. `use-url-state.ts` applies them.
 
-/** An open dialog: `?visit=41`, `?dialog=absence`, or `?dialog=message` after a change. */
+/**
+ * An open dialog: `?visit=41`, `?dialog=absence`, `?dialog=example` (the absence dialog filled in for the example),
+ * or `?dialog=message` after a change.
+ */
 export type Dialog =
-  { kind: "visit"; visitId: number } | { kind: "absence" } | { kind: "message" }
+  | { kind: "visit"; visitId: number }
+  | { kind: "absence" }
+  | { kind: "example" }
+  | { kind: "message" }
 
 /** Päivänäkymä, or Muutosloki with `?view=log`. */
 export type View = "board" | "log"
@@ -59,6 +65,8 @@ function dialogFrom(params: URLSearchParams): Dialog | null {
   switch (params.get("dialog")) {
     case "absence":
       return { kind: "absence" }
+    case "example":
+      return { kind: "example" }
     case "message":
       return { kind: "message" }
     default:
@@ -123,15 +131,7 @@ export function openVisit(
   visitId: number,
   date: string
 ): HistoryStep[] {
-  const onDate = withParams(href, { date, visit: null, dialog: null })
-  return [
-    { kind: "replace", url: onDate, state },
-    {
-      kind: "push",
-      url: withParams(onDate, { visit: String(visitId) }),
-      state: DIALOG_ENTRY,
-    },
-  ]
+  return pushOnDate(href, state, date, { visit: String(visitId) })
 }
 
 export function openAbsenceDialog(href: string): HistoryStep {
@@ -140,6 +140,33 @@ export function openAbsenceDialog(href: string): HistoryStep {
     url: withParams(href, { dialog: "absence", visit: null }),
     state: DIALOG_ENTRY,
   }
+}
+
+/**
+ * "Aloita esimerkki": the board moves to the scenario date first, so the visits that turn "Avoin" are behind the
+ * dialog, and then the absence dialog filled in for the example is pushed. Being in the URL, a reload keeps it
+ * filled in.
+ */
+export function openExample(
+  href: string,
+  state: unknown,
+  scenarioDate: string
+): HistoryStep[] {
+  return pushOnDate(href, state, scenarioDate, { dialog: "example" })
+}
+
+/** Replaces the board's date like any date change, then pushes a dialog on that day as a marked entry. */
+function pushOnDate(
+  href: string,
+  state: unknown,
+  date: string,
+  dialog: Record<string, string>
+): HistoryStep[] {
+  const onDate = withParams(href, { date, visit: null, dialog: null })
+  return [
+    { kind: "replace", url: onDate, state },
+    { kind: "push", url: withParams(onDate, dialog), state: DIALOG_ENTRY },
+  ]
 }
 
 /**

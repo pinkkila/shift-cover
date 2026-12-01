@@ -4,7 +4,12 @@ import { z } from "zod"
 import { ApiError, apiFetch } from "@/api/client"
 import { ScenarioSchema } from "@/api/schemas"
 
-const SCENARIO = { cleanerId: 15, cleanerFirstName: "Aino", date: "2026-11-30" }
+const SCENARIO = {
+  cleanerId: 15,
+  cleanerFirstName: "Aino",
+  date: "2026-11-30",
+  state: "NOT_STARTED",
+}
 
 function respondWith(response: Response | Error) {
   vi.stubGlobal(
@@ -158,6 +163,10 @@ describe("apiFetch", () => {
     [
       "a date with a time part",
       json({ ...SCENARIO, date: "2026-11-30T00:00:00" }, 200),
+    ],
+    [
+      "a value this version doesn't know",
+      json({ ...SCENARIO, state: "PAUSED" }, 200),
     ],
     ["a body that isn't JSON", new Response("ok", { status: 200 })],
   ])("turns a 200 with %s into INVALID_RESPONSE", async (_, response) => {

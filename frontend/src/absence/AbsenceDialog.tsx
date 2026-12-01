@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod"
+import { cn } from "cn"
 import { useState } from "react"
 import { Controller, useForm } from "react-hook-form"
 
@@ -7,6 +8,8 @@ import {
   AbsenceFormSchema,
   type AbsenceFormInput,
   absenceSavedToast,
+  blankValues,
+  exampleValues,
   saveErrors,
 } from "@/absence/absence-form"
 import {
@@ -35,6 +38,7 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
+import { Skeleton } from "@/components/ui/skeleton"
 import { toast } from "@/components/ui/toast"
 import { parseIsoDate } from "@/lib/dates"
 import { useUrlState } from "@/lib/use-url-state"
@@ -44,15 +48,40 @@ const TOUCH_INPUT = "h-11 md:h-8"
 const TOUCH_SELECT =
   "w-full *:data-[slot=native-select]:h-11 md:*:data-[slot=native-select]:h-8"
 
+type Kind = "absence" | "example"
+
 /**
- * "Ilmoita poissaolo", open while the URL has `?dialog=absence`. Closing it, with a button, Escape or the phone's
- * Back, goes through the URL (decision 12).
+ * "Ilmoita poissaolo", open while the URL has `?dialog=absence`, or `?dialog=example` when "Aloita esimerkki"
+ * opened it filled in for the example. Closing it, with a button, Escape or the phone's Back, goes through the URL
+ * (decision 12 of milestone 2).
  */
 export function AbsenceDialog({ boardDate }: { boardDate: string }) {
   const url = useUrlState()
+  const scenario = useScenario()
+  const openKind: Kind | null =
+    url.dialog?.kind === "absence" || url.dialog?.kind === "example"
+      ? url.dialog.kind
+      : null
+
+  // While the dialog animates closed, it keeps the form it had, instead of switching to a blank one.
+  const [shownKind, setShownKind] = useState(openKind)
+  if (openKind !== null && openKind !== shownKind) {
+    setShownKind(openKind)
+  }
+
+  // The example's values come from the scenario. If it can't be loaded, the blank form is still usable.
+  const values =
+    shownKind !== "example"
+      ? blankValues(boardDate)
+      : scenario.data
+        ? exampleValues(scenario.data)
+        : scenario.isError
+          ? blankValues(boardDate)
+          : null
+
   return (
     <Dialog
-      open={url.dialog?.kind === "absence"}
+      open={openKind !== null}
       onOpenChange={(open) => {
         if (!open) {
           url.closeDialog()
@@ -67,18 +96,40 @@ export function AbsenceDialog({ boardDate }: { boardDate: string }) {
             etsitään tuuraaja.
           </DialogDescription>
         </DialogHeader>
-        <AbsenceForm boardDate={boardDate} onSaved={url.closeDialog} />
+        {values ? (
+          <AbsenceForm
+            key={shownKind}
+            defaultValues={values}
+            onSaved={url.closeDialog}
+          />
+        ) : (
+          <FormSkeleton />
+        )}
       </DialogContent>
     </Dialog>
   )
 }
 
-/** Mounted each time the dialog opens, so it always starts from the board's date. */
+/** While the example's scenario loads: one bar per field. */
+function FormSkeleton() {
+  return (
+    <div className="flex flex-col gap-4" aria-busy="true" aria-label="Ladataan">
+      {Array.from({ length: 4 }, (_, index) => (
+        <Skeleton key={index} className={cn(TOUCH_INPUT, "w-full")} />
+      ))}
+    </div>
+  )
+}
+
+/**
+ * Mounted each time the dialog opens, so it always starts from the values it opened with: the board's date, or the
+ * example.
+ */
 function AbsenceForm({
-  boardDate,
+  defaultValues,
   onSaved,
 }: {
-  boardDate: string
+  defaultValues: AbsenceFormInput
   onSaved: () => void
 }) {
   const cleaners = useCleaners()
@@ -86,12 +137,7 @@ function AbsenceForm({
   const [formErrors, setFormErrors] = useState<string[]>([])
   const form = useForm<AbsenceFormInput, unknown, ReportAbsenceRequest>({
     resolver: zodResolver(AbsenceFormSchema),
-    defaultValues: {
-      cleanerId: "",
-      startDate: boardDate,
-      endDate: boardDate,
-      type: "",
-    },
+    defaultValues,
   })
 
   async function save(request: ReportAbsenceRequest) {
