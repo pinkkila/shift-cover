@@ -142,6 +142,9 @@ Bea
       through every day.
     - Opening a dialog or sheet pushes a history entry, and `popstate` closes it. The message dialog replaces the
       visit sheet's entry. Closing with a button calls `history.back()`, so no stale entry is left.
+    - A dialog opened straight from a URL (a shared link or a new tab) has no entry of ours under it, and
+      `history.back()` would leave the demo. So the entries we push carry a mark in `history.state` (it survives
+      a reload), and without the mark, closing replaces the entry instead.
 
 **Visit dialog** (a full-height sheet on the phone)
 
@@ -229,7 +232,8 @@ Visit status: `SCHEDULED`, `NEEDS_REASSIGNMENT`, `CANCELLED`. There are three ac
   one), so a chosen tuuraaja can be changed later. When the regular cleaner is assigned, it is 422
   `NO_SUBSTITUTE_NEEDED`: the "Vakiosiivoojasi on estynyt" message must never go to a customer whose vakiosiivooja
   isn't away. The substitutes endpoint answers the same way. The ranker leaves the visit itself out of every
-  cleaner's day, and the current tuuraaja isn't offered again.
+  cleaner's day, and the current tuuraaja isn't offered again: choosing them again is 422 `ALREADY_ASSIGNED`,
+  because it would change nothing.
 - **Reschedule** (also the normal "siirrä käynti") changes the date/time and puts the visit back on the regular
   cleaner, and the status becomes `SCHEDULED`.
 - **Cancel** (the last resort) sets `CANCELLED`. A cancelled visit no longer blocks the cleaner's time, and it
@@ -387,6 +391,7 @@ other 5xx becomes 500 `INTERNAL_ERROR`.
 | `DATE_IN_PAST`          | Mennyttä päivää ei voi muuttaa                               |
 | `VISIT_CANCELLED`       | Peruttua käyntiä ei voi muuttaa                              |
 | `NO_SUBSTITUTE_NEEDED`  | Käynnillä on vakiosiivooja, eikä tuuraajaa tarvita           |
+| `ALREADY_ASSIGNED`      | Siivooja hoitaa jo tämän käynnin                             |
 | `INVALID_ABSENCE_RANGE` | Tarkista poissaolon päivät (enintään 14 päivää)              |
 
 **No-leak rules:**
@@ -577,8 +582,8 @@ should be:
       that every other "Poissa" is health related.
     - The child-related type uses the legal term *tilapäinen hoitovapaa* (`CHILD_CARE_LEAVE`) instead of "Lapsen
       sairaus": it is more accurate, and it names the leave, not the child's illness.
-    - Change log entries say "Ainon käynnit 30.11.–1.12. merkitty uudelleenjaettaviksi (poissaolo)", never the
-      type.
+    - Change log entries say "Poissaolo: Aino 30.11.–1.12. Avoimiksi merkittiin 4 käyntiä.", never the type.
+      They don't inflect names either, because Finnish genitives of arbitrary names can't be built reliably.
 - **Work restrictions instead of allergies.** The system needs to know "this cleaner doesn't go to homes with
   dogs", not why. `NO_DOGS` is enough for scheduling and isn't a diagnosis.
 - **Customer messages never reveal the reason or employee details.** Templates use first names only (see
@@ -756,10 +761,14 @@ only on hand-made visits.
 **Aino's scenario day.** One designated cleaner, Aino, whose day on the scenario date is set up so that reporting
 her absence shows **every branch**:
 
-1. a visit with an obvious best substitute (free, close, has been there before),
+1. a visit with an obvious best substitute (free, close, has been there before) and a second, farther option, so
+   the ranking shows,
 2. a visit where the closest cleaner is blocked by the "Ei koirakohteita" restriction,
 3. a visit that only fits someone who would exceed max hours (blocked) or someone farther away,
 4. a visit with **no** valid substitute, so it has to be rescheduled.
+
+The branches hold in the order a reviewer goes through them: giving visits 1–3 to their top suggestions, one
+after another, leaves each later branch as it was.
 
 Aino is full-time (450 min), and her own day must pass `ScheduleRules` too: four short visits close to each
 other, e.g. 120 + 90 + 90 + 90 = 390 min plus about 45 min of travel between them, 435 min in all.
@@ -812,7 +821,8 @@ the next Monday:
 - Dependencies approved by this plan: Tailwind + shadcn/ui, lucide-react, TanStack Query (server state,
   invalidation after mutations), Zod (forms, API responses and ProblemDetail), react-hook-form +
   `@hookform/resolvers` with shadcn `Field` components (via react-hook-form's `Controller`). Dev: Vitest,
-  Playwright.
+  Playwright. Toasts use shadcn's `toast` component, built on Base UI's Toast, so they need no package of their
+  own (shadcn's Sonner component would add `sonner` and `next-themes`).
 - `src/api/client.ts` (`apiFetch`, `ApiError`), `src/api/schemas.ts` (Zod), `src/lib/errors.ts` (code -> Finnish
   message).
 - Views: Päivänäkymä (with the Avoimet käynnit panel) and Muutosloki. Tabs are enough; no router library. The
@@ -900,13 +910,15 @@ README.md           in Finnish
     - reassign -> visit + change event written together, and the response contains the customer message;
     - move a `SCHEDULED` visit (normal workflow) and cancel a flagged one -> visit + change event written together;
       a cancelled visit can't be reassigned (422 `VISIT_CANCELLED`), and neither can a visit with its regular
-      cleaner (422 `NO_SUBSTITUTE_NEEDED`), while a visit with a tuuraaja can be reassigned to another one;
+      cleaner (422 `NO_SUBSTITUTE_NEEDED`), while a visit with a tuuraaja can be reassigned to another one, but
+      not to the same one again (422 `ALREADY_ASSIGNED`);
     - the scenario state goes `NOT_STARTED` -> `IN_PROGRESS` -> `COMPLETED`, and a reset (the same code the
       nightly job calls) brings it back to `NOT_STARTED`;
     - after a reset, a visit ID from before the reset returns 404 and never reaches a new visit;
-    - **`DemoScenarioTest`:** after reporting Aino's absence on the scenario date, the substitutes endpoint shows
-      every branch (a top suggestion who has visited before, a candidate blocked by `PET_RESTRICTION`, one blocked
-      by `MAX_MINUTES_EXCEEDED` or only farther options, a visit where everyone is blocked), one of her visits has
+    - **`DemoScenarioTest`:** after reporting Aino's absence on the scenario date and giving her visits to their
+      top suggestions in order, the substitutes endpoint shows every branch (a top suggestion who has visited
+      before, ahead of a farther one; a candidate blocked by `PET_RESTRICTION`; one blocked by
+      `MAX_MINUTES_EXCEEDED` with only farther options; a visit where everyone is blocked), one of her visits has
       `AT_OFFICE` key handling, and every other cleaner has at least two visits that day. This turns the seed rule
       into a test instead of a manual check;
     - stale client `version` -> 409, including a move sent with the version seen before an absence flagged the
@@ -1003,8 +1015,9 @@ README.md           in Finnish
 3. **No-substitute path and the normal workflow:** slot finder (TDD) + reschedule options + reschedule (the same
    dialog moves any visit from the board), cancel with confirmation; the four message variants + "Kopioi viesti";
    change log view.
-4. **Polish:** hint banner with "Aloita esimerkki", reset with confirmation, loading/empty/error states, field
-   errors in forms, every dialog checked at 375 px, CSP check, both E2E tests green at both widths.
+4. **Polish:** hint banner with "Aloita esimerkki" and the scenario `state` behind it, reset with confirmation,
+   loading/empty/error states, field errors in forms, every dialog checked at 375 px, CSP check, both E2E tests
+   green at both widths.
 5. **Docs:** README (structure below), five ADRs, manual test checklist, screenshots or a short GIF.
 6. **Should items**, in the order listed under Scope.
 
