@@ -26,12 +26,13 @@ class VisitController {
     }
 
     /**
-     * 200 with the visit as it is now; 400 (missing field), 404 (unknown visit or cleaner), 409 (a stale version, or
-     * the cleaner was booked by a concurrent change) or 422 (the checks and rules, all in {@code violations[]}).
+     * 200 with the visit as it is now and the customer's message; 400 (missing field), 404 (unknown visit or
+     * cleaner), 409 (a stale version, or the cleaner was booked by a concurrent change) or 422 (the checks and rules,
+     * all in {@code violations[]}).
      */
     @PostMapping("/api/visits/{id}/reassign")
-    ReassignResponse reassign(@PathVariable long id, @Valid @RequestBody ReassignRequest request) {
-        return ReassignResponse.from(visitService.reassign(id, request.cleanerId(), request.version()));
+    VisitChangeResponse reassign(@PathVariable long id, @Valid @RequestBody ReassignRequest request) {
+        return VisitChangeResponse.from(visitService.reassign(id, request.cleanerId(), request.version()));
     }
 
 }

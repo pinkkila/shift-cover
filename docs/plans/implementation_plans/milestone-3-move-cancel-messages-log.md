@@ -74,15 +74,15 @@ without one, all its boxes).
 
 ### Step 1 – The customer messages (TDD), and reassign returns its message
 
-- [ ] `shared.FinnishFormats`: "ma 30.11.", "30.11." and "8.30", moved out of `ChangeSummaries`, which now uses it. No
+- [x] `shared.FinnishFormats`: "ma 30.11.", "30.11." and "8.30", moved out of `ChangeSummaries`, which now uses it. No
   change in behaviour, and its tests stay as they are.
-- [ ] Tests first: `visit.CustomerMessages` (decision 6).
+- [x] Tests first: `visit.CustomerMessages` (decision 6).
     - Each of the four variants word for word, and the move variant chosen by the visit's status before the move.
     - None of the texts contains an `AbsenceType` name or its Finnish label (Sairauspoissaolo, Tilapäinen
       hoitovapaa, Loma, Muu poissaolo).
-- [ ] `VisitChangeResponse` (decision 7) replaces `ReassignResponse`, and reassign fills `customerMessage` with the
+- [x] `VisitChangeResponse` (decision 7) replaces `ReassignResponse`, and reassign fills `customerMessage` with the
   reassign variant. The customer's first name and phone come with the customer the service already loads.
-- [ ] **Tests:** `ReassignApiTests` checks the message, the first name and the phone in the answer.
+- [x] **Tests:** `ReassignApiTests` checks the message, the first name and the phone in the answer.
 
 ### Step 2 – Frontend: the message dialog and "Kopioi viesti"
 

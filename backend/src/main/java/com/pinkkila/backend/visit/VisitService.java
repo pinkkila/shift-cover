@@ -4,6 +4,7 @@ import com.pinkkila.backend.audit.ChangeEvent;
 import com.pinkkila.backend.audit.ChangeEventRepository;
 import com.pinkkila.backend.audit.ChangeEventType;
 import com.pinkkila.backend.audit.ChangeSummaries;
+import com.pinkkila.backend.customer.Customer;
 import com.pinkkila.backend.customer.CustomerRepository;
 import com.pinkkila.backend.scheduling.Candidate;
 import com.pinkkila.backend.scheduling.CandidateEvaluation;
@@ -35,8 +36,8 @@ class VisitService {
 
     private static final Logger log = LoggerFactory.getLogger(VisitService.class);
 
-    /** The visit after a reassign, and its new tuuraaja. */
-    record Reassigned(Visit visit, CleanerSummary tuuraaja) {
+    /** A changed visit: who has it now, its customer, and the message drafted for them. */
+    record VisitChange(Visit visit, CleanerSummary assignedCleaner, Customer customer, String customerMessage) {
     }
 
     private final VisitRepository visits;
@@ -80,7 +81,7 @@ class VisitService {
      * @param version the version of the visit the supervisor saw: a mismatch means their screen is stale (409)
      */
     @Transactional
-    public Reassigned reassign(long visitId, long cleanerId, int version) {
+    public VisitChange reassign(long visitId, long cleanerId, int version) {
         Visit visit = findVisit(visitId);
         if (!Objects.equals(visit.version(), version)) {
             throw new VersionConflictException(visitId);
@@ -100,15 +101,16 @@ class VisitService {
 
         Visit saved = save(visit.withAssignedCleaner(AggregateReference.to(cleanerId))
                 .withStatus(VisitStatus.SCHEDULED), cleanerId);
-        String customerLastName = customers.findById(visit.customerId().getId()).orElseThrow().lastName();
+        Customer customer = customers.findById(visit.customerId().getId()).orElseThrow();
         changeEvents.save(new ChangeEvent(null, AggregateReference.to(visitId), null,
                 ChangeEventType.VISIT_REASSIGNED, ChangeEvent.DEMO_ACTOR,
-                ChangeSummaries.visitReassigned(customerLastName, visit.visitDate(), visit.startTime(),
+                ChangeSummaries.visitReassigned(customer.lastName(), visit.visitDate(), visit.startTime(),
                         target.cleaner().firstName(), previousTuuraaja(visit, input)),
                 clock.instant()));
 
         log.info("visit.reassigned visitId={} cleanerId={}", visitId, cleanerId);
-        return new Reassigned(saved, target.cleaner());
+        return new VisitChange(saved, target.cleaner(), customer,
+                CustomerMessages.reassigned(customer.firstName(), visit, target.cleaner().firstName()));
     }
 
     private Visit findVisit(long visitId) {

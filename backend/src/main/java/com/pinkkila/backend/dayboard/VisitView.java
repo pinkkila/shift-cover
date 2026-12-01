@@ -12,8 +12,8 @@ import java.util.List;
 /**
  * One visit as the board, the Avoimet käynnit panel and the visit dialog show it: the same shape in
  * {@code /api/day} and {@code /api/open-visits}, so the dialog opens from either without a third endpoint. Only what
- * the dialog shows. The phone number comes with the message dialog in milestone 3, and nothing here can name an
- * absence type.
+ * the dialog shows. The customer's phone number comes only in the answer of a change, for the message dialog, and
+ * nothing here can name an absence type.
  *
  * @param version what a change must send back, so a stale screen gets a 409
  * @param substitute the assigned cleaner isn't the regular one ("Tuuraaja" on the board)

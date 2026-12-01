@@ -105,8 +105,12 @@ class ReassignApiTests {
         MvcTestResult result = reassign(open, "Juho", 0);
 
         assertThat(result).hasStatusOk().hasContentType(MediaType.APPLICATION_JSON);
+        // The visit as it is now, and the message for the customer, with whom to send it to.
         assertThat(result).bodyJson().isStrictlyEqualTo("""
-                {"id": %d, "version": 1, "status": "SCHEDULED", "assignedCleaner": {"id": %d, "firstName": "Juho"}}
+                {"id": %d, "version": 1, "date": "2026-12-01", "startTime": "10:00", "status": "SCHEDULED",
+                 "assignedCleaner": {"id": %d, "firstName": "Juho"},
+                 "customerMessage": {"firstName": "Liisa", "phone": "040 000 0000",
+                     "text": "Hei Liisa! Vakiosiivoojasi on estynyt ti 1.12. Käyntisi klo 10.00 hoitaa tuuraajana Juho."}}
                 """.formatted(open.id(), id("Juho")));
         Visit saved = reload(open);
         assertThat(saved.assignedCleanerId().getId()).isEqualTo(id("Juho"));

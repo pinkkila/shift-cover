@@ -4,8 +4,10 @@ import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
-import java.util.Locale;
+
+import static com.pinkkila.backend.shared.FinnishFormats.day;
+import static com.pinkkila.backend.shared.FinnishFormats.time;
+import static com.pinkkila.backend.shared.FinnishFormats.weekdayAndDay;
 
 /**
  * The Finnish summaries in the change log (Muutosloki), built in one place. Names are never inflected, because the
@@ -14,11 +16,6 @@ import java.util.Locale;
  */
 public final class ChangeSummaries {
 
-    private static final Locale FINNISH = Locale.forLanguageTag("fi-FI");
-    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d.M.");
-    private static final DateTimeFormatter WEEKDAY_AND_DAY = DateTimeFormatter.ofPattern("EEE d.M.", FINNISH);
-    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("H.mm", FINNISH);
-
     private ChangeSummaries() {
     }
 
@@ -26,8 +23,8 @@ public final class ChangeSummaries {
     public static String absenceReported(String cleanerFirstName, LocalDate startDate, LocalDate endDate,
                                          int flaggedVisits) {
         String dates = startDate.equals(endDate)
-                ? DAY.format(startDate)
-                : DAY.format(startDate) + "–" + DAY.format(endDate);
+                ? day(startDate)
+                : day(startDate) + "–" + day(endDate);
         return "Poissaolo: " + cleanerFirstName + " " + dates + " " + flagged(flaggedVisits);
     }
 
@@ -39,7 +36,7 @@ public final class ChangeSummaries {
      */
     public static String visitReassigned(String customerLastName, LocalDate date, LocalTime start,
                                          String tuuraaja, @Nullable String previousTuuraaja) {
-        String summary = customerLastName + " " + WEEKDAY_AND_DAY.format(date) + " klo " + TIME.format(start)
+        String summary = customerLastName + " " + weekdayAndDay(date) + " klo " + time(start)
                 + ": tuuraajaksi " + tuuraaja;
         return previousTuuraaja == null ? summary + "." : summary + " (aiemmin " + previousTuuraaja + ").";
     }
