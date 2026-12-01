@@ -2,10 +2,11 @@ import { parseIsoDate } from "@/lib/dates"
 
 // The board's state lives in the URL, so a reload keeps the day and an open dialog, and the phone's Back button
 // closes a dialog instead of leaving the demo. These functions are pure: they read a URL and `history.state` and
-// return the history steps to take. `use-url-state.ts` applies them. `view=log` comes in milestone 3.
+// return the history steps to take. `use-url-state.ts` applies them. `view=log` comes with Muutosloki.
 
-/** An open dialog: `?visit=41` or `?dialog=absence`. */
-export type Dialog = { kind: "visit"; visitId: number } | { kind: "absence" }
+/** An open dialog: `?visit=41`, `?dialog=absence`, or `?dialog=message` after a change. */
+export type Dialog =
+  { kind: "visit"; visitId: number } | { kind: "absence" } | { kind: "message" }
 
 export type UrlState = {
   /** `?date=` if it is a real ISO date, otherwise null (the board then opens on the scenario date). */
@@ -41,7 +42,14 @@ function dialogFrom(params: URLSearchParams): Dialog | null {
   if (visit !== null && VISIT_ID.test(visit)) {
     return { kind: "visit", visitId: Number(visit) }
   }
-  return params.get("dialog") === "absence" ? { kind: "absence" } : null
+  switch (params.get("dialog")) {
+    case "absence":
+      return { kind: "absence" }
+    case "message":
+      return { kind: "message" }
+    default:
+      return null
+  }
 }
 
 export function isDialogEntry(state: unknown): boolean {
@@ -88,6 +96,52 @@ export function openAbsenceDialog(href: string): HistoryStep {
     url: withParams(href, { dialog: "absence", visit: null }),
     state: DIALOG_ENTRY,
   }
+}
+
+/**
+ * Shows the message dialog after a change (decision 11 of milestone 3). These steps run before the board is
+ * refetched: the visit dialog closes itself when its visit isn't on the board, and it mustn't do that under the
+ * message.
+ *
+ * - On the board's day (a reassign, a cancel, a move within the day), the message replaces the visit's entry and
+ *   keeps its history state, so closing the message works exactly as closing the visit would have.
+ * - After a move to another day, the visit's entry becomes the board on the new day, and the message is pushed on
+ *   top of it. "Valmis" then shows the visit at its new time, and Back from there returns to the entry under the
+ *   visit's, normally the day it was moved from.
+ */
+export function showMessage(
+  href: string,
+  state: unknown,
+  boardDate: string,
+  visitDate: string
+): HistoryStep[] {
+  if (visitDate === boardDate) {
+    return [
+      {
+        kind: "replace",
+        url: withParams(href, { visit: null, dialog: "message" }),
+        state,
+      },
+    ]
+  }
+  const newDay = withParams(href, {
+    date: visitDate,
+    visit: null,
+    dialog: null,
+  })
+  return [
+    // A board entry, so it loses the dialog mark and keeps any other state.
+    {
+      kind: "replace",
+      url: newDay,
+      state: isDialogEntry(state) ? null : state,
+    },
+    {
+      kind: "push",
+      url: withParams(newDay, { dialog: "message" }),
+      state: DIALOG_ENTRY,
+    },
+  ]
 }
 
 /**

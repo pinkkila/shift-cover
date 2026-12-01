@@ -9,6 +9,7 @@ import { Timeline } from "@/board/Timeline"
 import { Button } from "@/components/ui/button"
 import { isWeekend } from "@/lib/dates"
 import { useUrlState } from "@/lib/use-url-state"
+import { MessageDialog } from "@/visit/MessageDialog"
 import { VisitDialog } from "@/visit/VisitDialog"
 
 /**
@@ -43,6 +44,7 @@ export function DayBoardPage() {
       </div>
       <AbsenceDialog boardDate={date} />
       <VisitDialog date={date} />
+      <MessageDialog />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
         <OpenVisitsPanel
           onOpenVisit={openVisit}

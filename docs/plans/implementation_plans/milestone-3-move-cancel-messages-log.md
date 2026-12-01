@@ -86,18 +86,18 @@ without one, all its boxes).
 
 ### Step 2 – Frontend: the message dialog and "Kopioi viesti"
 
-- [ ] The schema for the change answer (decision 7); `useReassign` resolves with it.
-- [ ] The history steps of decisions 10 and 11 in `url-state.ts` (`dialog=message`), and the message kept in memory
+- [x] The schema for the change answer (decision 7); `useReassign` resolves with it.
+- [x] The history steps of decisions 10 and 11 in `url-state.ts` (`dialog=message`), and the message kept in memory
   next to the URL state.
-- [ ] The message dialog, a full-height sheet on the phone like the visit dialog:
+- [x] The message dialog, a full-height sheet on the phone like the visit dialog:
     - "Muutos tallennettu" and "Viesti asiakkaalle: Liisa, 040 000 0123";
     - the text as plain, selectable text (`whitespace-pre-line`);
     - "Kopioi viesti" and "Valmis" (the primary button);
     - the muted line "Lähetys hoidettaisiin erillisellä viestipalvelulla, jota tässä demossa ei ole."
-- [ ] "Kopioi viesti" uses `navigator.clipboard.writeText`. On success the button says "Kopioitu" for two seconds;
+- [x] "Kopioi viesti" uses `navigator.clipboard.writeText`. On success the button says "Kopioitu" for two seconds;
   on failure a toast says "Kopiointi ei onnistunut. Valitse teksti ja kopioi se itse."
-- [ ] Reassign opens the message dialog instead of the toast (milestone 2's decision 3 ends here).
-- [ ] **Vitest:** the history steps. On the same day the message replaces the visit's entry and keeps its mark; on a
+- [x] Reassign opens the message dialog instead of the toast (milestone 2's decision 3 ends here).
+- [x] **Vitest:** the history steps. On the same day the message replaces the visit's entry and keeps its mark; on a
   new day the entry is replaced by the board and the message pushed; after a reload, `dialog=message` without a
   message is dropped; closing goes back only from a marked entry.
 - [ ] **Done when:** in the browser at 375 px and at desktop width, choosing a tuuraaja shows the message, "Kopioi

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react"
 
+import type { CustomerMessage } from "@/api/schemas"
 import * as urlState from "@/lib/url-state"
 import type { HistoryStep, UrlState } from "@/lib/url-state"
 
@@ -16,6 +17,12 @@ const listeners = new Set<() => void>()
  */
 let backPending = false
 
+/**
+ * The message of the last change, for the message dialog. Only in memory, never in the URL or `history.state`
+ * (decision 10 of milestone 3): drafted messages aren't stored, and a reload forgets it.
+ */
+let message: CustomerMessage | null = null
+
 function subscribe(listener: () => void): () => void {
   listeners.add(listener)
   window.addEventListener("popstate", listener)
@@ -27,6 +34,10 @@ function subscribe(listener: () => void): () => void {
 
 function getSearch(): string {
   return window.location.search
+}
+
+function getMessage(): CustomerMessage | null {
+  return message
 }
 
 function apply(steps: HistoryStep[]): void {
@@ -65,6 +76,18 @@ const actions = {
   openAbsenceDialog() {
     apply([urlState.openAbsenceDialog(location.href)])
   },
+  /** After a change: the message dialog, on the visit's day now (decision 11 of milestone 3). */
+  showMessage(
+    customerMessage: CustomerMessage,
+    boardDate: string,
+    visitDate: string
+  ) {
+    // Before the steps notify the readers, so they never see the dialog's URL without its message.
+    message = customerMessage
+    apply(
+      urlState.showMessage(location.href, history.state, boardDate, visitDate)
+    )
+  },
   closeDialog() {
     if (!backPending) {
       apply([urlState.closeDialog(location.href, history.state)])
@@ -72,9 +95,15 @@ const actions = {
   },
 }
 
-/** The date and the open dialog from the URL, and the actions that change them. The actions never change. */
-export function useUrlState(): UrlState & typeof actions {
+/**
+ * The date and the open dialog from the URL, the message of the last change, and the actions that change them. The
+ * actions never change.
+ */
+export function useUrlState(): UrlState & {
+  message: CustomerMessage | null
+} & typeof actions {
   const search = useSyncExternalStore(subscribe, getSearch)
+  const shownMessage = useSyncExternalStore(subscribe, getMessage)
   const state = useMemo(() => urlState.readUrlState(search), [search])
 
   useEffect(() => {
@@ -84,5 +113,5 @@ export function useUrlState(): UrlState & typeof actions {
     }
   }, [search])
 
-  return { ...state, ...actions }
+  return { ...state, message: shownMessage, ...actions }
 }

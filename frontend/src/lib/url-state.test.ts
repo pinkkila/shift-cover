@@ -9,6 +9,7 @@ import {
   openAbsenceDialog,
   openVisit,
   readUrlState,
+  showMessage,
 } from "@/lib/url-state"
 
 const BASE = "https://example.com/"
@@ -23,6 +24,12 @@ describe("reading the URL", () => {
 
   it("reads the absence dialog", () => {
     expect(readUrlState("?dialog=absence").dialog).toEqual({ kind: "absence" })
+  })
+
+  it("reads the message dialog", () => {
+    expect(readUrlState("?date=2026-12-01&dialog=message").dialog).toEqual({
+      kind: "message",
+    })
   })
 
   it.each(["", "?view=log", "?date=", "?date=abc", "?date=2026-02-30"])(
@@ -117,6 +124,72 @@ describe("closing a dialog", () => {
   })
 })
 
+describe("showing the message after a change", () => {
+  const VISIT_OPEN = `${BASE}?date=2026-12-01&visit=41`
+
+  it("replaces the visit's entry on the same day and keeps its mark, so closing goes back to the board", () => {
+    const steps = showMessage(
+      VISIT_OPEN,
+      DIALOG_ENTRY,
+      "2026-12-01",
+      "2026-12-01"
+    )
+
+    expect(steps).toEqual([
+      {
+        kind: "replace",
+        url: `${BASE}?date=2026-12-01&dialog=message`,
+        state: DIALOG_ENTRY,
+      },
+    ])
+    expect(
+      closeDialog(`${BASE}?date=2026-12-01&dialog=message`, DIALOG_ENTRY)
+    ).toEqual({
+      kind: "back",
+    })
+  })
+
+  it("keeps a visit opened from a link unmarked, so closing the message replaces its parameter away", () => {
+    expect(showMessage(VISIT_OPEN, null, "2026-12-01", "2026-12-01")).toEqual([
+      {
+        kind: "replace",
+        url: `${BASE}?date=2026-12-01&dialog=message`,
+        state: null,
+      },
+    ])
+    expect(closeDialog(`${BASE}?date=2026-12-01&dialog=message`, null)).toEqual(
+      {
+        kind: "replace",
+        url: `${BASE}?date=2026-12-01`,
+        state: null,
+      }
+    )
+  })
+
+  it("after a move to another day, makes the visit's entry the board on that day and pushes the message on top", () => {
+    expect(
+      showMessage(VISIT_OPEN, DIALOG_ENTRY, "2026-12-01", "2026-12-03")
+    ).toEqual([
+      { kind: "replace", url: `${BASE}?date=2026-12-03`, state: null },
+      {
+        kind: "push",
+        url: `${BASE}?date=2026-12-03&dialog=message`,
+        state: DIALOG_ENTRY,
+      },
+    ])
+  })
+
+  it("keeps someone else's history state on the new day's board entry", () => {
+    expect(
+      showMessage(VISIT_OPEN, { other: true }, "2026-12-01", "2026-12-03")[0]
+    ).toEqual({
+      kind: "replace",
+      url: `${BASE}?date=2026-12-03`,
+      state: { other: true },
+    })
+  })
+})
+
 describe("dropping a dialog parameter that opens nothing", () => {
   it.each(["?date=2026-11-30&visit=abc", "?date=2026-11-30&dialog=other"])(
     "removes it from %s",
@@ -129,10 +202,12 @@ describe("dropping a dialog parameter that opens nothing", () => {
     }
   )
 
-  it.each(["?date=2026-11-30", "?date=2026-11-30&visit=41", "?dialog=absence"])(
-    "leaves %s alone",
-    (search) => {
-      expect(dropInvalidDialog(`${BASE}${search}`, null)).toBeNull()
-    }
-  )
+  it.each([
+    "?date=2026-11-30",
+    "?date=2026-11-30&visit=41",
+    "?dialog=absence",
+    "?dialog=message",
+  ])("leaves %s alone", (search) => {
+    expect(dropInvalidDialog(`${BASE}${search}`, null)).toBeNull()
+  })
 })

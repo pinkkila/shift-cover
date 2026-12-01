@@ -2,11 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import { ApiError } from "@/api/client"
 import { errorMessage } from "@/lib/errors"
-import {
-  canReassign,
-  reassignedToast,
-  visitErrorAction,
-} from "@/visit/visit-dialog"
+import { canReassign, visitErrorAction } from "@/visit/visit-dialog"
 
 describe("canReassign", () => {
   it.each([
@@ -31,12 +27,6 @@ describe("canReassign", () => {
       expect(canReassign({ status, substitute }, true)).toBe(false)
     }
   )
-})
-
-describe("reassignedToast", () => {
-  it("names the new tuuraaja without inflecting the name", () => {
-    expect(reassignedToast("Bea")).toEqual({ title: "Bea on nyt tuuraaja." })
-  })
 })
 
 describe("visitErrorAction", () => {

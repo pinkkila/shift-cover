@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest"
 import {
   DayBoardSchema,
   OpenVisitsSchema,
-  ReassignResponseSchema,
   SubstitutesSchema,
+  VisitChangeSchema,
 } from "@/api/schemas"
 
 /** A visit as the server sent it from the demo data (GET /api/day on the scenario date). */
@@ -57,7 +57,7 @@ describe("the visit shape", () => {
   })
 })
 
-describe("the suggestions and the reassign answer", () => {
+describe("the suggestions and the answer of a change", () => {
   it("read what the server sends for the scenario's visit 1", () => {
     const substitutes = {
       eligible: [
@@ -83,12 +83,19 @@ describe("the suggestions and the reassign answer", () => {
     const reassigned = {
       id: 3864,
       version: 2,
+      date: "2026-11-30",
+      startTime: "08:00",
       status: "SCHEDULED",
       assignedCleaner: { id: 37, firstName: "Bea" },
+      customerMessage: {
+        firstName: "Liisa",
+        phone: "040 000 0001",
+        text: "Hei Liisa! Vakiosiivoojasi on estynyt ma 30.11. Käyntisi klo 8.00 hoitaa tuuraajana Bea.",
+      },
     }
 
     expect(SubstitutesSchema.parse(substitutes)).toEqual(substitutes)
-    expect(ReassignResponseSchema.parse(reassigned)).toEqual(reassigned)
+    expect(VisitChangeSchema.parse(reassigned)).toEqual(reassigned)
   })
 
   it("rejects a suggestion without its reasons", () => {

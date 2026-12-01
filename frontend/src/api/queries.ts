@@ -10,10 +10,10 @@ import { apiFetch } from "@/api/client"
 import {
   DayBoardSchema,
   OpenVisitsSchema,
-  ReassignResponseSchema,
   ReportAbsenceResponseSchema,
   ScenarioSchema,
   SubstitutesSchema,
+  VisitChangeSchema,
 } from "@/api/schemas"
 
 /** The scenario cleaner and date. The board opens on this date, so "today" always comes from the server. */
@@ -101,27 +101,26 @@ export type ReassignRequest = {
 }
 
 /**
- * Makes the cleaner the visit's tuuraaja. The board and the panel are refetched before the mutation resolves, so
- * the visit is already on the tuuraaja's row when the dialog closes.
+ * Makes the cleaner the visit's tuuraaja, and resolves with the visit and the customer's message. It doesn't refetch
+ * anything itself: the caller shows the message first and then calls `refreshVisits` (decision 11 of milestone 3),
+ * because the refetched board may no longer have the visit, and the visit dialog would close itself under the
+ * message.
  */
 export function useReassign() {
-  const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ visitId, cleanerId, version }: ReassignRequest) =>
-      apiFetch(`/api/visits/${visitId}/reassign`, ReassignResponseSchema, {
+      apiFetch(`/api/visits/${visitId}/reassign`, VisitChangeSchema, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ cleanerId, version }),
       }),
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["day"] }),
-        queryClient.invalidateQueries({ queryKey: ["open-visits"] }),
-      ]),
   })
 }
 
-/** When an action showed that the screen was out of date: the board, the panel and the suggestions. */
+/**
+ * After a change, or when an action showed that the screen was out of date: the board, the panel and the
+ * suggestions.
+ */
 export function refreshVisits(queryClient: QueryClient) {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: ["day"] }),

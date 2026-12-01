@@ -21,11 +21,6 @@ export function canReassign(
   )
 }
 
-/** Decision 3: the dialog closes with a toast. Milestone 3 adds the customer message. */
-export function reassignedToast(firstName: string): { title: string } {
-  return { title: `${firstName} on nyt tuuraaja.` }
-}
-
 /** What the dialog does when an action on the visit fails. */
 export type VisitErrorAction =
   /** A server error: its toast with the error ID (the query client's `MutationCache`) already tells. */

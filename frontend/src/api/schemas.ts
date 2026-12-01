@@ -111,12 +111,22 @@ export const SubstitutesSchema = z.object({
   ),
 })
 
-/** The 200 of `POST /api/visits/{id}/reassign`: the visit as it is now. */
-export const ReassignResponseSchema = z.object({
+/**
+ * The answer of a change to a visit: the visit as it is now, and the message drafted for its customer, with whom to
+ * send it to. The phone number comes only here, never with the board.
+ */
+export const VisitChangeSchema = z.object({
   id: z.number().int(),
   version: z.number().int().nonnegative(),
+  date: isoDate,
+  startTime: hhmm,
   status: VisitSchema.shape.status,
   assignedCleaner: CleanerNameSchema,
+  customerMessage: z.object({
+    firstName: z.string(),
+    phone: z.string(),
+    text: z.string(),
+  }),
 })
 
 export type ProblemDetail = z.infer<typeof ProblemDetailSchema>
@@ -128,3 +138,5 @@ export type OpenVisits = z.infer<typeof OpenVisitsSchema>
 export type ReportAbsenceResponse = z.infer<typeof ReportAbsenceResponseSchema>
 export type Scenario = z.infer<typeof ScenarioSchema>
 export type Substitutes = z.infer<typeof SubstitutesSchema>
+export type VisitChange = z.infer<typeof VisitChangeSchema>
+export type CustomerMessage = VisitChange["customerMessage"]

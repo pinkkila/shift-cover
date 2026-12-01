@@ -9,7 +9,7 @@ import {
   useReassign,
   useSubstitutes,
 } from "@/api/queries"
-import type { DayBoard, Substitutes, Visit } from "@/api/schemas"
+import type { DayBoard, Substitutes, Visit, VisitChange } from "@/api/schemas"
 import { ErrorBox } from "@/board/BoardStates"
 import { visitBadge } from "@/board/badges"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -40,24 +40,12 @@ import {
 } from "@/lib/dates"
 import { keyHandlingLabel, keyHint, petsLabel } from "@/lib/labels"
 import { useUrlState } from "@/lib/use-url-state"
+import { SHEET_ON_PHONE, TOUCH } from "@/visit/sheet"
 import {
   canReassign,
-  reassignedToast,
   type VisitErrorAction,
   visitErrorAction,
 } from "@/visit/visit-dialog"
-
-// 44 px touch targets on a phone.
-const TOUCH = "h-11 md:h-8"
-
-/**
- * A full-height sheet on a phone, a dialog from 768 px. The same Base UI dialog, only placed differently, so it
- * closes the same way everywhere (decision 12). `content-start` keeps the rows at the top of the tall sheet.
- */
-const SHEET_ON_PHONE =
-  "top-0 left-0 h-dvh max-w-none translate-x-0 translate-y-0 content-start overflow-y-auto rounded-none " +
-  "sm:max-w-none md:top-1/2 md:left-1/2 md:h-auto md:max-h-[85dvh] md:max-w-lg md:-translate-x-1/2 " +
-  "md:-translate-y-1/2 md:rounded-xl"
 
 type CleanerName = Visit["assignedCleaner"]
 
@@ -91,6 +79,11 @@ export function VisitDialog({ date }: { date: string }) {
     }
   }, [missing, closeDialog])
 
+  // The message dialog on the visit's day now. The URL changes before the board is refetched (decision 11 of
+  // milestone 3).
+  const showChange = (change: VisitChange) =>
+    url.showMessage(change.customerMessage, date, change.date)
+
   return (
     <Dialog
       open={openId !== null && visit !== undefined}
@@ -106,6 +99,7 @@ export function VisitDialog({ date }: { date: string }) {
             key={visit.id}
             visit={visit}
             past={board.data.past}
+            onChanged={showChange}
             onClose={url.closeDialog}
           />
         )}
@@ -128,10 +122,13 @@ function findVisit(board: DayBoard, visitId: number): Visit | undefined {
 function VisitDetails({
   visit,
   past,
+  onChanged,
   onClose,
 }: {
   visit: Visit
   past: boolean
+  /** Shows the message of a change that was saved. */
+  onChanged: (change: VisitChange) => void
   onClose: () => void
 }) {
   const queryClient = useQueryClient()
@@ -146,17 +143,21 @@ function VisitDetails({
 
   async function choose(cleaner: CleanerName) {
     setProblem(null)
+    let change: VisitChange
     try {
-      await reassign.mutateAsync({
+      change = await reassign.mutateAsync({
         visitId: visit.id,
         cleanerId: cleaner.id,
         version: visit.version,
       })
-      toast.add({ ...reassignedToast(cleaner.firstName), type: "success" })
-      onClose()
     } catch (error) {
       handle(visitErrorAction(error))
+      return
     }
+    // The message first, then the refetch: the refetched board may no longer have the visit (decision 11 of
+    // milestone 3).
+    onChanged(change)
+    void refreshVisits(queryClient)
   }
 
   function handle(action: VisitErrorAction) {
