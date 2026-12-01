@@ -1,7 +1,8 @@
 import { resolve } from "node:path"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
-import { defineConfig } from "vite"
+// Vite's defineConfig with the types of the `test` options added.
+import { configDefaults, defineConfig } from "vitest/config"
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -21,5 +22,9 @@ export default defineConfig({
     // react-hook-form 40, TanStack Query 35) and about 63 kB our own code. Splitting it wouldn't make the first load
     // smaller. The warning fires again if the bundle grows by more than about 35 kB.
     chunkSizeWarningLimit: 600,
+  },
+  test: {
+    // The Playwright tests run with `pnpm test:e2e`, against the running app.
+    exclude: [...configDefaults.exclude, "e2e/**"],
   },
 })

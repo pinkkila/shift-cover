@@ -155,14 +155,23 @@ without one, all its boxes).
 
 ### Step 5 – Playwright: the setup and the two flows
 
-- [ ] `pnpm add -D @playwright/test` (Playwright is in the main plan's Tech stack), and
-  `pnpm exec playwright install chromium`.
-- [ ] `playwright.config.ts` and the `test:e2e` script (decision 2). Vitest leaves `e2e/` alone, `tsconfig.node.json`
+- [x] `pnpm add -D @playwright/test` (Playwright is in the main plan's Tech stack), and
+  `pnpm exec playwright install chromium`. Playwright 1.65.1; the browser goes to Playwright's own cache in the home
+  directory, not into the repo.
+- [x] `playwright.config.ts` and the `test:e2e` script (decision 2). Vitest leaves `e2e/` alone, `tsconfig.node.json`
   type-checks the config and the tests, and `.gitignore` and `.dockerignore` leave out Playwright's reports.
-- [ ] A fixture that resets the demo before each test.
-- [ ] The two tests (decision 10), finding everything by role and Finnish name, with no test IDs and no fixed waits.
-- [ ] **Done when:** `pnpm test:e2e` passes, 2 tests × 2 projects, both with the servers started by Playwright and
-  with `E2E_BASE_URL=http://localhost:8080` against `docker compose up --build`.
+    - `vite.config.ts` takes `defineConfig` from `vitest/config` (Vite's, with the types of the `test` options), for
+      the exclusion. ESLint refuses the other documented way, a triple-slash type reference.
+- [x] A fixture that resets the demo before each test (`e2e/fixtures.ts`).
+- [x] The two tests (decision 10, `e2e/flows.spec.ts`), finding everything by role and Finnish name, with no test IDs
+  and no fixed waits.
+    - The visit dialog is found by one of its sections ("Tuuraajat", "Siirrä toiseen aikaan"): its name is the
+      customer's, and a Base UI toast is a dialog too, so the first run found two after the absence's toast.
+    - Checked by breaking the app on purpose: without the "Tuuraaja" badge the first test fails, and with "Valmis"
+      staying on the old day after a move the second one does; each break fails only its own test.
+- [x] **Done when:** `pnpm test:e2e` passes, 2 tests × 2 projects, both with the servers started by Playwright and
+  with `E2E_BASE_URL=http://localhost:8080` against `docker compose up --build`. Both passed on 2026-12-01: about
+  14 s with the servers started by Playwright, 6 s against compose.
 
 ### Step 6 – Redeploy and verify milestone 4
 
@@ -188,9 +197,12 @@ without one, all its boxes).
 ## Things to check while implementing
 
 - [ ] `alert-dialog`'s npm packages (`--dry-run`), and that it closes with Back like the other dialogs.
-- [ ] `@playwright/test` with pnpm 11 and Node 26: whether it needs a build-script approval (`allowBuilds` in
-  `pnpm-workspace.yaml`).
-- [ ] `bootTestRun` under Playwright: how long it takes to start, and that the app and its Testcontainers Postgres
-  stop when the tests end. The Gradle daemon runs the app, so if it keeps running, `--no-daemon`.
-- [ ] How long a reset takes on the full seed, for the button's "Nollataan…" and for each test's start.
+- [x] `@playwright/test` with pnpm 11 and Node 26: whether it needs a build-script approval (`allowBuilds` in
+  `pnpm-workspace.yaml`). It doesn't: it has no install scripts, and the browser is installed separately.
+- [x] `bootTestRun` under Playwright: how long it takes to start, and that the app and its Testcontainers Postgres
+  stop when the tests end. The Gradle daemon runs the app, so if it keeps running, `--no-daemon`. It starts in
+  about ten seconds with a warm Gradle daemon, and `SIGTERM` stops it: port 8080 is free a few seconds after the
+  run, and Testcontainers' cleanup container removes Postgres and then itself. No `--no-daemon` needed.
+- [x] How long a reset takes on the full seed, for the button's "Nollataan…" and for each test's start. Well under
+  a second: a whole E2E test, reset included, takes 1.1–2 s.
 - [ ] The hint at 375 px: that the open visits panel still shows near the top of the page.
