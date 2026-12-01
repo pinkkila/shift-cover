@@ -301,8 +301,8 @@ step without one, all its boxes).
   `IN_PROGRESS` (one does, and a visit that day whose regular cleaner is Aino is still open), `COMPLETED` (none of
   them is open). It goes by the regular cleaner: if Bea falls ill after taking visit 1, Liisa's reopened visit
   keeps the scenario in progress.
-- Its tests: the state goes `NOT_STARTED` → `IN_PROGRESS` → `COMPLETED` through the API (visit 4 by reschedule),
-  and a reset brings it back to `NOT_STARTED`.
+- Its tests: the state goes `NOT_STARTED` → `IN_PROGRESS` → `COMPLETED` through the API (visit 3 by reschedule;
+  milestone 2b swapped visits 3 and 4), and a reset brings it back to `NOT_STARTED`.
 
 ## Things to check while implementing
 

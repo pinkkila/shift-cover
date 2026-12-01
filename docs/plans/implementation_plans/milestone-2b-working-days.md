@@ -106,12 +106,21 @@ review before I go on, and after every step the relevant checks pass.
 
 ### Step 3 – Redeploy and verify
 
-- [ ] Merge to `main` → CI publishes the image → pull and `up -d` on the server.
-- [ ] Off-script: report another cleaner's absence; most of their visits get suggestions, often ranked.
-- [ ] Aino's scenario still goes as the script says, on a phone and on desktop.
+- [x] Merge to `main` → CI publishes the image → pull and `up -d` on the server.
+- [x] Off-script: report another cleaner's absence; most of their visits get suggestions, often ranked.
+- [x] Aino's scenario still goes as the script says, on a phone and on desktop.
 
 ---
 
 ## Handed over to milestone 3
 
 - The slot finder gets the break through `ScheduleRules`, and its tests are written against the new day shape.
+
+## Handed over to milestone 4
+
+- A clearer empty row for a day without regular customers. On the desktop timeline the row is just empty, and on
+  the phone list it says only "Ei käyntejä.": a reviewer may read either as missing data. Something like "Ei
+  vakioasiakkaita – aikaa tuuraukselle", in both layouts, says it's room for tuuraus. The board only knows that the
+  row is empty: the days without regular customers live in the demo generator, not in the database. So the
+  simplest version shows the text for any cleaner who isn't absent and has no visits on a weekday; telling those
+  days apart from, say, a day whose visits were all moved would need them stored.
