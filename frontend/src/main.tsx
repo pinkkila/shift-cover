@@ -1,3 +1,6 @@
+// First, before any module creates a Zod schema (see zod-config.ts).
+import "@/lib/zod-config"
+
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import { QueryClientProvider } from "@tanstack/react-query"
