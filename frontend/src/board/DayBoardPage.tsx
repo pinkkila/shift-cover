@@ -1,23 +1,20 @@
-import { useState } from "react"
-
 import { useDayBoard, useScenario } from "@/api/queries"
 import { BoardSkeleton, ErrorBox, Notice } from "@/board/BoardStates"
 import { CleanerList } from "@/board/CleanerList"
 import { DateNav } from "@/board/DateNav"
+import { OpenVisitsPanel } from "@/board/OpenVisitsPanel"
 import { Timeline } from "@/board/Timeline"
 import { isWeekend } from "@/lib/dates"
-import { boardDate, replaceDateInUrl } from "@/lib/url-state"
+import { useUrlState } from "@/lib/use-url-state"
 
 /**
- * The day board. It opens on `?date=` or, without one, on the scenario date from the server, so "today" never
- * comes from the device clock. A changed date goes into the URL, so a reload keeps the day.
+ * The day board and the Avoimet käynnit panel. The board opens on `?date=` or, without one, on the scenario date
+ * from the server, so "today" never comes from the device clock. The date lives in the URL, so a reload keeps it.
  */
 export function DayBoardPage() {
   const scenario = useScenario()
-  const [selectedDate, setSelectedDate] = useState<string | null>(null)
-  const date =
-    selectedDate ??
-    (scenario.data && boardDate(window.location.search, scenario.data.date))
+  const url = useUrlState()
+  const date = url.date ?? scenario.data?.date
 
   if (!date) {
     return scenario.isError ? (
@@ -27,15 +24,17 @@ export function DayBoardPage() {
     )
   }
 
-  function changeDate(next: string) {
-    setSelectedDate(next)
-    replaceDateInUrl(next)
-  }
-
+  // The panel comes first in the page, so on a phone the most urgent work is at the top. From 1024 px it moves to
+  // a column of its own; narrower, the timeline needs the whole width.
   return (
-    <div className="space-y-4">
-      <DateNav date={date} onChange={changeDate} />
-      <BoardForDate date={date} />
+    <div className="flex flex-col gap-4">
+      <DateNav date={date} onChange={url.setDate} />
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
+        <OpenVisitsPanel className="lg:col-start-2 lg:row-start-1" />
+        <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+          <BoardForDate date={date} />
+        </div>
+      </div>
     </div>
   )
 }

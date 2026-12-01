@@ -22,31 +22,60 @@ export const ProblemDetailSchema = z.object({
       })
     )
     .optional(),
+  /** Only on a 422: the broken rules, each with the Finnish message the supervisor sees. */
+  violations: z
+    .array(z.object({ code: z.string(), message: z.string() }))
+    .optional(),
 })
 
+const CleanerNameSchema = z.object({
+  id: z.number().int(),
+  firstName: z.string(),
+})
+
+/**
+ * One visit, the same in `/api/day` and `/api/open-visits`, so the visit dialog opens from the board or the panel
+ * alike. `version` goes back with every change, so a stale screen gets a 409.
+ */
+export const VisitSchema = z.object({
+  id: z.number().int(),
+  version: z.number().int().nonnegative(),
+  date: isoDate,
+  startTime: hhmm,
+  endTime: hhmm,
+  status: z.enum(["SCHEDULED", "NEEDS_REASSIGNMENT", "CANCELLED"]),
+  substitute: z.boolean(),
+  assignedCleaner: CleanerNameSchema,
+  regularCleaner: CleanerNameSchema,
+  customer: z.object({
+    firstName: z.string(),
+    lastName: z.string(),
+    streetAddress: z.string(),
+    postalCode: z.string(),
+    city: z.string(),
+    keyHandling: z.enum(["AT_OFFICE", "CUSTOMER_HOME", "KEY_BOX"]),
+    notes: z.string(),
+    pets: z.array(z.enum(["DOG", "CAT"])),
+  }),
+})
+
+/** `past`: the date is before today on the server's clock, so the visit dialog only shows information. */
 export const DayBoardSchema = z.object({
   date: isoDate,
+  past: z.boolean(),
   cleaners: z.array(
     z.object({
       id: z.number().int(),
       firstName: z.string(),
       absent: z.boolean(),
-      visits: z.array(
-        z.object({
-          id: z.number().int(),
-          startTime: hhmm,
-          endTime: hhmm,
-          status: z.enum(["SCHEDULED", "NEEDS_REASSIGNMENT", "CANCELLED"]),
-          substitute: z.boolean(),
-          customer: z.object({
-            firstName: z.string(),
-            lastName: z.string(),
-            pets: z.array(z.enum(["DOG", "CAT"])),
-          }),
-        })
-      ),
+      visits: z.array(VisitSchema),
     })
   ),
+})
+
+/** Every open visit from today on, by date and start time. */
+export const OpenVisitsSchema = z.object({
+  visits: z.array(VisitSchema),
 })
 
 export const ScenarioSchema = z.object({
@@ -56,5 +85,8 @@ export const ScenarioSchema = z.object({
 })
 
 export type ProblemDetail = z.infer<typeof ProblemDetailSchema>
+export type Visit = z.infer<typeof VisitSchema>
+export type Pet = Visit["customer"]["pets"][number]
 export type DayBoard = z.infer<typeof DayBoardSchema>
+export type OpenVisits = z.infer<typeof OpenVisitsSchema>
 export type Scenario = z.infer<typeof ScenarioSchema>

@@ -3,6 +3,7 @@ import type { z } from "zod"
 import { ProblemDetailSchema, type ProblemDetail } from "@/api/schemas"
 
 type FieldError = NonNullable<ProblemDetail["errors"]>[number]
+type Violation = NonNullable<ProblemDetail["violations"]>[number]
 
 /** Every failed API call ends up as one of these, so the UI handles errors in one way. */
 export class ApiError extends Error {
@@ -15,6 +16,8 @@ export class ApiError extends Error {
   readonly errorId: string | null
   /** Field-level messages of a 400 VALIDATION_FAILED. */
   readonly errors: FieldError[]
+  /** The broken rules of a 422 RULE_VIOLATION, each with its Finnish message. */
+  readonly violations: Violation[]
 
   constructor(init: {
     status: number | null
@@ -22,6 +25,7 @@ export class ApiError extends Error {
     detail?: string | null
     errorId?: string | null
     errors?: FieldError[]
+    violations?: Violation[]
   }) {
     super(init.status === null ? init.code : `${init.code} (${init.status})`)
     this.name = "ApiError"
@@ -30,6 +34,7 @@ export class ApiError extends Error {
     this.detail = init.detail ?? null
     this.errorId = init.errorId ?? null
     this.errors = init.errors ?? []
+    this.violations = init.violations ?? []
   }
 }
 
@@ -87,5 +92,6 @@ async function errorFrom(response: Response): Promise<ApiError> {
     detail: problem.data.detail,
     errorId: problem.data.errorId,
     errors: problem.data.errors,
+    violations: problem.data.violations,
   })
 }

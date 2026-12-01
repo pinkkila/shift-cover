@@ -88,6 +88,36 @@ describe("apiFetch", () => {
     ])
   })
 
+  it("keeps a 422's violations with their Finnish messages", async () => {
+    respondWith(
+      json(
+        {
+          type: "https://shift-cover.pinkkila.com/problems/rule-violation",
+          title: "Muutos rikkoo sääntöä",
+          status: 422,
+          detail: "Muutos ei ole mahdollinen. Syyt ovat violations-listassa.",
+          code: "RULE_VIOLATION",
+          errorId: "3f2a9c1e-7b1d-4c55-9a0e-2d4b6f8e1a90",
+          violations: [
+            { code: "DATE_IN_PAST", message: "Mennyttä päivää ei voi muuttaa" },
+            { code: "PET_RESTRICTION", message: "Ei koirakohteita" },
+          ],
+        },
+        422,
+        "application/problem+json"
+      )
+    )
+
+    const error = await failure(apiFetch("/api/absences", ScenarioSchema))
+
+    expect(error.code).toBe("RULE_VIOLATION")
+    expect(error.violations).toEqual([
+      { code: "DATE_IN_PAST", message: "Mennyttä päivää ei voi muuttaa" },
+      { code: "PET_RESTRICTION", message: "Ei koirakohteita" },
+    ])
+    expect(error.errors).toEqual([])
+  })
+
   it("turns a 502 page from the proxy into a generic INTERNAL_ERROR", async () => {
     respondWith(
       new Response("<html><body>502 Bad Gateway</body></html>", {

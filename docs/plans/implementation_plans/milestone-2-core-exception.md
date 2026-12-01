@@ -125,16 +125,20 @@ step without one, all its boxes).
 
 ### Step 4 – Frontend: toasts, the URL state and the panel
 
-- [ ] shadcn components with `--dry-run` first, each in the step that first uses it; I'll ask before installing
-  any npm package the plan doesn't list. The `toast` component is already in `src/components/ui/` (decision 1).
-- [ ] The `Toaster` around the app; a toast for a 500 from an action, with "Virhetunnus: …".
-- [ ] `violations[]` (code and message) in `ProblemDetailSchema` and `ApiError`, for the 422s of steps 5 and 10.
-- [ ] Schemas for the new shapes (decision 8); `useOpenVisits()`.
-- [ ] The URL state hook of decision 12. The board's date moves into it from React state.
-- [ ] The Avoimet käynnit panel: a column next to the timeline on desktop, at the top on the phone, with the date,
-  time, customer and pets. Its rows and the "Etsi tuuraaja" button open the visit dialog from step 10; until
-  then the panel only lists.
-- [ ] **Vitest:** the URL state of decision 12: reading, writing, dropping an invalid `visit`, `history.back()`
+- [x] shadcn components with `--dry-run` first, each in the step that first uses it; I'll ask before installing
+  any npm package the plan doesn't list. The `toast` component is already in `src/components/ui/` (decision 1);
+  its close button's label is now Finnish ("Sulje ilmoitus"). This step needed no other component.
+- [x] The `Toaster` around the app; a toast for a 500 from an action, with "Virhetunnus: …". One place for every
+  action: the query client's `MutationCache`. Other errors stay with the dialog that took the action.
+- [x] `violations[]` (code and message) in `ProblemDetailSchema` and `ApiError`, for the 422s of steps 5 and 10.
+- [x] Schemas for the new shapes (decision 8); `useOpenVisits()`.
+- [x] The URL state hook of decision 12. The board's date moves into it from React state. The rules are pure
+  functions in `url-state.ts` that return the history steps; `use-url-state.ts` applies them.
+- [x] The Avoimet käynnit panel: a column next to the timeline on desktop, at the top on the phone, with the date,
+  time, customer and pets. The column starts at 1024 px; between 768 and 1024 px the panel sits above the
+  timeline, which needs the whole width there. Its rows and the "Etsi tuuraaja" button open the visit dialog
+  from step 10; until then the panel only lists.
+- [x] **Vitest:** the URL state of decision 12: reading, writing, dropping an invalid `visit`, `history.back()`
   only for an entry with the mark (otherwise a replace), and opening from the panel (the date replaced, then the
   visit pushed).
 

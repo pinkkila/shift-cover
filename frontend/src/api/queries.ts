@@ -1,7 +1,7 @@
 import { skipToken, useQuery } from "@tanstack/react-query"
 
 import { apiFetch } from "@/api/client"
-import { DayBoardSchema, ScenarioSchema } from "@/api/schemas"
+import { DayBoardSchema, OpenVisitsSchema, ScenarioSchema } from "@/api/schemas"
 
 /** The scenario cleaner and date. The board opens on this date, so "today" always comes from the server. */
 export function useScenario() {
@@ -25,5 +25,14 @@ export function useDayBoard(date: string | undefined) {
               DayBoardSchema,
               { signal }
             ),
+  })
+}
+
+/** The Avoimet käynnit panel: every open visit from today on, whatever date the board shows. */
+export function useOpenVisits() {
+  return useQuery({
+    queryKey: ["open-visits"],
+    queryFn: ({ signal }) =>
+      apiFetch("/api/open-visits", OpenVisitsSchema, { signal }),
   })
 }

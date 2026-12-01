@@ -1,30 +1,138 @@
 import { describe, expect, it } from "vitest"
 
-import { boardDate, dateFromSearch, withDate } from "@/lib/url-state"
+import {
+  DIALOG_ENTRY,
+  changeDate,
+  closeDialog,
+  dropInvalidDialog,
+  isDialogEntry,
+  openAbsenceDialog,
+  openVisit,
+  readUrlState,
+} from "@/lib/url-state"
 
-const SCENARIO_DATE = "2026-11-30"
+const BASE = "https://example.com/"
 
-describe("the board's date from the URL", () => {
-  it("uses a valid ?date=", () => {
-    expect(boardDate("?date=2026-12-02", SCENARIO_DATE)).toBe("2026-12-02")
+describe("reading the URL", () => {
+  it("reads a valid date and an open visit", () => {
+    expect(readUrlState("?date=2026-12-02&visit=41")).toEqual({
+      date: "2026-12-02",
+      dialog: { kind: "visit", visitId: 41 },
+    })
+  })
+
+  it("reads the absence dialog", () => {
+    expect(readUrlState("?dialog=absence").dialog).toEqual({ kind: "absence" })
   })
 
   it.each(["", "?view=log", "?date=", "?date=abc", "?date=2026-02-30"])(
-    "falls back to the scenario date for %j",
+    "has no date for %j, so the board opens on the scenario date",
     (search) => {
-      expect(dateFromSearch(search)).toBeNull()
-      expect(boardDate(search, SCENARIO_DATE)).toBe(SCENARIO_DATE)
+      expect(readUrlState(search).date).toBeNull()
     }
   )
+
+  it.each([
+    "?visit=abc",
+    "?visit=0",
+    "?visit=-1",
+    "?visit=4.5",
+    "?visit=",
+    "?visit=1234567890123456",
+    "?dialog=other",
+  ])("opens no dialog for %j", (search) => {
+    expect(readUrlState(search).dialog).toBeNull()
+  })
 })
 
-describe("withDate", () => {
-  it("sets the date and keeps the rest of the URL", () => {
+describe("changing the date", () => {
+  it("replaces the entry and keeps the rest of the URL and the history state", () => {
     expect(
-      withDate("https://example.com/?view=log&date=2026-11-30", "2026-12-01")
-    ).toBe("https://example.com/?view=log&date=2026-12-01")
-    expect(withDate("https://example.com/", "2026-12-01")).toBe(
-      "https://example.com/?date=2026-12-01"
-    )
+      changeDate(`${BASE}?view=log&date=2026-11-30`, DIALOG_ENTRY, "2026-12-01")
+    ).toEqual({
+      kind: "replace",
+      url: `${BASE}?view=log&date=2026-12-01`,
+      state: DIALOG_ENTRY,
+    })
   })
+})
+
+describe("opening a dialog", () => {
+  it("replaces the date with the visit's date, then pushes the visit as a marked entry", () => {
+    // Opened from the panel while the board shows another day.
+    expect(
+      openVisit(`${BASE}?date=2026-11-30`, null, 41, "2026-12-01")
+    ).toEqual([
+      { kind: "replace", url: `${BASE}?date=2026-12-01`, state: null },
+      {
+        kind: "push",
+        url: `${BASE}?date=2026-12-01&visit=41`,
+        state: DIALOG_ENTRY,
+      },
+    ])
+  })
+
+  it("sets the date even when the URL had none (the board was on the scenario date)", () => {
+    expect(openVisit(BASE, null, 41, "2026-11-30")[1]).toMatchObject({
+      url: `${BASE}?date=2026-11-30&visit=41`,
+    })
+  })
+
+  it("pushes the absence dialog as a marked entry", () => {
+    expect(openAbsenceDialog(`${BASE}?date=2026-11-30`)).toEqual({
+      kind: "push",
+      url: `${BASE}?date=2026-11-30&dialog=absence`,
+      state: DIALOG_ENTRY,
+    })
+  })
+})
+
+describe("closing a dialog", () => {
+  it("goes back when the app pushed the entry, so no stale entry is left", () => {
+    expect(
+      closeDialog(`${BASE}?date=2026-11-30&visit=41`, DIALOG_ENTRY)
+    ).toEqual({ kind: "back" })
+  })
+
+  it.each([
+    ["a shared link or a new tab", null],
+    ["someone else's history state", { other: true }],
+  ])(
+    "replaces the parameter away when opened from %s, because Back would leave the demo",
+    (_, state) => {
+      expect(closeDialog(`${BASE}?date=2026-11-30&visit=41`, state)).toEqual({
+        kind: "replace",
+        url: `${BASE}?date=2026-11-30`,
+        state,
+      })
+    }
+  )
+
+  it("recognises only its own mark", () => {
+    expect(isDialogEntry(DIALOG_ENTRY)).toBe(true)
+    expect(isDialogEntry({ ...DIALOG_ENTRY })).toBe(true)
+    expect(isDialogEntry(null)).toBe(false)
+    expect(isDialogEntry("shiftCoverDialog")).toBe(false)
+    expect(isDialogEntry({ shiftCoverDialog: "true" })).toBe(false)
+  })
+})
+
+describe("dropping a dialog parameter that opens nothing", () => {
+  it.each(["?date=2026-11-30&visit=abc", "?date=2026-11-30&dialog=other"])(
+    "removes it from %s",
+    (search) => {
+      expect(dropInvalidDialog(`${BASE}${search}`, null)).toEqual({
+        kind: "replace",
+        url: `${BASE}?date=2026-11-30`,
+        state: null,
+      })
+    }
+  )
+
+  it.each(["?date=2026-11-30", "?date=2026-11-30&visit=41", "?dialog=absence"])(
+    "leaves %s alone",
+    (search) => {
+      expect(dropInvalidDialog(`${BASE}${search}`, null)).toBeNull()
+    }
+  )
 })

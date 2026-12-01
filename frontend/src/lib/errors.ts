@@ -1,3 +1,5 @@
+import { ApiError } from "@/api/client"
+
 /** The backend's `ProblemType` codes. A test checks this list against the backend's enum. */
 export const BACKEND_ERROR_CODES = [
   "VALIDATION_FAILED",
@@ -50,4 +52,24 @@ export function errorMessage(code: string): string {
   return Object.hasOwn(MESSAGES, code)
     ? MESSAGES[code as ErrorCode]
     : MESSAGES.INTERNAL_ERROR
+}
+
+/**
+ * The toast for an action that failed on the server, with the request ID, so a reported error can be found in the
+ * logs. Null for every other error: the dialog that took the action shows those itself.
+ */
+export function serverErrorToast(
+  error: unknown
+): { title: string; description: string | undefined } | null {
+  if (
+    !(error instanceof ApiError) ||
+    error.status === null ||
+    error.status < 500
+  ) {
+    return null
+  }
+  return {
+    title: errorMessage(error.code),
+    description: error.errorId ? `Virhetunnus: ${error.errorId}` : undefined,
+  }
 }

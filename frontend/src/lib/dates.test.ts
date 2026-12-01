@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import {
   addDays,
   formatDay,
+  formatShortDay,
   formatTime,
   isWeekend,
   parseIsoDate,
@@ -69,6 +70,8 @@ describe("formatting in Finnish", () => {
   it("formats a day with its weekday", () => {
     expect(formatDay("2026-11-30")).toBe("ma 30.11.2026")
     expect(formatDay("2027-01-01")).toBe("pe 1.1.2027")
+    expect(formatShortDay("2026-11-30")).toBe("ma 30.11.")
+    expect(formatShortDay("2026-12-01")).toBe("ti 1.12.")
   })
 
   it.each([

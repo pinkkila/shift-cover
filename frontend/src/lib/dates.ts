@@ -14,6 +14,13 @@ const dayFormat = new Intl.DateTimeFormat("fi-FI", {
   timeZone: "UTC",
 })
 
+const shortDayFormat = new Intl.DateTimeFormat("fi-FI", {
+  weekday: "short",
+  day: "numeric",
+  month: "numeric",
+  timeZone: "UTC",
+})
+
 const timeFormat = new Intl.DateTimeFormat("fi-FI", {
   hour: "numeric",
   minute: "2-digit",
@@ -67,6 +74,11 @@ export function isWeekend(isoDate: string): boolean {
 /** "ma 30.11.2026" */
 export function formatDay(isoDate: string): string {
   return dayFormat.format(requireIsoDate(isoDate))
+}
+
+/** "ma 30.11.", where the year is clear from the context (the open visits are from today on). */
+export function formatShortDay(isoDate: string): string {
+  return shortDayFormat.format(requireIsoDate(isoDate))
 }
 
 /** "8.30" from the API's "08:30". */
