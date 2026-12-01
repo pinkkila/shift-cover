@@ -1,13 +1,20 @@
 package com.pinkkila.backend.shared.web;
 
+import com.pinkkila.backend.shared.AbsenceAlreadyExistsException;
+import com.pinkkila.backend.shared.NotFoundException;
+import com.pinkkila.backend.shared.RuleViolationException;
 import org.jspecify.annotations.Nullable;
+import org.postgresql.util.PSQLException;
+import org.postgresql.util.ServerErrorMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.context.MessageSourceResolvable;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -20,11 +27,13 @@ import org.springframework.web.method.annotation.HandlerMethodValidationExceptio
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Turns every exception into a ProblemDetail (RFC 9457) built from {@link ProblemType}. The base class handles
  * Spring MVC's own exceptions (unreadable body, no resource, wrong method, ...) and passes them to
- * {@link #handleExceptionInternal}; anything else reaches the catch-all.
+ * {@link #handleExceptionInternal}. The domain exceptions and the database's refusals have their own handlers, and
+ * anything else reaches the catch-all. Each rejected or failed request is logged once.
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
@@ -33,6 +42,46 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     /** One entry of {@code errors[]}. It never holds the rejected value, so input is never echoed back. */
     public record ValidationError(@Nullable String field, String code, @Nullable String message) {
+    }
+
+    /** One entry of {@code violations[]}: a rule's code and the Finnish message the supervisor sees. */
+    public record ViolationItem(String code, String message) {
+    }
+
+    @ExceptionHandler(NotFoundException.class)
+    public ResponseEntity<ProblemDetail> handleNotFound(NotFoundException ex, WebRequest request) {
+        return respond(ProblemType.NOT_FOUND, problem(ProblemType.NOT_FOUND,
+                "Pyydettyä tietoa ei löytynyt. Demo on ehkä nollattu."), ex, request);
+    }
+
+    @ExceptionHandler(RuleViolationException.class)
+    public ResponseEntity<ProblemDetail> handleRuleViolation(RuleViolationException ex, WebRequest request) {
+        ProblemDetail problem = problem(ProblemType.RULE_VIOLATION, detail(ProblemType.RULE_VIOLATION));
+        problem.setProperty("violations", ex.violations().stream()
+                .map(violation -> new ViolationItem(violation.code().name(), violation.message()))
+                .toList());
+        return respond(ProblemType.RULE_VIOLATION, problem, ex, request);
+    }
+
+    @ExceptionHandler(AbsenceAlreadyExistsException.class)
+    public ResponseEntity<ProblemDetail> handleAbsenceExists(AbsenceAlreadyExistsException ex, WebRequest request) {
+        return respond(ProblemType.ABSENCE_EXISTS, ex, request);
+    }
+
+    /**
+     * A write the database refused. The two exclusion constraints catch what two requests racing past the services'
+     * checks would break, and get their own codes; anything else is a generic DATA_CONFLICT. The constraint's name
+     * comes from the driver, never from parsing the message, and never reaches the response.
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ProblemDetail> handleDataIntegrityViolation(DataIntegrityViolationException ex,
+                                                                      WebRequest request) {
+        ProblemType type = switch (Objects.requireNonNullElse(constraintName(ex), "")) {
+            case "ex_absence_cleaner_overlap" -> ProblemType.ABSENCE_EXISTS;
+            case "ex_visit_cleaner_overlap" -> ProblemType.SCHEDULE_CONFLICT;
+            default -> ProblemType.DATA_CONFLICT;
+        };
+        return respond(type, ex, request);
     }
 
     /** Anything the more specific handlers don't catch. Its message, SQL or stack trace go to the log only. */
@@ -68,6 +117,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problem;
     }
 
+    /** For the domain handlers: logs the rejected request once and answers with the problem. */
+    private static ResponseEntity<ProblemDetail> respond(ProblemType type, ProblemDetail problem, Exception ex,
+                                                         WebRequest request) {
+        logFailure(type, ex, request);
+        return ResponseEntity.status(type.status()).contentType(MediaType.APPLICATION_PROBLEM_JSON).body(problem);
+    }
+
+    private static ResponseEntity<ProblemDetail> respond(ProblemType type, Exception ex, WebRequest request) {
+        return respond(type, problem(type, detail(type)), ex, request);
+    }
+
     /**
      * The base class has already chosen the status; this picks the catalogue entry for it. A 4xx or 5xx that the
      * catalogue doesn't name (406, 413, 503, ...) becomes MALFORMED_REQUEST or INTERNAL_ERROR (decision 9).
@@ -97,9 +157,23 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             case METHOD_NOT_ALLOWED -> "Osoite ei tue tätä HTTP-metodia.";
             case UNSUPPORTED_MEDIA_TYPE -> "Lähetä pyynnön runko JSON-muodossa.";
             case INTERNAL_ERROR -> "Odottamaton virhe. Virhetunnus: " + errorId();
-            // Not produced from Spring MVC's exceptions: the domain handlers write their own detail.
-            case VERSION_CONFLICT, ABSENCE_EXISTS, SCHEDULE_CONFLICT, DATA_CONFLICT, RULE_VIOLATION -> type.title();
+            case VERSION_CONFLICT -> "Käyntiä muutettiin sillä välin. Päivitä tiedot ja yritä uudelleen.";
+            case ABSENCE_EXISTS -> "Siivoojalle on jo ilmoitettu poissaolo, joka osuu samoille päiville.";
+            case SCHEDULE_CONFLICT -> "Siivoojalle ehdittiin juuri varata toinen käynti samaan aikaan.";
+            case DATA_CONFLICT -> "Tiedot muuttuivat samaan aikaan. Päivitä tiedot ja yritä uudelleen.";
+            case RULE_VIOLATION -> "Muutos ei ole mahdollinen. Syyt ovat violations-listassa.";
         };
+    }
+
+    /** The violated constraint's name, as the driver reports it; null if the database named none. */
+    private static @Nullable String constraintName(Throwable ex) {
+        for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
+            if (cause instanceof PSQLException psqlException) {
+                ServerErrorMessage serverError = psqlException.getServerErrorMessage();
+                return serverError != null ? serverError.getConstraint() : null;
+            }
+        }
+        return null;
     }
 
     private static List<ValidationError> validationErrors(Exception ex) {
@@ -138,6 +212,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 : "";
         if (type.status().is5xxServerError()) {
             log.error("request.failed code={} path={}", type.code(), path, ex);
+        } else if (type == ProblemType.DATA_CONFLICT) {
+            // A constraint the services don't expect to hit: a bug or an unhandled case, so a developer should see
+            // it. Only the constraint's name: the driver's message can hold the row's values.
+            log.warn("request.conflict code={} constraint={} path={}", type.code(), constraintName(ex), path);
         } else {
             log.debug("request.rejected code={} path={}", type.code(), path);
         }

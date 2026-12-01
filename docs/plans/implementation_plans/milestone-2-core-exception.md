@@ -55,8 +55,8 @@ the main plan's content (1, 5, 10, 12 and 13) are edited into it.
 | 7  | The reasons are Finnish texts from the backend: "Käynyt asiakkaalla 2 kertaa" (one visit: "Käynyt asiakkaalla kerran"; none: no history reason), "1,2 km edellisestä kohteesta" or "2,8 km kotoa", and "Ei muita käyntejä samana päivänä" / "1 muu käynti samana päivänä" / "2 muuta käyntiä samana päivänä". Each has a code (`VISITED_BEFORE`, `DISTANCE`, `DAY_LOAD`) for the tests. | One place builds the texts, and the ranker's tests check them. "Kerran" reads naturally where "1 kerran" doesn't. "Samana päivänä" instead of the sketch's "tänään", because the visit can be on another day. |
 | 8  | The visit shape grows for the dialog, the same in `/api/day` and `/api/open-visits`: `version`, `date`, the regular and the assigned cleaner (`id`, `firstName`), and the customer's street address, postal code, city, key handling, notes and pets. The phone number comes with the message dialog in milestone 3. `/api/day` also gets `past`: its date is before today by the `Clock`. The visit dialog reads its visit by ID from the day board's query data, never from a copy kept in state. | The dialog opens from the board or the panel without a third endpoint, and decision 12 keeps the visit on the board behind it. A refetch (after a 409, say) then gives the dialog the current version. Only what the dialog shows is returned. With `past`, the frontend never works out "today" from the device clock (milestone 1, decision 5). |
 | 9  | `POST /api/absences` answers 201 with `{ absenceId, affectedVisits: [{ id, date, startTime }] }`. | The toast needs the count, and the panel refetches anyway. |
-| 10 | The change event summaries avoid inflecting names. ABSENCE_REPORTED: "Poissaolo: Aino 30.11.–1.12. Avoimiksi merkittiin 4 käyntiä.", with one visit "Avoimeksi merkittiin 1 käynti.", with none "Ei käyntejä näinä päivinä.", and a single date for a one-day absence. VISIT_REASSIGNED: "Virtanen ma 30.11. klo 8.30: tuuraajaksi Bea.", and "Virtanen ma 30.11. klo 8.30: tuuraajaksi Dani (aiemmin Bea)." when the previous assignee was a tuuraaja. Never the absence type. Actor "Työnjohtaja (demo)". | Finnish genitives of arbitrary names ("Ainon", "Ahmedin") can't be built reliably, so the main plan's example is changed to this form. The singular and the zero case read right (an absence over a weekend flags nothing). "Aiemmin" keeps the change log complete when a tuuraaja is changed. |
-| 11 | The domain exceptions live in `shared` (`NotFoundException`, `VersionConflictException`, `RuleViolationException`, `AbsenceAlreadyExistsException`), so `shared.web` handles them without depending on the feature packages. | No package cycles. The features depend on `shared`, and `shared` depends only on `scheduling` (the `ScheduleRules` bean of decision 2 and the `Violation`s that `RuleViolationException` carries), which depends on nothing but the `RestrictionType` and `PetType` enums. |
+| 10 | The change event summaries avoid inflecting names. ABSENCE_REPORTED: "Poissaolo: Aino 30.11.–1.12. Avoimiksi merkittiin 4 käyntiä.", with one visit "Avoimeksi merkittiin 1 käynti.", with none "Ei käyntejä poissaolon aikana.", and a single date for a one-day absence. VISIT_REASSIGNED: "Virtanen ma 30.11. klo 8.30: tuuraajaksi Bea.", and "Virtanen ma 30.11. klo 8.30: tuuraajaksi Dani (aiemmin Bea)." when the previous assignee was a tuuraaja. Never the absence type. Actor "Työnjohtaja (demo)". | Finnish genitives of arbitrary names ("Ainon", "Ahmedin") can't be built reliably, so the main plan's example is changed to this form. The singular and the zero case read right (an absence over a weekend flags nothing). "Aiemmin" keeps the change log complete when a tuuraaja is changed. |
+| 11 | The domain exceptions live in `shared` (`NotFoundException`, `VersionConflictException`, `RuleViolationException`, `AbsenceAlreadyExistsException`), so `shared.web` handles them without depending on the feature packages. | `shared` is never part of a package cycle. The features depend on `shared`, and `shared` depends only on `scheduling` (the `ScheduleRules` bean of decision 2 and the `Violation`s that `RuleViolationException` carries), which depends on nothing but the `RestrictionType` and `PetType` enums. Feature packages may refer to each other, e.g. `absence` and `audit` through `ChangeEvent`'s typed references, as aggregates do in Spring Data JDBC. |
 | 12 | Open dialogs are in the URL: `?date=…&visit=41` for a visit, `?date=…&dialog=absence` for the absence form. The URL is the only source of `date`, `visit` and `dialog`: one hook reads them from `location`, and again on every `popstate`, instead of React state that copies them. Opening a dialog pushes a history entry marked in `history.state`, and `popstate` closes it. Closing with a button calls `history.back()` if the entry has the mark, and otherwise replaces the entry without the parameter. Opening a visit from the panel first replaces `date` with the visit's date, like any date change, and then pushes `visit`. A `visit` that isn't on that day's board (after a reset) is dropped from the URL. | The main plan's back-button rule: Android back or the iOS swipe closes the sheet instead of leaving the demo. The mark survives a reload, so a reload keeps the dialog and a working Back. A dialog opened straight from a link or in a new tab has no entry of ours under it, and `history.back()` would leave the demo. Replacing the date first keeps Back from the dialog on the visit's day. |
 | 13 | Aino's scenario day is tuned so its branches hold in the order a reviewer goes, and visit 1 shows a ranking: visit 1 → Bea first, Dani second; visit 2 → Dani, with Eero, the closest, blocked only by `PET_RESTRICTION`; visit 3 → Eero, with Carita, who is closer, blocked by `MAX_MINUTES_EXCEEDED`; visit 4 → nobody. A simulation of the rules found a layout for it: Dani free in the morning (visits at 12.45 and 14.45), Eero's morning visit in Herttoniemi and Eero's afternoon visit at 14.30. | In the milestone 1 layout every visit has at most one eligible cleaner, so the ranking never shows, and visits 2 and 3 both depend on Dani, who can take only one (461 of 450 minutes). A reviewer going in order would find two visits without a substitute while the script promises one. |
 
@@ -91,18 +91,20 @@ step without one, all its boxes).
 
 ### Step 2 – Reporting an absence: `POST /api/absences`
 
-- [ ] `ReportAbsenceRequest` with the main plan's Finnish constraint messages, `@Valid`.
-- [ ] `AbsenceService.report`, in one transaction: cleaner exists (404) → range and date checks (422) → no
+- [x] `ReportAbsenceRequest` with the main plan's Finnish constraint messages, `@Valid`.
+- [x] `AbsenceService.report`, in one transaction: cleaner exists (404) → range and date checks (422) → no
   overlapping absence (409 `ABSENCE_EXISTS`) → save the absence → flag the visits (decision 4) → one
   ABSENCE_REPORTED change event (decision 10) → log
   `absence.reported absenceId=… cleanerId=… days=… affectedVisits=…`.
-- [ ] Response 201 (decision 9).
-- [ ] The handlers this step needs (decision 17 of milestone 1): `NOT_FOUND`, `RULE_VIOLATION` with
+- [x] Response 201 (decision 9).
+- [x] The handlers this step needs (decision 17 of milestone 1): `NOT_FOUND`, `RULE_VIOLATION` with
   `violations[]` (code and message), `ABSENCE_EXISTS`, and `DataIntegrityViolationException` by constraint name
   (`ex_absence_cleaner_overlap` → `ABSENCE_EXISTS`, `ex_visit_cleaner_overlap` → `SCHEDULE_CONFLICT`, anything else
   → `DATA_CONFLICT`). The constraint name comes from `PSQLException`, so the driver moves from `runtimeOnly` to
-  `implementation` and the `testImplementation` line goes away.
-- [ ] **Tests** (`@SpringBootTest` + MockMvc, fixed clock):
+  `implementation` and the `testImplementation` line goes away. Any other constraint is unexpected, so besides the
+  generic 409 it is logged once as a WARN with only the constraint's name (the driver's message can hold the row's
+  values).
+- [x] **Tests** (`@SpringBootTest` + MockMvc, fixed clock):
     - a two-day absence flags the visits on both days, including one where the cleaner is the tuuraaja, and
       leaves a cancelled one alone; the versions go up; the event and the absence are written;
     - the event's summary for 4 visits, 1 visit and none (decision 10);
@@ -147,7 +149,7 @@ step without one, all its boxes).
       their fields with `setError`, a 422/409 shows its message.
 - [ ] After saving: a toast with the count, in the forms of decision 10: "Poissaolo tallennettu. Avoimiksi
   merkittiin 4 käyntiä.", "Poissaolo tallennettu. Avoimeksi merkittiin 1 käynti." or "Poissaolo tallennettu.
-  Siivoojalla ei ole käyntejä näinä päivinä." The board and the panel refetch, and the dialog closes
+  Siivoojalla ei ole käyntejä poissaolon aikana." The board and the panel refetch, and the dialog closes
   (decision 12).
 - [ ] **Vitest:** the form schema at its boundaries (the same day, 14 and 15 days, an end before the start), and
   the toast text for 4 visits, 1 and none.

@@ -1,5 +1,10 @@
 package com.pinkkila.backend.shared.web;
 
+import com.pinkkila.backend.scheduling.Violation;
+import com.pinkkila.backend.scheduling.ViolationCode;
+import com.pinkkila.backend.shared.AbsenceAlreadyExistsException;
+import com.pinkkila.backend.shared.NotFoundException;
+import com.pinkkila.backend.shared.RuleViolationException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -8,12 +13,16 @@ import jakarta.validation.constraints.Size;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.postgresql.util.PSQLException;
+import org.postgresql.util.ServerErrorMessage;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
@@ -26,6 +35,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -36,6 +46,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Import(GlobalExceptionHandlerTests.FixtureController.class)
 @ExtendWith(OutputCaptureExtension.class)
 class GlobalExceptionHandlerTests {
+
+    private static final Map<ProblemType, String> CONFLICT_DETAILS = Map.of(
+            ProblemType.ABSENCE_EXISTS, "Siivoojalle on jo ilmoitettu poissaolo, joka osuu samoille päiville.",
+            ProblemType.SCHEDULE_CONFLICT, "Siivoojalle ehdittiin juuri varata toinen käynti samaan aikaan.",
+            ProblemType.DATA_CONFLICT, "Tiedot muuttuivat samaan aikaan. Päivitä tiedot ja yritä uudelleen.");
 
     @Autowired
     private MockMvcTester mvc;
@@ -143,6 +158,66 @@ class GlobalExceptionHandlerTests {
         assertProblem(result, ProblemType.UNSUPPORTED_MEDIA_TYPE, "Lähetä pyynnön runko JSON-muodossa.");
     }
 
+    // The domain exceptions and the database's refusals
+
+    @Test
+    void anUnknownIdIsNotFound() throws Exception {
+        MvcTestResult result = mvc.get().uri("/test/fixture/missing").exchange();
+
+        assertProblem(result, ProblemType.NOT_FOUND, "Pyydettyä tietoa ei löytynyt. Demo on ehkä nollattu.");
+    }
+
+    @Test
+    void aRuleViolationListsEachViolationWithItsMessage() throws Exception {
+        MvcTestResult result = mvc.get().uri("/test/fixture/rule-violation").exchange();
+
+        assertProblem(result, ProblemType.RULE_VIOLATION, "Muutos ei ole mahdollinen. Syyt ovat violations-listassa.");
+        assertThat(result).bodyJson().extractingPath("$.violations").asArray().containsExactly(
+                Map.of("code", "DATE_IN_PAST", "message", "Mennyttä päivää ei voi muuttaa"),
+                Map.of("code", "PET_RESTRICTION", "message", "Ei koirakohteita"));
+    }
+
+    @Test
+    void anOverlappingAbsenceIsAbsenceExists() throws Exception {
+        MvcTestResult result = mvc.get().uri("/test/fixture/absence-exists").exchange();
+
+        assertProblem(result, ProblemType.ABSENCE_EXISTS, CONFLICT_DETAILS.get(ProblemType.ABSENCE_EXISTS));
+    }
+
+    /** The exclusion constraints catch what two requests racing past the services' checks would break. */
+    @ParameterizedTest(name = "{0} -> {1}")
+    @CsvSource({
+            "ex_absence_cleaner_overlap, ABSENCE_EXISTS",
+            "ex_visit_cleaner_overlap, SCHEDULE_CONFLICT",
+            "ck_absence_range, DATA_CONFLICT"})
+    void aRefusedWriteIsMappedByTheConstraintsNameWhichNeverReachesTheResponse(String constraint, ProblemType type)
+            throws Exception {
+        MvcTestResult result = mvc.get().uri("/test/fixture/constraint?name={name}", constraint).exchange();
+
+        assertProblem(result, type, CONFLICT_DETAILS.get(type));
+        assertThat(body(result)).doesNotContain(constraint).doesNotContainIgnoringCase("secret");
+    }
+
+    @Test
+    void anUnexpectedConstraintIsOneWarningWithOnlyTheConstraintsName(CapturedOutput output) throws Exception {
+        MvcTestResult result = mvc.get().uri("/test/fixture/constraint?name=ck_absence_range").exchange();
+
+        String requestId = result.getResponse().getHeader(RequestIdFilter.HEADER);
+        assertThat(output)
+                .contains("WARN [" + requestId + "]")
+                .contains("request.conflict code=DATA_CONFLICT constraint=ck_absence_range "
+                        + "path=/test/fixture/constraint")
+                .doesNotContain("secret")
+                .doesNotContain("request.rejected");
+    }
+
+    @Test
+    void aRefusalWithoutAConstraintNameIsDataConflict() throws Exception {
+        MvcTestResult result = mvc.get().uri("/test/fixture/integrity").exchange();
+
+        assertProblem(result, ProblemType.DATA_CONFLICT, CONFLICT_DETAILS.get(ProblemType.DATA_CONFLICT));
+    }
+
     /**
      * Checked for every error: the content type; type, code, status and title from one ProblemType; and our own
      * detail, never the exception's message. code and errorId must be top-level fields (Spring's ProblemDetail
@@ -194,6 +269,37 @@ class GlobalExceptionHandlerTests {
         @GetMapping("/failure")
         String failure() {
             throw new RuntimeException("secret SQL: select * from customer");
+        }
+
+        @GetMapping("/missing")
+        String missing() {
+            throw new NotFoundException("Visit", 41);
+        }
+
+        @GetMapping("/rule-violation")
+        String ruleViolation() {
+            throw new RuleViolationException(List.of(Violation.of(ViolationCode.DATE_IN_PAST),
+                    new Violation(ViolationCode.PET_RESTRICTION, "Ei koirakohteita")));
+        }
+
+        @GetMapping("/absence-exists")
+        String absenceExists() {
+            throw new AbsenceAlreadyExistsException(3);
+        }
+
+        /** As the database reports an exclusion violation: the constraint's name is a field of its own. */
+        @GetMapping("/constraint")
+        String constraint(@RequestParam String name) {
+            ServerErrorMessage serverError = new ServerErrorMessage(String.join("\u0000",
+                    "SERROR", "C23P01", "Mconflicting key value violates exclusion constraint \"" + name + "\"",
+                    "n" + name));
+            throw new DataIntegrityViolationException("secret SQL: insert into absence",
+                    new PSQLException(serverError));
+        }
+
+        @GetMapping("/integrity")
+        String integrity() {
+            throw new DataIntegrityViolationException("secret SQL: insert into absence");
         }
 
     }

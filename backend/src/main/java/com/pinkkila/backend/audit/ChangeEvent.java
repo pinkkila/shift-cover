@@ -21,4 +21,8 @@ public record ChangeEvent(
         String summary,
         // From the injected Clock.
         Instant createdAt) {
+
+    /** The demo has no login, so every change is made by the same supervisor. */
+    public static final String DEMO_ACTOR = "Työnjohtaja (demo)";
+
 }
