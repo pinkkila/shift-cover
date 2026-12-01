@@ -4,6 +4,8 @@ import com.pinkkila.backend.audit.ChangeEvent;
 import com.pinkkila.backend.audit.ChangeEventRepository;
 import com.pinkkila.backend.audit.ChangeEventType;
 import com.pinkkila.backend.audit.ChangeSummaries;
+import com.pinkkila.backend.cleaner.Cleaner;
+import com.pinkkila.backend.cleaner.CleanerRepository;
 import com.pinkkila.backend.customer.Customer;
 import com.pinkkila.backend.customer.CustomerRepository;
 import com.pinkkila.backend.scheduling.Candidate;
@@ -33,7 +35,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-/** The actions on one visit: a tuuraaja (suggestions and reassign) and a new time (free times and reschedule). */
+/**
+ * The actions on one visit: a tuuraaja (suggestions and reassign), a new time (free times and reschedule), and as
+ * the last resort for an open visit, a cancellation.
+ */
 @Service
 class VisitService {
 
@@ -45,6 +50,7 @@ class VisitService {
 
     private final VisitRepository visits;
     private final CustomerRepository customers;
+    private final CleanerRepository cleaners;
     private final ChangeEventRepository changeEvents;
     private final ScheduleQuery scheduleQuery;
     private final ScheduleRules scheduleRules;
@@ -56,10 +62,12 @@ class VisitService {
      * The ranker and the slot finder are built on the same rules that reassign and reschedule check, so a suggestion
      * is never refused for a rule.
      */
-    VisitService(VisitRepository visits, CustomerRepository customers, ChangeEventRepository changeEvents,
-                 ScheduleQuery scheduleQuery, ScheduleRules scheduleRules, Clock clock) {
+    VisitService(VisitRepository visits, CustomerRepository customers, CleanerRepository cleaners,
+                 ChangeEventRepository changeEvents, ScheduleQuery scheduleQuery, ScheduleRules scheduleRules,
+                 Clock clock) {
         this.visits = visits;
         this.customers = customers;
+        this.cleaners = cleaners;
         this.changeEvents = changeEvents;
         this.scheduleQuery = scheduleQuery;
         this.scheduleRules = scheduleRules;
@@ -172,6 +180,36 @@ class VisitService {
         // The message's variant depends on the visit as it was: open because of an absence, or scheduled.
         return new VisitChange(saved, regularCleaner.cleaner(), customer,
                 CustomerMessages.moved(customer.firstName(), visit, newDate, newStart));
+    }
+
+    /**
+     * Cancels an open visit: the last resort when nobody can take it and the customer doesn't get a new time. The
+     * visit stays with its cleaner, so the board shows it faded with "Peruttu", as the change log does, but it no
+     * longer blocks anyone's time. The visit and its change event are written in one transaction.
+     *
+     * @param version the version of the visit the supervisor saw: a mismatch means their screen is stale (409)
+     */
+    @Transactional
+    public VisitChange cancel(long visitId, int version) {
+        Visit visit = findVisit(visitId);
+        if (!Objects.equals(visit.version(), version)) {
+            throw new VersionConflictException(visitId);
+        }
+        RuleViolationException.throwIfAny(VisitChecks.cancel(visit, LocalDate.now(clock)));
+
+        // A cancelled visit blocks nothing, so the exclusion constraint can't refuse this save.
+        Visit saved = visits.save(visit.withStatus(VisitStatus.CANCELLED));
+        Customer customer = customers.findById(visit.customerId().getId()).orElseThrow();
+        Cleaner assigned = cleaners.findById(visit.assignedCleanerId().getId()).orElseThrow();
+        changeEvents.save(new ChangeEvent(null, AggregateReference.to(visitId), null,
+                ChangeEventType.VISIT_CANCELLED, ChangeEvent.DEMO_ACTOR,
+                ChangeSummaries.visitCancelled(customer.lastName(), visit.visitDate(), visit.startTime()),
+                clock.instant()));
+
+        log.info("visit.cancelled visitId={}", visitId);
+        return new VisitChange(saved,
+                new CleanerSummary(visit.assignedCleanerId().getId(), assigned.firstName()),
+                customer, CustomerMessages.cancelled(customer.firstName(), visit));
     }
 
     private Visit findVisit(long visitId) {

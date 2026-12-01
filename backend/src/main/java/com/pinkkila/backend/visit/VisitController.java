@@ -60,4 +60,13 @@ class VisitController {
                 visitService.reschedule(id, request.date(), request.startTime(), request.version()));
     }
 
+    /**
+     * 200 with the cancelled visit and the customer's message; 400 (missing version), 404 (unknown visit), 409 (a
+     * stale version) or 422 (not an open visit, already cancelled, or on a past day).
+     */
+    @PostMapping("/api/visits/{id}/cancel")
+    VisitChangeResponse cancel(@PathVariable long id, @Valid @RequestBody CancelVisitRequest request) {
+        return VisitChangeResponse.from(visitService.cancel(id, request.version()));
+    }
+
 }

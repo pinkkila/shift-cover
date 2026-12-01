@@ -14,7 +14,7 @@ or to a time typed in. Muutosloki lists every change, newest first, with a link 
 **Done when**
 
 - [ ] `./gradlew test` and `pnpm lint && pnpm typecheck && pnpm test && pnpm build` pass locally and in CI.
-- [ ] `DemoScenarioTests` goes through the whole script through the API: visits 1, 2 and 4 to their top suggestions,
+- [x] `DemoScenarioTests` goes through the whole script through the API: visits 1, 2 and 4 to their top suggestions,
   visit 3 moved to its first suggested time, and no open visits left.
 - [ ] On the deployed site, at 375 px and at desktop width:
     - Aino's scenario: each reassign ends with "Muutos tallennettu" and the reassign message, and "Kopioi viesti"
@@ -175,15 +175,15 @@ without one, all its boxes).
   and the times; a 400's field errors go next to the date and the time.
 - [x] **Vitest:** which sections the dialog shows (by status, tuuraaja and `past`), the form schema, and the time
   buttons' labels.
-- [ ] **Done when:** in the browser at both widths, the scenario's visit 3 moves to a suggested time, and a scheduled
+- [x] **Done when:** in the browser at both widths, the scenario's visit 3 moves to a suggested time, and a scheduled
   visit moves both to a suggested time and to one typed in.
 
 ### Step 7 – Cancelling an open visit
 
-- [ ] `CancelVisitRequest {version}`. `VisitService.cancel`, in one transaction: 404 → 409 → the checks (422) →
+- [x] `CancelVisitRequest {version}`. `VisitService.cancel`, in one transaction: 404 → 409 → the checks (422) →
   `CANCELLED`, the assigned cleaner unchanged → the VISIT_CANCELLED change event and the log line → the answer with
   the cancel message.
-- [ ] **Tests:**
+- [x] **Tests:**
     - cancelling an open visit writes the visit and its event together, and the answer has the cancel message;
     - a scheduled visit → 422 `VISIT_NOT_OPEN`; cancelling again → 422 `VISIT_CANCELLED`;
     - a cancelled visit can't be reassigned or moved (422 `VISIT_CANCELLED`);

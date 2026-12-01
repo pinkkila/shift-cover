@@ -48,6 +48,11 @@ public final class ChangeSummaries {
                 + weekdayAndDay(toDate) + " klo " + time(toStart) + ".";
     }
 
+    /** E.g. "Virtanen ma 30.11. klo 12.45: peruttu." */
+    public static String visitCancelled(String customerLastName, LocalDate date, LocalTime start) {
+        return customerLastName + " " + weekdayAndDay(date) + " klo " + time(start) + ": peruttu.";
+    }
+
     private static String flagged(int visits) {
         return switch (visits) {
             case 0 -> "Ei käyntejä poissaolon aikana.";
