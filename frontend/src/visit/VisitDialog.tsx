@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/collapsible"
 import {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogDescription,
@@ -275,48 +276,52 @@ function VisitDetails({
         </DialogTitle>
         <DialogDescription>{when}</DialogDescription>
       </DialogHeader>
-      <VisitFacts visit={visit} />
-      {past && (
-        <p className="text-muted-foreground">Mennyttä päivää ei voi muuttaa.</p>
-      )}
-      {!past && visit.status === "CANCELLED" && (
-        <p className="text-muted-foreground">
-          Peruttua käyntiä ei voi muuttaa.
-        </p>
-      )}
-      {/* The refetch after a 409 or 422 can take away the section that failed, e.g. when someone else gave the
-          visit a tuuraaja meanwhile: its message then shows here, so the reason never disappears with it. */}
-      {problem && !sections[problem.section] && (
-        <ProblemAlert problem={problem} />
-      )}
-      {sections.substitutes && (
-        <Suggestions
-          visit={visit}
-          busy={busy}
-          choosingId={
-            reassign.isPending ? reassign.variables?.cleanerId : undefined
-          }
-          problem={problem?.section === "substitutes" ? problem : null}
-          onChoose={choose}
-        />
-      )}
-      {sections.move && (
-        <MoveSection
-          visit={visit}
-          busy={busy}
-          movingTo={reschedule.isPending ? reschedule.variables : undefined}
-          problem={problem?.section === "move" ? problem : null}
-          onMove={move}
-        />
-      )}
-      {sections.cancel && (
-        <CancelSection
-          busy={busy}
-          cancelling={cancelVisit.isPending}
-          problem={problem?.section === "cancel" ? problem : null}
-          onCancel={cancel}
-        />
-      )}
+      <DialogBody>
+        <VisitFacts visit={visit} />
+        {past && (
+          <p className="text-muted-foreground">
+            Mennyttä päivää ei voi muuttaa.
+          </p>
+        )}
+        {!past && visit.status === "CANCELLED" && (
+          <p className="text-muted-foreground">
+            Peruttua käyntiä ei voi muuttaa.
+          </p>
+        )}
+        {/* The refetch after a 409 or 422 can take away the section that failed, e.g. when someone else gave the
+            visit a tuuraaja meanwhile: its message then shows here, so the reason never disappears with it. */}
+        {problem && !sections[problem.section] && (
+          <ProblemAlert problem={problem} />
+        )}
+        {sections.substitutes && (
+          <Suggestions
+            visit={visit}
+            busy={busy}
+            choosingId={
+              reassign.isPending ? reassign.variables?.cleanerId : undefined
+            }
+            problem={problem?.section === "substitutes" ? problem : null}
+            onChoose={choose}
+          />
+        )}
+        {sections.move && (
+          <MoveSection
+            visit={visit}
+            busy={busy}
+            movingTo={reschedule.isPending ? reschedule.variables : undefined}
+            problem={problem?.section === "move" ? problem : null}
+            onMove={move}
+          />
+        )}
+        {sections.cancel && (
+          <CancelSection
+            busy={busy}
+            cancelling={cancelVisit.isPending}
+            problem={problem?.section === "cancel" ? problem : null}
+            onCancel={cancel}
+          />
+        )}
+      </DialogBody>
       <DialogFooter>
         <DialogClose render={<Button type="button" variant="outline" />}>
           Sulje

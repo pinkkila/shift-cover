@@ -4,6 +4,7 @@ import type { CustomerMessage } from "@/api/schemas"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogDescription,
@@ -13,7 +14,6 @@ import {
 import { toast } from "@/components/ui/toast"
 import { useUrlState } from "@/lib/use-url-state"
 import { messageDialogState } from "@/visit/message-dialog"
-import { SHEET_ON_PHONE } from "@/visit/sheet"
 
 /** How long the copy button says "Kopioitu". */
 const COPIED_MS = 2000
@@ -33,7 +33,8 @@ export function MessageDialog() {
     }
   }, [state, closeDialog])
 
-  // The message stays in memory after the dialog closes, so it keeps showing while the dialog animates closed.
+  // The message stays in memory after the dialog closes, so it keeps showing while the dialog animates closed. A
+  // centred dialog on every width: the message is short, and a full-height sheet would leave a phone's screen empty.
   return (
     <Dialog
       open={state === "open"}
@@ -43,7 +44,7 @@ export function MessageDialog() {
         }
       }}
     >
-      <DialogContent className={SHEET_ON_PHONE}>
+      <DialogContent className="sm:max-w-lg">
         {url.message && <MessageDetails message={url.message} />}
       </DialogContent>
     </Dialog>
@@ -59,18 +60,20 @@ function MessageDetails({ message }: { message: CustomerMessage }) {
           Viesti asiakkaalle: {message.firstName}, {message.phone}
         </DialogDescription>
       </DialogHeader>
-      {/* Plain text, never HTML, and selectable, so it can be copied by hand if the button fails. */}
-      <p className="rounded-lg border bg-muted/50 p-3 whitespace-pre-line select-text">
-        {message.text}
-      </p>
-      <div className="flex flex-wrap justify-between gap-2">
-        <CopyButton text={message.text} />
-        <DialogClose render={<Button />}>Valmis</DialogClose>
-      </div>
-      <p className="text-muted-foreground">
-        Lähetys hoidettaisiin erillisellä viestipalvelulla, jota tässä demossa
-        ei ole.
-      </p>
+      <DialogBody>
+        {/* Plain text, never HTML, and selectable, so it can be copied by hand if the button fails. */}
+        <p className="rounded-lg border bg-muted/50 p-3 whitespace-pre-line select-text">
+          {message.text}
+        </p>
+        <div className="flex flex-wrap justify-between gap-2">
+          <CopyButton text={message.text} />
+          <DialogClose render={<Button />}>Valmis</DialogClose>
+        </div>
+        <p className="text-muted-foreground">
+          Lähetys hoidettaisiin erillisellä viestipalvelulla, jota tässä demossa
+          ei ole.
+        </p>
+      </DialogBody>
     </>
   )
 }

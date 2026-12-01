@@ -91,9 +91,9 @@ and its screenshots are compared before and after; `pnpm test:e2e` runs after st
 
 ### Step 3 – One dialog layout
 
-- [ ] Decision 2 in `dialog.tsx`: a body part, the height cap and the × that stays.
-- [ ] The visit, absence and message dialogs use it; `sheet.ts` keeps only the visit sheet's own classes.
-- [ ] **Done when:** at 375 × 548 the absence dialog shows its title and both buttons; on a phone the visit sheet's
+- [x] Decision 2 in `dialog.tsx`: a body part, the height cap and the × that stays.
+- [x] The visit, absence and message dialogs use it; `sheet.ts` keeps only the visit sheet's own classes.
+- [x] **Done when:** at 375 × 548 the absence dialog shows its title and both buttons; on a phone the visit sheet's
   footer is at the bottom of the screen, short or long, and its × stays visible while the body scrolls.
 
 ### Step 4 – Where the focus starts
