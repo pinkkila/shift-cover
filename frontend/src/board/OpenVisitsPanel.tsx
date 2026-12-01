@@ -89,7 +89,9 @@ function OpenVisitRow({
             {pets && ` · ${pets}`}
           </span>
         </span>
-        <span className={buttonVariants({ variant: "outline", size: "sm" })}>
+        <span
+          className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+        >
           Etsi tuuraaja
         </span>
       </button>

@@ -20,37 +20,40 @@ export function App() {
   return (
     <div className="min-h-svh">
       {/* From 768 px: the title, the views, and "Nollaa demo" at the right end, in the order the keyboard reaches
-          them. On a phone the views move to a row of their own below, and "Nollaa demo" sits next to the title. */}
-      <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b px-4 py-3">
-        <h1 className="text-base font-semibold">Työnjohto (demo)</h1>
-        <nav
-          aria-label="Näkymät"
-          className="order-last flex w-full gap-1 md:order-none md:w-auto"
-        >
-          {VIEWS.map(({ view, label }) => {
-            const active = url.view === view
-            return (
-              <a
-                key={view}
-                href={viewUrl(location.href, view)}
-                aria-current={active ? "page" : undefined}
-                className={buttonVariants({
-                  variant: active ? "secondary" : "ghost",
-                })}
-                onClick={(event) => {
-                  if (isPlainClick(event)) {
-                    event.preventDefault()
-                    url.showView(view)
-                  }
-                }}
-              >
-                {label}
-              </a>
-            )
-          })}
-        </nav>
-        <div className="ml-auto">
-          <ResetDemo />
+          them. On a phone the views move to a row of their own below, and "Nollaa demo" sits next to the title. The
+          border spans the window; the content sits in the page's own container, so it lines up with the page. */}
+      <header className="border-b">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
+          <h1 className="text-base font-semibold">Työnjohto (demo)</h1>
+          <nav
+            aria-label="Näkymät"
+            className="order-last flex w-full gap-1 md:order-none md:w-auto"
+          >
+            {VIEWS.map(({ view, label }) => {
+              const active = url.view === view
+              return (
+                <a
+                  key={view}
+                  href={viewUrl(location.href, view)}
+                  aria-current={active ? "page" : undefined}
+                  className={buttonVariants({
+                    variant: active ? "secondary" : "ghost",
+                  })}
+                  onClick={(event) => {
+                    if (isPlainClick(event)) {
+                      event.preventDefault()
+                      url.showView(view)
+                    }
+                  }}
+                >
+                  {label}
+                </a>
+              )
+            })}
+          </nav>
+          <div className="ml-auto">
+            <ResetDemo />
+          </div>
         </div>
       </header>
       <main className="mx-auto max-w-7xl p-4">

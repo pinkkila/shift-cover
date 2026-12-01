@@ -81,12 +81,13 @@ and its screenshots are compared before and after; `pnpm test:e2e` runs after st
 - [x] **Done when:** below 768 px every control is still 44 px high, and from 768 px the board's toolbar is one
   height.
 
-### Step 2 – Four small fixes
+### Step 2 – Five small fixes
 
-- [ ] "Etsi tuuraaja" through `cn()`, so it has its border.
-- [ ] The header's content in the same `max-w-7xl` container as the page.
-- [ ] Alert text no longer balanced line by line, so the hint uses a phone's whole width.
-- [ ] "Näytä päivä" underlined, since a phone has no hover.
+- [x] "Etsi tuuraaja" through `cn()`, so it has its border.
+- [x] The header's content in the same `max-w-7xl` container as the page.
+- [x] Alert text no longer balanced line by line, so the hint uses a phone's whole width.
+- [x] "Näytä päivä" underlined, since a phone has no hover.
+- [x] The date picker shows keyboard focus: its input is invisible, so the label around it shows the ring.
 
 ### Step 3 – One dialog layout
 

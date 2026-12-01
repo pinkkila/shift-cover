@@ -24,7 +24,7 @@ export function DateNav({
       >
         <ChevronLeft />
       </Button>
-      <label className="relative flex h-11 min-w-36 items-center justify-center rounded-lg border px-3 text-sm font-medium md:h-8">
+      <label className="relative flex h-11 min-w-36 items-center justify-center rounded-lg border px-3 text-sm font-medium has-focus-visible:border-ring has-focus-visible:ring-3 has-focus-visible:ring-ring/50 md:h-8">
         <span>{formatDay(date)}</span>
         <input
           type="date"
