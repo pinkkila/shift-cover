@@ -197,15 +197,22 @@ step without one, all its boxes).
 
 ### Step 8 – Reassign: `POST /api/visits/{id}/reassign`
 
-- [ ] `ReassignRequest {cleanerId, version}`. `VisitService.reassign`, in one transaction: visit exists (404) →
+- [x] `ReassignRequest {cleanerId, version}`. `VisitService.reassign`, in one transaction: visit exists (404) →
   the client's version equals the loaded one (409 `VERSION_CONFLICT`) → the action checks and `ScheduleRules` for
   the target cleaner (422 with `violations[]`) → save with `SCHEDULED` → VISIT_REASSIGNED change event
   (decision 10) → log `visit.reassigned visitId=… cleanerId=…`.
-- [ ] The handlers: `VERSION_CONFLICT` (also for `OptimisticLockingFailureException`). When the exclusion
+    - An unknown target cleaner is a 404 too. The action checks and the rules come back in one 422, the checks
+      first, so the supervisor sees every reason at once.
+    - The answer is the visit as it is now: `{ id, version, status, assignedCleaner }`. Milestone 3 adds the
+      customer message.
+    - The rules check and the ranker take the cleaner's day from the same `DayContext.otherVisitsOf`, which
+      leaves the visit itself out.
+- [x] The handlers: `VERSION_CONFLICT` (also for `OptimisticLockingFailureException`). When the exclusion
   constraint catches what the service missed, `VisitService` catches the `DataIntegrityViolationException` around
   the save, logs the WARN `schedule.conflict.db visitId=… cleanerId=…` and rethrows it, so the handler maps it to
-  `SCHEDULE_CONFLICT`. The handler can't write that line, because it doesn't know the cleaner.
-- [ ] **Tests:**
+  `SCHEDULE_CONFLICT`. The handler can't write that line, because it doesn't know the cleaner. Both read the
+  constraint's name with `shared.DatabaseConstraints`.
+- [x] **Tests:**
     - reassign writes the visit and its event together, and the response is the updated visit;
     - a stale version → 409, including the version seen before an absence flagged the visit;
     - a target who is absent, overlapping or has a forbidden pet → 422 with those violations;
@@ -272,8 +279,11 @@ step without one, all its boxes).
 
 ## Things to check while implementing
 
-- [ ] `@MockitoBean` on Java 25: Mockito's inline mock maker attaches itself at runtime, which newer JDKs warn
-  about; if the warning shows, configure Mockito as a Java agent for the test task.
+- [x] `@MockitoBean` on Java 25: Mockito's inline mock maker attaches itself at runtime, which newer JDKs warn
+  about; if the warning shows, configure Mockito as a Java agent for the test task. It showed, so `build.gradle`
+  now runs the tests with Mockito as an agent (Mockito's documented setup; the version comes from Spring Boot).
+  The JVM's "Sharing is only supported for boot loader classes" notice remains: it only says that class-data
+  sharing is partly off when an agent is loaded.
 - [ ] Each shadcn component's npm dependencies (`--dry-run`), and that Base UI's dialog closing works with the
   `popstate` handling of decision 12.
 - [x] That the visit fields of decision 8 don't make `/api/day` slow on the full seed (still one query). Checked

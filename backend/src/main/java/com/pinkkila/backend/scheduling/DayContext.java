@@ -27,6 +27,17 @@ public record DayContext(
         return visitsByCleaner.getOrDefault(cleanerId, List.of());
     }
 
+    /**
+     * The cleaner's visits that day without the given one, as the rules take them. The visit being changed is never
+     * on anyone's day: it would otherwise overlap with itself.
+     */
+    public List<PlannedVisit> otherVisitsOf(long cleanerId, long visitId) {
+        return visitsOf(cleanerId).stream()
+                .filter(visit -> visit.id() != visitId)
+                .map(DayVisit::planned)
+                .toList();
+    }
+
     public List<AbsencePeriod> absencesOf(long cleanerId) {
         return absencesByCleaner.getOrDefault(cleanerId, List.of());
     }

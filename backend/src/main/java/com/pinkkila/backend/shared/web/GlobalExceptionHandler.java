@@ -1,16 +1,17 @@
 package com.pinkkila.backend.shared.web;
 
 import com.pinkkila.backend.shared.AbsenceAlreadyExistsException;
+import com.pinkkila.backend.shared.DatabaseConstraints;
 import com.pinkkila.backend.shared.NotFoundException;
 import com.pinkkila.backend.shared.RuleViolationException;
+import com.pinkkila.backend.shared.VersionConflictException;
 import org.jspecify.annotations.Nullable;
-import org.postgresql.util.PSQLException;
-import org.postgresql.util.ServerErrorMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.context.MessageSourceResolvable;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -68,6 +69,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return respond(ProblemType.ABSENCE_EXISTS, ex, request);
     }
 
+    /** The client's version is stale: its screen shows a visit that has changed since. */
+    @ExceptionHandler(VersionConflictException.class)
+    public ResponseEntity<ProblemDetail> handleVersionConflict(VersionConflictException ex, WebRequest request) {
+        return respond(ProblemType.VERSION_CONFLICT, ex, request);
+    }
+
+    /** The same conflict, caught by {@code @Version} when the row changed between this request's load and save. */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<ProblemDetail> handleOptimisticLocking(OptimisticLockingFailureException ex,
+                                                                 WebRequest request) {
+        return respond(ProblemType.VERSION_CONFLICT, ex, request);
+    }
+
     /**
      * A write the database refused. The two exclusion constraints catch what two requests racing past the services'
      * checks would break, and get their own codes; anything else is a generic DATA_CONFLICT. The constraint's name
@@ -76,9 +90,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ProblemDetail> handleDataIntegrityViolation(DataIntegrityViolationException ex,
                                                                       WebRequest request) {
-        ProblemType type = switch (Objects.requireNonNullElse(constraintName(ex), "")) {
-            case "ex_absence_cleaner_overlap" -> ProblemType.ABSENCE_EXISTS;
-            case "ex_visit_cleaner_overlap" -> ProblemType.SCHEDULE_CONFLICT;
+        ProblemType type = switch (Objects.requireNonNullElse(DatabaseConstraints.violatedBy(ex), "")) {
+            case DatabaseConstraints.ABSENCE_CLEANER_OVERLAP -> ProblemType.ABSENCE_EXISTS;
+            case DatabaseConstraints.VISIT_CLEANER_OVERLAP -> ProblemType.SCHEDULE_CONFLICT;
             default -> ProblemType.DATA_CONFLICT;
         };
         return respond(type, ex, request);
@@ -165,17 +179,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         };
     }
 
-    /** The violated constraint's name, as the driver reports it; null if the database named none. */
-    private static @Nullable String constraintName(Throwable ex) {
-        for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
-            if (cause instanceof PSQLException psqlException) {
-                ServerErrorMessage serverError = psqlException.getServerErrorMessage();
-                return serverError != null ? serverError.getConstraint() : null;
-            }
-        }
-        return null;
-    }
-
     private static List<ValidationError> validationErrors(Exception ex) {
         return switch (ex) {
             case MethodArgumentNotValidException e -> e.getBindingResult().getFieldErrors().stream()
@@ -215,7 +218,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         } else if (type == ProblemType.DATA_CONFLICT) {
             // A constraint the services don't expect to hit: a bug or an unhandled case, so a developer should see
             // it. Only the constraint's name: the driver's message can hold the row's values.
-            log.warn("request.conflict code={} constraint={} path={}", type.code(), constraintName(ex), path);
+            log.warn("request.conflict code={} constraint={} path={}", type.code(),
+                    DatabaseConstraints.violatedBy(ex), path);
         } else {
             log.debug("request.rejected code={} path={}", type.code(), path);
         }

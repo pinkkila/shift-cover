@@ -5,6 +5,7 @@ import com.pinkkila.backend.scheduling.ViolationCode;
 import com.pinkkila.backend.shared.AbsenceAlreadyExistsException;
 import com.pinkkila.backend.shared.NotFoundException;
 import com.pinkkila.backend.shared.RuleViolationException;
+import com.pinkkila.backend.shared.VersionConflictException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -23,6 +24,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
@@ -184,6 +186,17 @@ class GlobalExceptionHandlerTests {
         assertProblem(result, ProblemType.ABSENCE_EXISTS, CONFLICT_DETAILS.get(ProblemType.ABSENCE_EXISTS));
     }
 
+    /** A stale screen, and the same race caught by {@code @Version} between a request's load and save. */
+    @ParameterizedTest
+    @ValueSource(strings = {"/test/fixture/stale-version", "/test/fixture/optimistic-lock"})
+    void aStaleVersionIsVersionConflict(String uri) throws Exception {
+        MvcTestResult result = mvc.get().uri(uri).exchange();
+
+        assertProblem(result, ProblemType.VERSION_CONFLICT,
+                "Käyntiä muutettiin sillä välin. Päivitä tiedot ja yritä uudelleen.");
+        assertThat(body(result)).doesNotContainIgnoringCase("secret");
+    }
+
     /** The exclusion constraints catch what two requests racing past the services' checks would break. */
     @ParameterizedTest(name = "{0} -> {1}")
     @CsvSource({
@@ -295,6 +308,16 @@ class GlobalExceptionHandlerTests {
                     "n" + name));
             throw new DataIntegrityViolationException("secret SQL: insert into absence",
                     new PSQLException(serverError));
+        }
+
+        @GetMapping("/stale-version")
+        String staleVersion() {
+            throw new VersionConflictException(41);
+        }
+
+        @GetMapping("/optimistic-lock")
+        String optimisticLock() {
+            throw new OptimisticLockingFailureException("secret: update visit set version = 2");
         }
 
         @GetMapping("/integrity")

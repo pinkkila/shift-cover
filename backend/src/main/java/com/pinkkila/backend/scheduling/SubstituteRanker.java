@@ -51,11 +51,7 @@ public class SubstituteRanker {
             if (cleanerId == visit.assignedCleanerId() || cleanerId == visit.regularCleanerId()) {
                 continue;
             }
-            // The visit itself is never on anyone's day: it would otherwise overlap with itself.
-            List<PlannedVisit> others = day.visitsOf(cleanerId).stream()
-                    .filter(other -> other.id() != visit.id())
-                    .map(DayVisit::planned)
-                    .toList();
+            List<PlannedVisit> others = day.otherVisitsOf(cleanerId, visit.id());
             List<Violation> violations = rules.check(candidate.profile(), visit.planned(), others,
                     day.absencesOf(cleanerId));
             if (violations.isEmpty()) {

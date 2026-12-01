@@ -18,6 +18,12 @@ repositories {
     mavenCentral()
 }
 
+configurations {
+    // Mockito as a Java agent, as its documentation recommends: letting it attach itself at runtime prints a
+    // warning on Java 25, and future JDKs will refuse it. Already on the test classpath through Spring Boot.
+    mockitoAgent
+}
+
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
     implementation 'org.springframework.boot:spring-boot-starter-data-jdbc'
@@ -37,10 +43,14 @@ dependencies {
     testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
     testImplementation 'org.testcontainers:testcontainers-postgresql'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    mockitoAgent('org.mockito:mockito-core') {
+        transitive = false
+    }
 }
 
 tasks.named('test') {
     useJUnitPlatform()
+    jvmArgs("-javaagent:${configurations.mockitoAgent.asPath}")
 }
 
 tasks.named('bootJar') {
