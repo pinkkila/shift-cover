@@ -94,7 +94,7 @@ Työnjohto (demo)            [Päivänäkymä] [Muutosloki]                  [No
 +-------------------------------------------------------------------------------------+
 | Kokeile näin: Ilmoita Ainon sairauspoissaolo päivälle ma 30.11. ja katso, miten     |
 | hänen käyntinsä jaetaan.                                        [Aloita esimerkki]  |
-| Kokeile myös: siirrä mikä tahansa käynti klikkaamalla sitä.                         |
+| Kokeile myös: avaa mikä tahansa käynti ja siirrä se toiseen aikaan.                 |
 +-------------------------------------------------------------------------------------+
  <  ma 30.11.2026  >                                               [Ilmoita poissaolo]
 +--------------+------------------------------------------+---------------------------+
@@ -142,6 +142,9 @@ Bea
       through every day.
     - Opening a dialog or sheet pushes a history entry, and `popstate` closes it. Closing with a button calls
       `history.back()`, so no stale entry is left.
+    - The dialogs in the URL: `visit=41`, `dialog=absence`, `dialog=example` (the absence dialog filled in by
+      "Aloita esimerkki"), `dialog=message` and `dialog=reset` (the "Nollaa demo" confirmation). They belong to the
+      board, so Muutosloki drops them, except `dialog=reset`: "Nollaa demo" is in the header on both views.
     - After a change, the message dialog (`dialog=message`) replaces the visit sheet's entry. After a move to
       another day, the sheet's entry is replaced by the board on the new day instead, and the message dialog is
       pushed on top of it, so "Valmis" shows the visit at its new time. These steps run before the board is
@@ -185,8 +188,10 @@ Peru käynti
 
 **Absence dialog:** Siivooja, Alkaen (defaults to the board's date), Päättyen (defaults to the same day),
 Poissaolon tyyppi (Sairauspoissaolo, Tilapäinen hoitovapaa, Loma, Muu poissaolo) and a short line: "Syytä ei
-kysytä, eikä tyyppiä näytetä päivänäkymässä." "Aloita esimerkki" opens this dialog already filled in for Aino
-and the scenario date. After saving, a toast says how many visits are open, and the Avoimet käynnit panel updates.
+kysytä, eikä tyyppiä näytetä päivänäkymässä." "Aloita esimerkki" first moves the board to the scenario date and
+then opens this dialog (`dialog=example`) filled in for Aino, the scenario date and Sairauspoissaolo; the supervisor
+still saves it. Because it is in the URL, Back closes it and a reload keeps it filled in. After saving, a toast says
+how many visits are open, and the Avoimet käynnit panel updates.
 
 **Message dialog** (after every reassign, reschedule and cancel)
 
@@ -205,9 +210,14 @@ Lähetys hoidettaisiin erillisellä viestipalvelulla, jota tässä demossa ei ol
 muutosta."). Each entry has its time ("ti 1.12. klo 16.03"), the summary and a "Näytä päivä" link that opens the
 board on its day: the visit's current date, or the absence's start date. Back from there returns to the log.
 
-**States:** skeletons while loading; "Ei käyntejä tälle päivälle." for an empty day; "Viikonloppuna ei ole
-käyntejä." on weekends; an error box with the message for the ProblemDetail `code` and "Yritä uudelleen"; for 500
-errors the `errorId` ("Virhetunnus: 3f2a…").
+**Reset confirmation:** "Nollaa demo" in the header, on both views, opens an alert dialog (`dialog=reset`):
+"Nollataanko demo?", "Kaikki muutokset poistuvat kaikilta kokeilijoilta.", "Nollaa demo" (destructive) and
+"Peruuta". After the reset everything on the screen is fetched again, because a reset changes every ID, and a toast
+says "Demo nollattiin." The view and the date stay as they were.
+
+**States:** skeletons while loading; "Ei käyntejä tälle päivälle." for an empty day; "Ei sovittuja käyntejä." on a
+cleaner's row without visits; "Viikonloppuna ei ole käyntejä." on weekends; an error box with the message for the
+ProblemDetail `code` and "Yritä uudelleen"; for 500 errors the `errorId` ("Virhetunnus: 3f2a…").
 
 ## Domain model (aggregates)
 
@@ -745,7 +755,7 @@ POST   /api/visits/{id}/reschedule          {date, startTime, version} -> 200 | 
 POST   /api/visits/{id}/cancel              {version} -> 200 | 400 | 404 | 409 | 422
 GET    /api/events                          change log, newest first, at most 100
 GET    /api/demo/scenario                   scenario cleaner, date and state for the "Kokeile näin" hint
-POST   /api/demo/reset                      regenerate the demo data relative to today
+POST   /api/demo/reset                      regenerate the demo data relative to today -> 204
 GET    /problems/{slug}                     error type documentation (HTML, outside /api; should item 2)
 ```
 
@@ -758,8 +768,10 @@ scenario date.
 
 **Reset** = truncate the tables and regenerate, in one transaction. Truncate **without** `RESTART IDENTITY`: the ID
 sequences keep counting, so a stale browser tab that sends "reassign visit 41, version 0" gets a 404 instead of
-changing a new, different visit 41 that also has version 0. The reset button asks first: "Nollataanko demo?
-Kaikki muutokset poistuvat kaikilta kokeilijoilta."
+changing a new, different visit 41 that also has version 0. The reset button asks first (see Screens, Reset
+confirmation). `POST /api/demo/reset` answers 204 and runs the same reset as the startup and the nightly job, logged
+as `demo.reset trigger=manual`. It needs no protection that the button doesn't have: anyone may reset the shared demo
+by design, so a request from another site can do nothing a visitor can't.
 
 **The demo is shared.** There is no login, so every reviewer sees the same data, and someone may already have
 marked Aino absent when the next reviewer arrives. Three cheap safeguards instead of per-visitor sandboxes (which
@@ -834,15 +846,23 @@ Every other cleaner has at least two visits that day. `DemoScenarioTests` checks
 (`Intl.DateTimeFormat('fi-FI', …)`, e.g. "ma 30.11."), never "tänään", because on a weekend the scenario date is
 the next Monday:
 
-- `NOT_STARTED`: "Ilmoita Ainon sairauspoissaolo päivälle {ma 30.11.} ja katso, miten hänen käyntinsä jaetaan."
-  with the button "Aloita esimerkki", which opens the absence dialog filled in for Aino, the scenario date and
-  Sairauspoissaolo.
-- `IN_PROGRESS` (Aino is absent and some of her visits are still open): "Ainon poissaolo on jo ilmoitettu.
-  Jatka avoimista käynneistä tai aloita alusta painamalla Nollaa demo."
-- `COMPLETED` (none of her visits is open any more): "Kaikki Ainon käynnit on hoidettu. Katso Muutosloki tai
-  nollaa demo ja kokeile uudelleen."
-- Always, as a second line for the normal workflow: "Kokeile myös: siirrä mikä tahansa käynti klikkaamalla
-  sitä."
+- `NOT_STARTED` (no absence of Aino's covers the scenario date): "Ilmoita Ainon sairauspoissaolo päivälle
+  {ma 30.11.} ja katso, miten hänen käyntinsä jaetaan." with the button "Aloita esimerkki", which opens the absence
+  dialog filled in for Aino, the scenario date and Sairauspoissaolo.
+- `IN_PROGRESS` (an absence of Aino's covers the scenario date, and a visit with Aino as its vakiosiivooja is still
+  open on that date or later): "Ainon poissaolo on jo ilmoitettu. Jatka avoimista käynneistä tai aloita alusta
+  painamalla Nollaa demo."
+- `COMPLETED` (the absence covers the scenario date, and none of those visits is open any more): "Kaikki Ainon
+  käynnit on hoidettu. Katso Muutosloki tai nollaa demo ja kokeile uudelleen." The state goes by the vakiosiivooja,
+  and "or later" keeps the text true when the absence lasts more than one day.
+- Always, as a second line for the normal workflow: "Kokeile myös: avaa mikä tahansa käynti ja siirrä se toiseen
+  aikaan."
+
+The hint is a box on Päivänäkymä above the date navigation, and not on Muutosloki. In `COMPLETED`, "Muutosloki" is a
+link to the log. The hint is refetched after every change and every reported absence, like the board. While it
+loads, a skeleton of its height keeps the board from jumping; if loading fails, it is left out. The name is written as
+"Ainon": the example is always about Aino, and the rule against inflecting names (see Data protection) is about names
+the code doesn't know.
 
 ## Tech stack
 
@@ -1004,6 +1024,10 @@ README.md           in Finnish
       the Tuuraaja badge;
     - open a visit and go back (`page.goBack()`) -> the dialog closes and the board is still open; then move a
       visit from the board to a suggested slot -> it shows at the new time.
+    - How they run: `pnpm test:e2e` starts Vite and the backend (`./gradlew bootTestRun`, a throwaway database),
+      reusing either one if it is already running. With `E2E_BASE_URL` set, it runs against that URL instead, e.g.
+      `docker compose up`. Both projects share one backend, so the tests run one at a time, each from a fresh demo
+      (`POST /api/demo/reset`), and never against the deployed demo. Chromium only.
 - **CI (GitHub Actions):** `actions/setup-java` (Temurin 25) + `gradle/actions/setup-gradle` (caching),
   `./gradlew test`; frontend with pnpm (`pnpm/action-setup`): lint (including the `dangerouslySetInnerHTML` ban)
   + typecheck + Vitest + build. On `main`, a third job builds the image and pushes it to GHCR (see Deployment).
@@ -1133,6 +1157,7 @@ Below that, for readers who want more:
     - two visits always have a 30-minute break between them, after the travel, and the break isn't working time;
     - recurring visits are weekly or every other week; visits once a month and one-off cleanings aren't
       modelled;
+    - the demo has visits from six weeks back to four weeks ahead of today, so the days further away are empty;
     - the daily maximum (`maxMinutesPerDay`) counts travel between visits as working time, but not the trip from
       home to the first visit;
     - one shared demo instead of per-visitor sandboxes.

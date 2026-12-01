@@ -298,9 +298,10 @@ step without one, all its boxes).
 ## Handed over to milestone 4
 
 - `state` in `GET /api/demo/scenario`: `NOT_STARTED` (no absence of Aino's covers the scenario date),
-  `IN_PROGRESS` (one does, and a visit that day whose regular cleaner is Aino is still open), `COMPLETED` (none of
-  them is open). It goes by the regular cleaner: if Bea falls ill after taking visit 1, Liisa's reopened visit
-  keeps the scenario in progress.
+  `IN_PROGRESS` (one does, and a visit whose regular cleaner is Aino is still open on that day or later),
+  `COMPLETED` (none of them is open). It goes by the regular cleaner: if Bea falls ill after taking visit 1, Liisa's
+  reopened visit keeps the scenario in progress. "Or later" was added in milestone 4 (decision 1) to match the main
+  plan.
 - Its tests: the state goes `NOT_STARTED` → `IN_PROGRESS` → `COMPLETED` through the API (visit 3 by reschedule;
   milestone 2b swapped visits 3 and 4), and a reset brings it back to `NOT_STARTED`.
 

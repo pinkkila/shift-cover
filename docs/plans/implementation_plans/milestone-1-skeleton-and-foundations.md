@@ -1,6 +1,6 @@
 # Implementation plan: Milestone 1 – Skeleton and foundations
 
-Status: **draft for review** (2026-11-29). The source of truth stays `docs/plans/main-plan.md`. This file only
+Status: **done** (2026-11-30). The source of truth stays `docs/plans/main-plan.md`. This file only
 breaks milestone 1 into small steps that can each be reviewed on their own. If the two ever disagree, the main
 plan wins and this file is corrected.
 
