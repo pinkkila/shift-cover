@@ -1,9 +1,11 @@
+import { AbsenceDialog } from "@/absence/AbsenceDialog"
 import { useDayBoard, useScenario } from "@/api/queries"
 import { BoardSkeleton, ErrorBox, Notice } from "@/board/BoardStates"
 import { CleanerList } from "@/board/CleanerList"
 import { DateNav } from "@/board/DateNav"
 import { OpenVisitsPanel } from "@/board/OpenVisitsPanel"
 import { Timeline } from "@/board/Timeline"
+import { Button } from "@/components/ui/button"
 import { isWeekend } from "@/lib/dates"
 import { useUrlState } from "@/lib/use-url-state"
 
@@ -28,7 +30,13 @@ export function DayBoardPage() {
   // a column of its own; narrower, the timeline needs the whole width.
   return (
     <div className="flex flex-col gap-4">
-      <DateNav date={date} onChange={url.setDate} />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <DateNav date={date} onChange={url.setDate} />
+        <Button className="h-11 md:h-8" onClick={url.openAbsenceDialog}>
+          Ilmoita poissaolo
+        </Button>
+      </div>
+      <AbsenceDialog boardDate={date} />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
         <OpenVisitsPanel className="lg:col-start-2 lg:row-start-1" />
         <div className="min-w-0 lg:col-start-1 lg:row-start-1">

@@ -144,19 +144,23 @@ step without one, all its boxes).
 
 ### Step 5 – Frontend: the absence dialog
 
-- [ ] `pnpm add react-hook-form @hookform/resolvers` (both in the plan).
-- [ ] "Ilmoita poissaolo": Siivooja, Alkaen (the board's date), Päättyen (the same day), Poissaolon tyyppi, and
+- [x] `pnpm add react-hook-form @hookform/resolvers` (both in the plan). The shadcn components `dialog`, `field`,
+  `input` and `native-select` (with `label` and `separator`) add no npm package; their English labels are now
+  Finnish.
+- [x] "Ilmoita poissaolo": Siivooja, Alkaen (the board's date), Päättyen (the same day), Poissaolon tyyppi, and
   "Syytä ei kysytä, eikä tyyppiä näytetä päivänäkymässä."
     - The Siivooja options come from the day board of the scenario date. It is always a weekday and usually
       already loaded. (`/api/day` lists every cleaner on any date, but the board doesn't fetch weekends.)
-    - Alkaen and Päättyen are native `<input type="date">`, as on the board (milestone 1, decision 6).
+    - Alkaen and Päättyen are native `<input type="date">`, as on the board (milestone 1, decision 6), and the two
+      selects are native too (shadcn's `native-select`), so a phone opens its own pickers. A later start takes
+      the end with it.
     - A Zod schema mirrors the server's rules (the range, at most 14 days); the server's `errors[]` go next to
       their fields with `setError`, a 422/409 shows its message.
-- [ ] After saving: a toast with the count, in the forms of decision 10: "Poissaolo tallennettu. Avoimiksi
+- [x] After saving: a toast with the count, in the forms of decision 10: "Poissaolo tallennettu. Avoimiksi
   merkittiin 4 käyntiä.", "Poissaolo tallennettu. Avoimeksi merkittiin 1 käynti." or "Poissaolo tallennettu.
   Siivoojalla ei ole käyntejä poissaolon aikana." The board and the panel refetch, and the dialog closes
   (decision 12).
-- [ ] **Vitest:** the form schema at its boundaries (the same day, 14 and 15 days, an end before the start), and
+- [x] **Vitest:** the form schema at its boundaries (the same day, 14 and 15 days, an end before the start), and
   the toast text for 4 visits, 1 and none.
 - [ ] **Done when:** I report an absence in the browser at 375 px and at desktop width, and its visits turn
   "Avoin" on the board and appear in the panel.
@@ -268,3 +272,6 @@ step without one, all its boxes).
   on 2026-12-01 with `bootRun`: one query, about 3 ms and 7 KB for the scenario day of a 757-visit seed.
 - [ ] If the scoring of decision 6 and the scenario's branches ever clash, the scenario layout changes, never the
   rules.
+- [ ] Since step 5, `pnpm build` warns that the bundle is over 500 kB (530 kB, 167 kB gzipped). Look at it again in
+  milestone 4, when the visit dialog exists too: load the dialogs lazily (`React.lazy`) so the board loads first,
+  raise the warning limit, or leave it if the size doesn't matter for the demo.

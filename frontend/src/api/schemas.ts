@@ -78,6 +78,14 @@ export const OpenVisitsSchema = z.object({
   visits: z.array(VisitSchema),
 })
 
+/** The 201 of `POST /api/absences`: the toast needs the number of visits left open. */
+export const ReportAbsenceResponseSchema = z.object({
+  absenceId: z.number().int(),
+  affectedVisits: z.array(
+    z.object({ id: z.number().int(), date: isoDate, startTime: hhmm })
+  ),
+})
+
 export const ScenarioSchema = z.object({
   cleanerId: z.number().int(),
   cleanerFirstName: z.string(),
@@ -89,4 +97,5 @@ export type Visit = z.infer<typeof VisitSchema>
 export type Pet = Visit["customer"]["pets"][number]
 export type DayBoard = z.infer<typeof DayBoardSchema>
 export type OpenVisits = z.infer<typeof OpenVisitsSchema>
+export type ReportAbsenceResponse = z.infer<typeof ReportAbsenceResponseSchema>
 export type Scenario = z.infer<typeof ScenarioSchema>
