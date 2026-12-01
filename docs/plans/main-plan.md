@@ -33,8 +33,8 @@ endpoint, same rules), so the normal workflow costs almost nothing extra.
   suggestions and the reasons for each.
 - Reassign to the chosen substitute. The server checks the rules again before saving. A chosen tuuraaja can be
   changed later the same way.
-- No-substitute path: reschedule (siirrä toiseen ajankohtaan) with suggested free slots, or as a last resort
-  cancel (peru käynti) after a confirmation step.
+- No-substitute path: reschedule (siirrä toiseen ajankohtaan) with suggested free slots, or, as a last resort
+  for an open visit, cancel (peru käynti) after a confirmation step.
 - Customer message drafted after every change, with a working "Kopioi viesti" button. Nothing is stored or sent (see
   Customer messages).
 - Tuuraaja badge on visits whose assigned cleaner isn't the regular one. The contract keeps the vakiosiivooja.
@@ -165,8 +165,8 @@ Peru käynti
 ```
 
 - Substitutes are shown as reasons, never as a numeric score. Blocked candidates are collapsed but one tap away.
-- "Peru käynti" is a quiet text button. It opens a confirmation: "Perutaanko käynti? Peruttua käyntiä ei voi
-  palauttaa." with "Peru käynti" (destructive) and "Takaisin".
+- "Peru käynti" is a quiet text button, shown only for an open visit. It opens a confirmation: "Perutaanko
+  käynti? Peruttua käyntiä ei voi palauttaa." with "Peru käynti" (destructive) and "Takaisin".
 - On a past date the dialog only shows information: "Mennyttä päivää ei voi muuttaa."
 
 **Absence dialog:** Siivooja, Alkaen (defaults to the board's date), Päättyen (defaults to the same day),
@@ -236,8 +236,10 @@ Visit status: `SCHEDULED`, `NEEDS_REASSIGNMENT`, `CANCELLED`. There are three ac
   because it would change nothing.
 - **Reschedule** (also the normal "siirrä käynti") changes the date/time and puts the visit back on the regular
   cleaner, and the status becomes `SCHEDULED`.
-- **Cancel** (the last resort) sets `CANCELLED`. A cancelled visit no longer blocks the cleaner's time, and it
-  can't be reassigned, rescheduled or cancelled again (422).
+- **Cancel** (the last resort) sets `CANCELLED`. Only an open (`NEEDS_REASSIGNMENT`) visit can be cancelled; any
+  other is 422 `VISIT_NOT_OPEN`, because the cancel message ("valitettavasti peruttu") fits only a cancellation by
+  the company. A cancelled visit no longer blocks the cleaner's time, and it can't be reassigned, rescheduled or
+  cancelled again (422 `VISIT_CANCELLED`).
 
 The history is in `ChangeEvent`, not in extra status values.
 
@@ -390,6 +392,7 @@ other 5xx becomes 500 `INTERNAL_ERROR`.
 | `PET_RESTRICTION`       | Ei koirakohteita / Ei kissakohteita (from the restriction)            |
 | `DATE_IN_PAST`          | Mennyttä päivää ei voi muuttaa                                        |
 | `VISIT_CANCELLED`       | Peruttua käyntiä ei voi muuttaa                                       |
+| `VISIT_NOT_OPEN`        | Vain avoimen käynnin voi perua                                        |
 | `NO_SUBSTITUTE_NEEDED`  | Käynnillä on vakiosiivooja, eikä tuuraajaa tarvita                    |
 | `ALREADY_ASSIGNED`      | Siivooja hoitaa jo tämän käynnin                                      |
 | `INVALID_ABSENCE_RANGE` | Tarkista poissaolon päivät (enintään 14 päivää)                       |
@@ -657,11 +660,14 @@ the cleaner is busy then.
 pure function.
 
 - Candidate start times on a 30-minute grid, starting from the next weekday after today (never today itself, so
-  it never suggests a time that has already passed), for `days` days (default 10, at most 28).
+  it never suggests a time that has already passed), for `days` days (default and at most 28, so the open visits
+  of a 14-day absence still get times after it). The search stops as soon as it has six slots.
 - Every candidate slot goes through `ScheduleRules` for the regular cleaner, so absences, overlaps with travel,
   working days and hours and max minutes are all respected. This matters on a weekend: "the next weekday" is then
   the scenario Monday, when Aino is absent.
-- Returns the six earliest valid slots.
+- Returns six slots, at most two a day: the earliest valid start before 12.00 and the earliest from 12.00 on. Six
+  earliest starts on a 30-minute grid would often all fall on one morning; this way the customer gets a choice of
+  days and of morning or afternoon.
 
 ## Customer messages (drafted, nothing is sent)
 
@@ -706,7 +712,7 @@ GET    /api/open-visits                     every NEEDS_REASSIGNMENT visit from 
 POST   /api/absences                        {cleanerId, startDate, endDate, type} -> 201 + affected visits | 400 | 404 | 409 | 422
 GET    /api/visits/{id}/substitutes         ranked suggestions incl. blocked candidates
 POST   /api/visits/{id}/reassign            {cleanerId, version}  -> 200 | 400 | 404 | 409 | 422
-GET    /api/visits/{id}/reschedule-options  ?days=1..28 (default 10), free slots for the regular cleaner
+GET    /api/visits/{id}/reschedule-options  ?days=1..28 (default 28), free slots for the regular cleaner
 POST   /api/visits/{id}/reschedule          {date, startTime, version} -> 200 | 400 | 404 | 409 | 422
                                             (also the normal "siirrä käynti" from the board)
 POST   /api/visits/{id}/cancel              {version} -> 200 | 400 | 404 | 409 | 422
@@ -900,7 +906,8 @@ README.md           in Finnish
     - the day-level "past" rule: with the `Clock` at 16:00, today's 9:00 visit is still allowed and yesterday's is
       not;
     - the slot finder never returns today, weekends or the regular cleaner's absence days. With the `Clock` on a
-      Saturday and Aino absent on Monday, it returns no Monday slot for Aino;
+      Saturday and Aino absent on Monday, it returns no Monday slot for Aino. It returns at most two slots a day,
+      one before 12.00 and one from 12.00 on;
     - the absence range rule: an end before the start and a range over 14 days are rejected;
     - the working-time rule: travel between visits counts towards `maxMinutesPerDay`, the trip from home and the
       break between visits don't;
@@ -935,6 +942,7 @@ README.md           in Finnish
       time order;
     - reassign -> visit + change event written together, and the response contains the customer message;
     - move a `SCHEDULED` visit (normal workflow) and cancel a flagged one -> visit + change event written together;
+      a scheduled visit can't be cancelled (422 `VISIT_NOT_OPEN`);
       a cancelled visit can't be reassigned (422 `VISIT_CANCELLED`), and neither can a visit with its regular
       cleaner (422 `NO_SUBSTITUTE_NEEDED`), while a visit with a tuuraaja can be reassigned to another one, but
       not to the same one again (422 `ALREADY_ASSIGNED`);

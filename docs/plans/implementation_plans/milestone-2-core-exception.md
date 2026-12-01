@@ -1,6 +1,6 @@
 # Implementation plan: Milestone 2 – The core exception
 
-Status: **draft for review** (2026-12-01). The source of truth stays `docs/plans/main-plan.md`. This file only
+Status: **done** (2026-12-01). The source of truth stays `docs/plans/main-plan.md`. This file only
 breaks milestone 2 into small steps that can each be reviewed on their own. If the two ever disagree, the main
 plan wins and this file is corrected.
 
@@ -13,15 +13,15 @@ visit move to that cleaner's row with the "Tuuraaja" badge. Conflicts come back 
 
 **Done when**
 
-- [ ] `./gradlew test` and `pnpm lint && pnpm typecheck && pnpm test && pnpm build` pass locally and in CI.
+- [x] `./gradlew test` and `pnpm lint && pnpm typecheck && pnpm test && pnpm build` pass locally and in CI.
 - [x] `DemoScenarioTests` proves every branch of the scenario through the API, in the order a reviewer goes
   through the visits.
-- [ ] On the deployed site, at 375 px and at desktop width: report Aino's absence → a toast with the number of
+- [x] On the deployed site, at 375 px and at desktop width: report Aino's absence → a toast with the number of
   open visits → the panel lists her four visits by time → visit 1 suggests Bea first, with her reasons, then
   Dani, and the blocked cleaners with theirs → choosing Bea moves the visit to Bea's row with "Tuuraaja" →
   visits 2 and 3 go to Dani and Eero the same way; visit 4 has nobody free; Back closes the visit dialog and
   leaves the board open.
-- [ ] A stale version gives the "Tilanne muuttui" message and refreshes the suggestions.
+- [x] A stale version gives the "Tilanne muuttui" message and refreshes the suggestions.
 
 ## In and out of this milestone
 
@@ -311,7 +311,7 @@ step without one, all its boxes).
   now runs the tests with Mockito as an agent (Mockito's documented setup; the version comes from Spring Boot).
   The JVM's "Sharing is only supported for boot loader classes" notice remains: it only says that class-data
   sharing is partly off when an agent is loaded.
-- [ ] Each shadcn component's npm dependencies (`--dry-run`), and that Base UI's dialog closing works with the
+- [x] Each shadcn component's npm dependencies (`--dry-run`), and that Base UI's dialog closing works with the
   `popstate` handling of decision 12.
 - [x] That the visit fields of decision 8 don't make `/api/day` slow on the full seed (still one query). Checked
   on 2026-12-01 with `bootRun`: one query, about 3 ms and 7 KB for the scenario day of a 757-visit seed.

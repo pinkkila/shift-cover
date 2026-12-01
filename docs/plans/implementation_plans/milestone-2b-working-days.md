@@ -1,6 +1,6 @@
 # Implementation plan: Milestone 2b – Realistic working days
 
-Status: **approved** (2026-12-01). The source of truth stays `docs/plans/main-plan.md`. This file only breaks the
+Status: **done** (2026-12-01). The source of truth stays `docs/plans/main-plan.md`. This file only breaks the
 step between milestones 2 and 3 into small steps that can each be reviewed on their own. If the two ever disagree,
 the main plan wins and this file is corrected.
 
@@ -21,11 +21,11 @@ matters more than the total.
 
 **Done when**
 
-- [ ] `./gradlew test` and `pnpm lint && pnpm typecheck && pnpm test && pnpm build` pass locally and in CI.
+- [x] `./gradlew test` and `pnpm lint && pnpm typecheck && pnpm test && pnpm build` pass locally and in CI.
 - [x] `SubstituteAvailabilityTests` passes: 75–90 % of an absent cleaner's visits have a tuuraaja, and at least
   30 % have two or more.
 - [x] `DemoScenarioTests` shows Aino's four branches in the reviewer's order.
-- [ ] On the deployed demo, reporting some other cleaner absent usually gives ranked suggestions.
+- [x] On the deployed demo, reporting some other cleaner absent usually gives ranked suggestions.
 
 ## In and out
 
