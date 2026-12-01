@@ -61,17 +61,24 @@ function LogEntry({
   entry: ChangeLogEntry
   onShowDay: (date: string) => void
 }) {
+  // On a phone the time and "Näytä päivä" share the first line and the summary gets the whole width below them;
+  // from 640 px all three are on one line. The order in the page stays time, summary, link.
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
-      <span className="text-muted-foreground tabular-nums">
+    <li className="grid grid-cols-[1fr_auto] items-center gap-x-3 px-3 py-2 text-sm sm:grid-cols-[auto_1fr_auto]">
+      <span className="col-start-1 row-start-1 text-muted-foreground tabular-nums">
         {entryTime(entry)}
       </span>
-      <span className="min-w-0 flex-1">{entry.summary}</span>
+      <span className="col-span-2 row-start-2 pb-1 sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:pb-0">
+        {entry.summary}
+      </span>
       {/* A real link, so it opens in a new tab too; a plain click stays in the page with pushState. */}
       <a
         href={dayUrl(location.href, entry.boardDate)}
         aria-label={`Näytä päivä ${formatShortDay(entry.boardDate)}`}
-        className={cn(buttonVariants({ variant: "link" }), "px-0")}
+        className={cn(
+          buttonVariants({ variant: "link" }),
+          "col-start-2 row-start-1 px-0 sm:col-start-3"
+        )}
         onClick={(event) => {
           if (isPlainClick(event)) {
             event.preventDefault()

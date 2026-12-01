@@ -52,7 +52,10 @@ export function OpenVisitsPanel({
           Ei avoimia käyntejä.
         </p>
       ) : (
-        <ul className="divide-y">
+        // Two columns between 768 and 1023 px, where the panel is above the board and has the whole width. Every
+        // row has a bottom border; the list's last pixel is tucked under the panel's own border (-mb-px with the
+        // panel's overflow-hidden), so the last row doesn't draw a second line.
+        <ul className="-mb-px grid md:grid-cols-2 lg:grid-cols-1">
           {openVisits.data.visits.map((visit) => (
             <OpenVisitRow key={visit.id} visit={visit} onOpen={onOpenVisit} />
           ))}
@@ -76,7 +79,7 @@ function OpenVisitRow({
   const pets = petsLabel(visit.customer.pets)
   const when = `${formatShortDay(visit.date)} ${formatTime(visit.startTime)}–${formatTime(visit.endTime)}`
   return (
-    <li>
+    <li className="border-b md:odd:border-r lg:odd:border-r-0">
       <button
         type="button"
         onClick={() => onOpen(visit)}

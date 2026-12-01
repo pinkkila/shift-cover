@@ -110,8 +110,8 @@ and its screenshots are compared before and after; `pnpm test:e2e` runs after st
 
 ### Step 6 – Narrow layouts
 
-- [ ] Muutosloki on a phone: the time and "Näytä päivä" on the first line, the summary below.
-- [ ] Between 768 and 1023 px, Avoimet käynnit in two columns.
+- [x] Muutosloki on a phone: the time and "Näytä päivä" on the first line, the summary below.
+- [x] Between 768 and 1023 px, Avoimet käynnit in two columns.
 
 ### Step 7 – Headings and the past day
 
