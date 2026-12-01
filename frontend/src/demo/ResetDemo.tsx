@@ -17,9 +17,6 @@ import { toast } from "@/components/ui/toast"
 import { resetErrorMessage } from "@/demo/reset-demo"
 import { useUrlState } from "@/lib/use-url-state"
 
-/** 44 px touch targets on a phone. */
-const TOUCH = "h-11 md:h-8"
-
 /**
  * "Nollaa demo" in the header, on both views, and its confirmation, open while the URL has `?dialog=reset`. An alert
  * dialog, because the reset can't be undone and changes the demo for everyone: it announces itself as one and doesn't
@@ -29,7 +26,7 @@ export function ResetDemo() {
   const url = useUrlState()
   return (
     <>
-      <Button variant="outline" className={TOUCH} onClick={url.openResetDialog}>
+      <Button variant="outline" onClick={url.openResetDialog}>
         Nollaa demo
       </Button>
       <AlertDialog
@@ -81,12 +78,11 @@ function ResetConfirmation({ onDone }: { onDone: () => void }) {
         </Alert>
       )}
       <AlertDialogFooter>
-        <AlertDialogCancel className={TOUCH} disabled={reset.isPending}>
+        <AlertDialogCancel disabled={reset.isPending}>
           Peruuta
         </AlertDialogCancel>
         <AlertDialogAction
           variant="destructive"
-          className={TOUCH}
           disabled={reset.isPending}
           onClick={() => void confirm()}
         >

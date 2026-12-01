@@ -18,13 +18,13 @@ export function DateNav({
     <nav aria-label="Päivän valinta" className="flex items-center gap-2">
       <Button
         variant="outline"
-        className="size-11 md:size-9"
+        size="icon"
         aria-label="Edellinen päivä"
         onClick={() => onChange(addDays(date, -1))}
       >
         <ChevronLeft />
       </Button>
-      <label className="relative flex h-11 min-w-36 items-center justify-center rounded-lg border px-3 text-sm font-medium md:h-9">
+      <label className="relative flex h-11 min-w-36 items-center justify-center rounded-lg border px-3 text-sm font-medium md:h-8">
         <span>{formatDay(date)}</span>
         <input
           type="date"
@@ -47,7 +47,7 @@ export function DateNav({
       </label>
       <Button
         variant="outline"
-        className="size-11 md:size-9"
+        size="icon"
         aria-label="Seuraava päivä"
         onClick={() => onChange(addDays(date, 1))}
       >

@@ -13,7 +13,7 @@ import {
 import { toast } from "@/components/ui/toast"
 import { useUrlState } from "@/lib/use-url-state"
 import { messageDialogState } from "@/visit/message-dialog"
-import { SHEET_ON_PHONE, TOUCH } from "@/visit/sheet"
+import { SHEET_ON_PHONE } from "@/visit/sheet"
 
 /** How long the copy button says "Kopioitu". */
 const COPIED_MS = 2000
@@ -65,7 +65,7 @@ function MessageDetails({ message }: { message: CustomerMessage }) {
       </p>
       <div className="flex flex-wrap justify-between gap-2">
         <CopyButton text={message.text} />
-        <DialogClose render={<Button className={TOUCH} />}>Valmis</DialogClose>
+        <DialogClose render={<Button />}>Valmis</DialogClose>
       </div>
       <p className="text-muted-foreground">
         Lähetys hoidettaisiin erillisellä viestipalvelulla, jota tässä demossa
@@ -101,7 +101,7 @@ function CopyButton({ text }: { text: string }) {
   }
 
   return (
-    <Button variant="outline" className={TOUCH} onClick={() => void copy()}>
+    <Button variant="outline" onClick={() => void copy()}>
       {copied ? "Kopioitu" : "Kopioi viesti"}
     </Button>
   )

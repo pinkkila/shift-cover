@@ -183,8 +183,9 @@ Peru käynti
 - "Peru käynti" is a quiet text button. It turns its section into a confirmation in place, with no second dialog on
   top of the sheet: "Perutaanko käynti? Peruttua käyntiä ei voi palauttaa." with "Peru käynti" (destructive) and
   "Takaisin".
-- On a past date the dialog only shows information: "Mennyttä päivää ei voi muuttaa." A cancelled visit's dialog
-  says "Peruttua käyntiä ei voi muuttaa."
+- On a past date the dialog only shows information: "Mennyttä päivää ei voi muuttaa." The board says the same next
+  to the date, so a past day doesn't look editable. A cancelled visit's dialog says "Peruttua käyntiä ei voi
+  muuttaa."
 
 **Absence dialog:** Siivooja, Alkaen (defaults to the board's date), Päättyen (defaults to the same day),
 Poissaolon tyyppi (Sairauspoissaolo, Tilapäinen hoitovapaa, Loma, Muu poissaolo) and a short line: "Syytä ei
@@ -1109,6 +1110,10 @@ README.md           in Finnish
 4. **Polish:** hint banner with "Aloita esimerkki" and the scenario `state` behind it, reset with confirmation,
    loading/empty/error states, field errors in forms, every dialog checked at 375 px, CSP check, both E2E tests
    green at both widths.
+
+   **Then, before milestone 5 (4b): layout and style polish.** Every dialog fits a small phone, the open visits
+   lead the board, and one accent colour, before the README's screenshots. See
+   `implementation_plans/milestone-4b-layout-polish.md`.
 5. **Docs:** README (structure below), five ADRs, manual test checklist, screenshots or a short GIF.
 6. **Should items**, in the order listed under Scope.
 

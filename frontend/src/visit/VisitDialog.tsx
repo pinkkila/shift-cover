@@ -1,6 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useQueryClient } from "@tanstack/react-query"
-import { cn } from "cn"
 import { ChevronRightIcon } from "lucide-react"
 import { useEffect, useState } from "react"
 import { Controller, useForm } from "react-hook-form"
@@ -64,7 +63,7 @@ import {
   type MoveFormInput,
   moveFieldErrors,
 } from "@/visit/move-form"
-import { SHEET_ON_PHONE, TOUCH } from "@/visit/sheet"
+import { SHEET_ON_PHONE } from "@/visit/sheet"
 import {
   canCancel,
   canMove,
@@ -319,9 +318,7 @@ function VisitDetails({
         />
       )}
       <DialogFooter>
-        <DialogClose
-          render={<Button type="button" variant="outline" className={TOUCH} />}
-        >
+        <DialogClose render={<Button type="button" variant="outline" />}>
           Sulje
         </DialogClose>
       </DialogFooter>
@@ -440,7 +437,6 @@ function Eligible({
             </div>
           </div>
           <Button
-            className={TOUCH}
             disabled={busy}
             onClick={() => onChoose(cleaner)}
             aria-label={`Valitse ${cleaner.firstName}`}
@@ -458,7 +454,7 @@ function Blocked({ blocked }: { blocked: Substitutes["blocked"] }) {
   return (
     <Collapsible>
       <CollapsibleTrigger
-        render={<Button variant="ghost" className={cn(TOUCH, "-mx-2.5")} />}
+        render={<Button variant="ghost" className="-mx-2.5" />}
       >
         <ChevronRightIcon
           data-icon="inline-start"
@@ -534,7 +530,6 @@ function MoveSection({
             <Button
               key={`${slot.date} ${slot.startTime}`}
               variant="outline"
-              className={TOUCH}
               disabled={busy}
               onClick={() => void onMove(slot)}
               aria-label={`Siirrä ${slotLabel(slot)}`}
@@ -589,7 +584,6 @@ function MoveForm({
                 id="move-date"
                 type="date"
                 aria-invalid={fieldState.invalid}
-                className={TOUCH}
               />
               <FieldError errors={[fieldState.error]} />
             </Field>
@@ -606,7 +600,6 @@ function MoveForm({
                 id="move-start"
                 type="time"
                 aria-invalid={fieldState.invalid}
-                className={TOUCH}
               />
               <FieldError errors={[fieldState.error]} />
             </Field>
@@ -617,7 +610,7 @@ function MoveForm({
         type="submit"
         variant="outline"
         disabled={busy}
-        className={cn(TOUCH, "md:self-start")}
+        className="md:self-start"
       >
         {form.formState.isSubmitting ? "Siirretään…" : "Siirrä"}
       </Button>
@@ -653,17 +646,11 @@ function CancelSection({
             Peruttua käyntiä ei voi palauttaa.
           </p>
           <div className="flex flex-wrap gap-2">
-            <Button
-              variant="destructive"
-              className={TOUCH}
-              disabled={busy}
-              onClick={onCancel}
-            >
+            <Button variant="destructive" disabled={busy} onClick={onCancel}>
               {cancelling ? "Perutaan…" : "Peru käynti"}
             </Button>
             <Button
               variant="outline"
-              className={TOUCH}
               disabled={busy}
               autoFocus
               onClick={() => setStep("back")}
@@ -675,7 +662,7 @@ function CancelSection({
       ) : (
         <Button
           variant="link"
-          className={cn(TOUCH, "self-start px-0")}
+          className="self-start px-0"
           disabled={busy}
           autoFocus={step === "back"}
           onClick={() => setStep("confirm")}

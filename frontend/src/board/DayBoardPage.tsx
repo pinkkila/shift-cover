@@ -40,9 +40,7 @@ export function DayBoardPage() {
       <ScenarioHint />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <DateNav date={date} onChange={url.setDate} />
-        <Button className="h-11 md:h-8" onClick={url.openAbsenceDialog}>
-          Ilmoita poissaolo
-        </Button>
+        <Button onClick={url.openAbsenceDialog}>Ilmoita poissaolo</Button>
       </div>
       <AbsenceDialog boardDate={date} />
       <VisitDialog date={date} />

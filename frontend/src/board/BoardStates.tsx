@@ -49,7 +49,7 @@ export function ErrorBox({
       </AlertTitle>
       {errorId && <AlertDescription>Virhetunnus: {errorId}</AlertDescription>}
       <div className="mt-2">
-        <Button variant="outline" className="h-11 md:h-8" onClick={onRetry}>
+        <Button variant="outline" onClick={onRetry}>
           Yritä uudelleen
         </Button>
       </div>

@@ -71,7 +71,7 @@ function LogEntry({
       <a
         href={dayUrl(location.href, entry.boardDate)}
         aria-label={`Näytä päivä ${formatShortDay(entry.boardDate)}`}
-        className={cn(buttonVariants({ variant: "link" }), "h-11 px-0 md:h-8")}
+        className={cn(buttonVariants({ variant: "link" }), "px-0")}
         onClick={(event) => {
           if (isPlainClick(event)) {
             event.preventDefault()

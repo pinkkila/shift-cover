@@ -1,5 +1,4 @@
 import { zodResolver } from "@hookform/resolvers/zod"
-import { cn } from "cn"
 import { useState } from "react"
 import { Controller, useForm } from "react-hook-form"
 
@@ -42,11 +41,6 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { toast } from "@/components/ui/toast"
 import { parseIsoDate } from "@/lib/dates"
 import { useUrlState } from "@/lib/use-url-state"
-
-// 44 px touch targets on a phone. The native select's height is on its inner element.
-const TOUCH_INPUT = "h-11 md:h-8"
-const TOUCH_SELECT =
-  "w-full *:data-[slot=native-select]:h-11 md:*:data-[slot=native-select]:h-8"
 
 type Kind = "absence" | "example"
 
@@ -115,7 +109,7 @@ function FormSkeleton() {
   return (
     <div className="flex flex-col gap-4" aria-busy="true" aria-label="Ladataan">
       {Array.from({ length: 4 }, (_, index) => (
-        <Skeleton key={index} className={cn(TOUCH_INPUT, "w-full")} />
+        <Skeleton key={index} className="h-11 w-full md:h-8" />
       ))}
     </div>
   )
@@ -176,7 +170,7 @@ function AbsenceForm({
                 id="absence-cleaner"
                 aria-invalid={fieldState.invalid}
                 disabled={!cleaners.list}
-                className={TOUCH_SELECT}
+                className="w-full"
               >
                 <NativeSelectOption value="">
                   {cleaners.placeholder}
@@ -205,7 +199,6 @@ function AbsenceForm({
                 id="absence-start"
                 type="date"
                 aria-invalid={fieldState.invalid}
-                className={TOUCH_INPUT}
                 onChange={(event) => {
                   field.onChange(event)
                   // A later start takes the end with it, so the range never turns backwards by accident.
@@ -233,7 +226,6 @@ function AbsenceForm({
                 id="absence-end"
                 type="date"
                 aria-invalid={fieldState.invalid}
-                className={TOUCH_INPUT}
               />
               <FieldError errors={[fieldState.error]} />
             </Field>
@@ -250,7 +242,7 @@ function AbsenceForm({
                 id="absence-type"
                 aria-invalid={fieldState.invalid}
                 aria-describedby="absence-type-description"
-                className={TOUCH_SELECT}
+                className="w-full"
               >
                 <NativeSelectOption value="">
                   Valitse poissaolon tyyppi
@@ -279,18 +271,10 @@ function AbsenceForm({
         </Alert>
       )}
       <DialogFooter>
-        <DialogClose
-          render={
-            <Button type="button" variant="outline" className={TOUCH_INPUT} />
-          }
-        >
+        <DialogClose render={<Button type="button" variant="outline" />}>
           Peruuta
         </DialogClose>
-        <Button
-          type="submit"
-          disabled={form.formState.isSubmitting}
-          className={TOUCH_INPUT}
-        >
+        <Button type="submit" disabled={form.formState.isSubmitting}>
           {form.formState.isSubmitting ? "Tallennetaan…" : "Tallenna"}
         </Button>
       </DialogFooter>

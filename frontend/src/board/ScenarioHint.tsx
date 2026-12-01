@@ -63,10 +63,7 @@ export function ScenarioHint() {
         </AlertDescription>
       </div>
       {hint.showStart && (
-        <Button
-          className="h-11 shrink-0 md:h-8"
-          onClick={() => url.openExample(scenarioDate)}
-        >
+        <Button onClick={() => url.openExample(scenarioDate)}>
           Aloita esimerkki
         </Button>
       )}

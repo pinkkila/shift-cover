@@ -1,8 +1,5 @@
 // The layout the visit dialog and the message dialog share.
 
-/** 44 px touch targets on a phone. */
-export const TOUCH = "h-11 md:h-8"
-
 /**
  * A full-height sheet on a phone, a dialog from 768 px. The same Base UI dialog, only placed differently, so it
  * closes the same way everywhere (decision 12 of milestone 2). `content-start` keeps the rows at the top of the tall

@@ -1,5 +1,3 @@
-import { cn } from "cn"
-
 import { DayBoardPage } from "@/board/DayBoardPage"
 import { buttonVariants } from "@/components/ui/button"
 import { ResetDemo } from "@/demo/ResetDemo"
@@ -36,10 +34,9 @@ export function App() {
                 key={view}
                 href={viewUrl(location.href, view)}
                 aria-current={active ? "page" : undefined}
-                className={cn(
-                  buttonVariants({ variant: active ? "secondary" : "ghost" }),
-                  "h-11 md:h-8"
-                )}
+                className={buttonVariants({
+                  variant: active ? "secondary" : "ghost",
+                })}
                 onClick={(event) => {
                   if (isPlainClick(event)) {
                     event.preventDefault()

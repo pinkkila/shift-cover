@@ -1,0 +1,126 @@
+# Implementation plan: Milestone 4b – Layout and style polish
+
+Status: **in progress** (started 2026-12-01). The source of truth stays `docs/plans/main-plan.md`. This file only
+breaks the step between milestones 4 and 5 into small steps that can each be reviewed on their own. If the two ever
+disagree, the main plan wins and this file is corrected.
+
+## Goal
+
+The demo looks finished and works the same on every screen a reviewer might use, before milestone 5 takes the
+screenshots for the README. No dialog runs off a small phone, nothing important is cut off, and the eye goes first to
+what needs action: the open visits.
+
+**Why:** a review of the finished milestone 4, with screenshots at 375, 768, 900, 1100 and 1440 px and measurements
+in the browser, found these on 2026-12-01:
+
+- At 375 × 548 (a small iPhone with Safari's bars showing) the absence dialog runs from −44 px to 592 px: its title
+  and "Peruuta" can't be reached.
+- "Etsi tuuraaja" has no border: `buttonVariants()` without `cn()` keeps both `border-transparent` and
+  `border-border`, and the transparent one wins.
+- On a phone the visit sheet's "Sulje" bar floats in the middle of a short sheet, and the × (28 px) scrolls away with
+  a long one.
+- The visit dialog's focus lands on the move form's date input, because the controls above it are still loading
+  when it opens; the absence dialog's on "Alkaen" for the same reason.
+- On the timeline the "Avoin" badge cuts the time of exactly the visits that matter ("8.00–9.…" at 1440 px).
+- The board stresses the wrong thing: "Poissa" is the heaviest element, open visits look like the others, and two
+  equal primary buttons compete on the first screen.
+- Smaller ones: the header is not aligned with the page, the hint wraps at two thirds of a phone's width, the change
+  log squeezes its summary into a narrow column on a phone, links look like plain text, the visit dialog's headings
+  are the size of its body text, a past day looks editable, and the theme is the library's grey default.
+
+**Done when**
+
+- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm build` pass, and `pnpm test:e2e` passes in both projects.
+- [ ] At 375 × 548, 375 × 667, 768, 1100 and 1440 px, every dialog shows its title, its × and its footer without
+  scrolling, and only its body scrolls. Nothing scrolls sideways, and below 768 px every touch target, the × too, is
+  at least 44 px high.
+- [ ] On the timeline every visit's time can be read in full from 1024 px up.
+- [ ] Open visits are the first thing the eye finds on the board, in both layouts.
+
+## In and out
+
+**In:** the layouts and styles of the frontend: the shadcn components' sizes and dialog layout, the board, the
+dialogs, Muutosloki, the theme's colours and `index.css`.
+
+**Out:** no backend change, no new dependency, no new feature. The timeline keeps 7–18 (the main plan). The texts stay
+as they are, apart from the past-day line (decision 5).
+
+## Decisions
+
+All approved on 2026-12-01.
+
+| # | Decision | Why |
+|---|----------|-----|
+| 1 | **The touch height lives in the components.** `Button` (the default and icon sizes), `Input` and `NativeSelect` are 44 px high below 768 px and 32 px from 768 px. The three `TOUCH` constants and the inline `h-11 md:h-8` classes go. | The plan's 44 px rule then holds for every new control by default; a forgotten class would quietly make a 32 px target on a phone. The shadcn components are our own copies, made to be edited. |
+| 2 | **One dialog layout:** a header, a body and a footer, and only the body scrolls. Every dialog is at most the screen's height, and its × stays in place, 44 px on a phone. The visit dialog stays a full-height sheet on a phone (the main plan), with its footer at the bottom of the screen; the message dialog, which is short, is a centred dialog on every width. | The absence dialog then can't run off a small phone, and on iOS, which has no Back button, a long sheet can be closed without scrolling to its end. Fixing it in `dialog.tsx` fixes every dialog at once. |
+| 3 | **Where the focus starts:** the visit dialog focuses the dialog itself; the absence dialog its first field. | The WAI-ARIA authoring practices advise focusing the start of a long dialog, so a screen reader reads the title and Tab goes to the first action. A form dialog starts at its first field. Neither then depends on what has loaded. |
+| 4 | **The board's emphasis:** on the timeline a visit's badge gets a line of its own under the name, so the time is never cut. Open visits get a red-tinted border and background, in both layouts. "Poissa" becomes an outline badge, and "Ilmoita poissaolo" an outline button. On the phone list a cleaner's name is a shaded band above their visits. | The open visits are the supervisor's work, so they lead; the label stays the information and the colour only repeats it (the main plan). A row with a badge grows from about 56 to 72 px, which also marks it. With one primary button, the first screen points at the hint's "Aloita esimerkki". |
+| 5 | **A past day says so on the board:** "Mennyttä päivää ei voi muuttaa." next to the date, the same sentence as in the visit dialog. | Today a past day looks editable until a visit is opened. |
+| 6 | **One accent colour** for primary buttons, the active view and the focus ring; red stays for errors. It is picked in step 8 from screenshots of two or three calm options, never a real company's colours. | The grey default reads as an unstyled template. One colour is enough to give the demo its own look without competing with the status colours. |
+| 7 | **`index.css` keeps only what is used:** the sidebar, chart and `.dark` tokens go, but `@custom-variant dark` stays. | Without that line, Tailwind's `dark:` classes would follow the operating system's dark mode, and the shadcn components, which use them, would turn partly dark on a light page. |
+
+## Step order
+
+The touch height comes first, because every later step touches the same controls. Then the small fixes, the dialogs
+(layout, then focus), the board, the narrow layouts, the headings and the past day, and the colour last, on the
+finished layout. Each step is one commit that you review before I go on. After every step the frontend checks pass
+and its screenshots are compared before and after; `pnpm test:e2e` runs after steps 3–5 and at the end.
+
+**Tracking:** tick a box when its item is done.
+
+---
+
+### Step 0 – Plans
+
+- [x] This file, and the main plan: this step in the milestones, and the past-day line (decision 5).
+
+### Step 1 – The touch height in the components
+
+- [x] Decision 1 in `button.tsx`, `input.tsx` and `native-select.tsx`; the constants and inline classes removed.
+- [x] The date nav at the same height as the buttons next to it (36 px → 32 px from 768 px).
+- [x] **Done when:** below 768 px every control is still 44 px high, and from 768 px the board's toolbar is one
+  height.
+
+### Step 2 – Four small fixes
+
+- [ ] "Etsi tuuraaja" through `cn()`, so it has its border.
+- [ ] The header's content in the same `max-w-7xl` container as the page.
+- [ ] Alert text no longer balanced line by line, so the hint uses a phone's whole width.
+- [ ] "Näytä päivä" underlined, since a phone has no hover.
+
+### Step 3 – One dialog layout
+
+- [ ] Decision 2 in `dialog.tsx`: a body part, the height cap and the × that stays.
+- [ ] The visit, absence and message dialogs use it; `sheet.ts` keeps only the visit sheet's own classes.
+- [ ] **Done when:** at 375 × 548 the absence dialog shows its title and both buttons; on a phone the visit sheet's
+  footer is at the bottom of the screen, short or long, and its × stays visible while the body scrolls.
+
+### Step 4 – Where the focus starts
+
+- [ ] Decision 3, with Base UI's `initialFocus` checked in the current docs first.
+- [ ] **Done when:** opening either dialog leaves no focus ring in the middle of it, however fast its parts load.
+
+### Step 5 – The board's emphasis
+
+- [ ] Decision 4 on the timeline, the phone list and the panel.
+- [ ] **Done when:** every visit's time reads in full from 1024 px, and the screenshots put the open visits first.
+
+### Step 6 – Narrow layouts
+
+- [ ] Muutosloki on a phone: the time and "Näytä päivä" on the first line, the summary below.
+- [ ] Between 768 and 1023 px, Avoimet käynnit in two columns.
+
+### Step 7 – Headings and the past day
+
+- [ ] The visit dialog's title a size larger, and its section headings semibold.
+- [ ] Decision 5.
+
+### Step 8 – The accent colour and `index.css`
+
+- [ ] Screenshots of two or three options; the chosen one in `index.css` (decision 6).
+- [ ] The unused tokens removed (decision 7).
+
+### Step 9 – Redeploy and verify
+
+- [ ] Merge to `main` → CI publishes the image → pull and `up -d` on the server.
+- [ ] Both flows on a real phone and on desktop, and the console clean.
