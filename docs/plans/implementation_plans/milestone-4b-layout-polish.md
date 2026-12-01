@@ -48,26 +48,28 @@ line (decision 5).
 ## Decisions
 
 Decisions 1–7 approved on 2026-12-01, decision 8 on 2026-12-02 in step 5, decision 6's colour picked on
-2026-12-02 in step 8, and decision 9 on 2026-12-02 after the first redeploy.
+2026-12-02 in step 8, decision 9 on 2026-12-02 after the first redeploy, and decision 10 on 2026-12-02 after
+step 10.
 
 | # | Decision | Why |
 |---|----------|-----|
 | 1 | **The touch height lives in the components.** `Button` (the default and icon sizes), `Input` and `NativeSelect` are 44 px high below 768 px and 32 px from 768 px. The three `TOUCH` constants and the inline `h-11 md:h-8` classes go. | The plan's 44 px rule then holds for every new control by default; a forgotten class would quietly make a 32 px target on a phone. The shadcn components are our own copies, made to be edited. |
 | 2 | **One dialog layout:** a header, a body and a footer, and only the body scrolls. Every dialog is at most the screen's height, and its × stays in place, 44 px on a phone. The visit dialog stays a full-height sheet on a phone (the main plan), with its footer at the bottom of the screen; the message dialog, which is short, is a centred dialog on every width. | The absence dialog then can't run off a small phone, and on iOS, which has no Back button, a long sheet can be closed without scrolling to its end. Fixing it in `dialog.tsx` fixes every dialog at once. |
 | 3 | **Where the focus starts:** the visit dialog focuses the dialog itself; the absence dialog its first field. | The WAI-ARIA authoring practices advise focusing the start of a long dialog, so a screen reader reads the title and Tab goes to the first action. A form dialog starts at its first field. Neither then depends on what has loaded. |
-| 4 | **The board's emphasis:** on the timeline a visit's badge gets a line of its own under the name, so the time is never cut. Open visits get a red-tinted border and background, in both layouts. "Poissa" becomes an outline badge, and "Ilmoita poissaolo" an outline button. On the phone list a cleaner's name is a shaded band above their visits. | The open visits are the supervisor's work, so they lead; the label stays the information and the colour only repeats it (the main plan). A row with a badge grows from about 56 to 72 px, which also marks it. With one primary button, the first screen points at the hint's "Aloita esimerkki". |
+| 4 | **The board's emphasis:** on the timeline a visit's badge gets a line of its own under the name, so the time is never cut. Open visits get a red-tinted border and background, in both layouts. "Poissa" becomes an outline badge, and "Ilmoita poissaolo" an outline button. On the phone list a cleaner's name is a shaded band above their visits. | The open visits are the supervisor's work, so they lead; the label stays the information and the colour only repeats it (the main plan). A row with a badge grows from about 56 to 72 px, which also marks it. With one primary button, the first screen points at the hint's "Aloita esimerkki". **Revised by decision 10:** "Poissa" is a grey filled badge and "Ilmoita poissaolo" a primary button again. |
 | 5 | **A past day says so on the board:** "Mennyttä päivää ei voi muuttaa." next to the date, the same sentence as in the visit dialog. | Today a past day looks editable until a visit is opened. |
 | 6 | **One accent colour** for primary buttons, links, the active view and the focus ring; red stays for errors. It is picked in step 8 from screenshots of two or three calm options, never a real company's colours. **Picked in step 8:** petrol, `oklch(0.5 0.09 200)` (white text 5.5:1), over blue and indigo. | The grey default reads as an unstyled template. One colour is enough to give the demo its own look without competing with the status colours. |
 | 7 | **`index.css` keeps only what is used:** the sidebar, chart and `.dark` tokens go, but `@custom-variant dark` stays. | Without that line, Tailwind's `dark:` classes would follow the operating system's dark mode, and the shadcn components, which use them, would turn partly dark on a light page. |
 | 8 | **The timeline runs 8–17, not 7–18** (a change to the main plan). | Found in step 5: with the badge on its own line, a 90-minute visit's time was still cut by up to 10 px at 1024 px (a 74 px block). Every cleaner's hours sit within 8–17 and `ScheduleRules` rejects a visit outside them (`OUTSIDE_WORKING_HOURS`), so 7–8 and 17–18 were always empty, about 18 % of the width. Without them each hour is about 22 % wider, enough for the time at every width. |
 | 9 | **Tuuraajat first in the visit dialog** (a change to the main plan). The visit's details sit in a muted box, the suggestions in a framed list, and only the top suggestion's "Valitse" is a primary button; the others are outline. Each heading sits tight with its helper line, with more space between the zones than inside them. When the dialog has Tuuraajat, Siirrä toiseen aikaan is one collapsed row, one tap away, and it opens by itself when nobody can substitute. Without Tuuraajat it is open as before. | Your review of the redeployed demo: the sections ran together (the same spacing, the same thin line between every part, the helper lines in the same grey as the reasons), and in an open visit's dialog Siirrä took 45 % of the height and 9 of the 13 controls, Tuuraajat 37 % and 3. For an open visit the task is the tuuraaja and moving is the fallback, so the fallback shouldn't look like the task. When nobody can substitute, moving is the answer, so it opens. For an ordinary visit moving is the only action (the normal workflow), so nothing changes there. One primary "Valitse" lets the ranking point at one action. |
+| 10 | **The board's colours, after a second look** (decision 4 revised). The open visits panel's rows get the open visits' light red, and "Etsi tuuraaja" is a filled petrol button. "Poissa" is a grey filled badge (`secondary`). "Ilmoita poissaolo" is a primary button again. "Ei sovittuja käyntejä." is centred in an empty timeline row, on a background so the hour lines don't run through it. | Your review after step 10: the panel and the open blocks are the same work, but only the blocks looked urgent. Red says the state and petrol the action, as elsewhere in the app; a red button already means a destructive action ("Peru käynti", "Nollaa demo"), so "Etsi tuuraaja" isn't red. The white outline "Poissa" looked empty, almost like a button; a grey fill reads as a status and stays quieter than the red it causes. "Ilmoita poissaolo" is the app's main action in real use. The first screen then has two primary buttons until the example starts, which is accepted: both open the same dialog, the hint says which to press, and "Aloita esimerkki" goes away once the example has started. At the left edge the empty row's text read like a stray label; centred, it reads as the row's empty state. |
 
 ## Step order
 
 The touch height comes first, because every later step touches the same controls. Then the small fixes, the dialogs
 (layout, then focus), the board, the narrow layouts, the headings and the past day, and the colour last, on the
-finished layout. Step 10 came from your review of the redeployed demo (decision 9), and step 11 redeploys it. Each
-step is one commit that you review before I go on. After every step the frontend checks pass
+finished layout. Steps 10 and 11 came from your reviews of the redeployed demo (decisions 9 and 10), and step 12
+redeploys it. Each step is one commit that you review before I go on. After every step the frontend checks pass
 and its screenshots are compared before and after; `pnpm test:e2e` runs after steps 3–5 and at the end.
 
 **Tracking:** tick a box when its item is done.
@@ -145,7 +147,17 @@ and its screenshots are compared before and after; `pnpm test:e2e` runs after st
   (measured); the scenario's visit that nobody can take opens Siirrä by itself; an ordinary visit's dialog still
   shows the move at once; and `pnpm test:e2e` passes.
 
-### Step 11 – Redeploy and verify
+### Step 11 – The board's colours, after a second look
+
+- [ ] The open visits panel's rows in the open visits' light red, and "Etsi tuuraaja" a filled petrol button.
+- [ ] "Poissa" a grey filled badge.
+- [ ] "Ilmoita poissaolo" a primary button.
+- [ ] "Ei sovittuja käyntejä." centred in an empty timeline row, on a background so the hour lines don't run through
+  it.
+- [ ] **Done when:** at 375, 900 and 1440 px the panel and the open blocks share the same red, each with a petrol
+  action, and `pnpm test:e2e` passes.
+
+### Step 12 – Redeploy and verify
 
 - [ ] Merge to `main` → CI publishes the image → pull and `up -d` on the server.
 - [ ] Both flows on a real phone and on desktop, and the console clean.
