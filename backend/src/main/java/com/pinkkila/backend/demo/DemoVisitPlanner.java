@@ -21,6 +21,8 @@ final class DemoVisitPlanner {
 
     /** The share of past visits done by a substitute, so cleaners other than the regular one have history too. */
     private static final double SUBSTITUTE_SHARE = 0.05;
+    /** Its own instance, never the bean, as in {@link DemoDataPlanner}. */
+    private static final ScheduleRules RULES = new ScheduleRules();
 
     /** One cleaner's actual day. */
     private record CleanerDay(int cleanerKey, LocalDate date) {
@@ -119,7 +121,7 @@ final class DemoVisitPlanner {
                 .filter(other -> other != index)
                 .map(other -> planned(visits.get(other)))
                 .toList();
-        return ScheduleRules.check(DemoTables.CLEANERS.get(cleanerKey).profile(), planned(visit), others, List.of())
+        return RULES.check(DemoTables.CLEANERS.get(cleanerKey).profile(), planned(visit), others, List.of())
                 .isEmpty();
     }
 

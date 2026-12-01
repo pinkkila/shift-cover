@@ -16,6 +16,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class DemoVisitPlannerTests {
 
+    private static final ScheduleRules RULES = new ScheduleRules();
+
     @ParameterizedTest
     @ValueSource(strings = {"2026-11-30", "2026-12-02", "2026-12-05"})
     void everyContractRecursEveryWeekOrEveryOtherWeekThroughTheWholeWindow(LocalDate today) {
@@ -59,7 +61,7 @@ class DemoVisitPlannerTests {
             for (DemoVisit visit : day) {
                 List<PlannedVisit> others = day.stream().filter(other -> other != visit)
                         .map(other -> planned(data, other)).toList();
-                assertThat(ScheduleRules.check(cleaner.profile(), planned(data, visit), others, List.of()))
+                assertThat(RULES.check(cleaner.profile(), planned(data, visit), others, List.of()))
                         .as("%s on %s, contract %d", cleaner.firstName(), visit.date(), visit.contractKey())
                         .isEmpty();
             }

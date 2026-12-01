@@ -10,6 +10,7 @@ import org.springframework.data.jdbc.core.mapping.AggregateReference;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Objects;
 
 /**
  * One cleaning visit, created from a contract. The table's generated {@code period} column isn't mapped, so Spring
@@ -27,6 +28,11 @@ public record Visit(
         VisitStatus status,
         // Optimistic locking: null until the first save, which stores 0. Every save increments it.
         @Version @Nullable Integer version) {
+
+    /** The assigned cleaner isn't the regular one: the visit has a tuuraaja ("Tuuraaja" on the board). */
+    public boolean hasSubstitute() {
+        return !Objects.equals(assignedCleanerId.getId(), regularCleanerId.getId());
+    }
 
     public Visit withAssignedCleaner(AggregateReference<Cleaner, Long> cleanerId) {
         return new Visit(id, contractId, customerId, cleanerId, regularCleanerId, visitDate, startTime,

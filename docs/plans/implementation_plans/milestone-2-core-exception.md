@@ -74,16 +74,18 @@ step without one, all its boxes).
 
 ### Step 1 – `ScheduleRules` as a bean, and the action checks (TDD)
 
-- [ ] 1a, no change in behaviour: `ScheduleRules.check` becomes an instance method, `shared.ScheduleRulesConfig`
+- [x] 1a, no change in behaviour: `ScheduleRules.check` becomes an instance method, `shared.ScheduleRulesConfig`
   registers the bean, and the planners and the tests use an instance (decision 2). All tests stay green.
-- [ ] 1b, tests first: the action checks, each returning `List<Violation>` like the hard rules:
+- [x] 1b, tests first: the action checks, each returning `List<Violation>` like the hard rules. They live with the
+  features they guard, as pure functions: `visit.VisitChecks` (`substitutes`, `reassign`) and
+  `absence.AbsenceChecks` (`report`). `scheduling` can't use `VisitStatus`, because `visit` depends on it.
     - `DATE_IN_PAST`: a date before today in Europe/Helsinki. Today is never past, whatever the time.
     - `VISIT_CANCELLED`: the visit is cancelled.
     - `NO_SUBSTITUTE_NEEDED` and `ALREADY_ASSIGNED`: the cases of decision 5. `ALREADY_ASSIGNED` is a new
       `ViolationCode`.
     - `INVALID_ABSENCE_RANGE`: an end before the start or more than 14 days (a start in the past is
       `DATE_IN_PAST`).
-- [ ] **Tests:** with the `Clock` at 16:00, today's 9:00 visit is allowed and yesterday's is not; a 14-day range
+- [x] **Tests:** with the `Clock` at 16:00, today's 9:00 visit is allowed and yesterday's is not; a 14-day range
   is allowed and 15 days or an end before the start is not; the regular cleaner as the target and the current
   tuuraaja as the target each get their code; each code's message is the main plan's text.
 

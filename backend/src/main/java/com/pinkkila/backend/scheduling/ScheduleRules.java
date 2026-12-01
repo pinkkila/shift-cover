@@ -13,11 +13,12 @@ import java.util.stream.Stream;
 /**
  * The hard scheduling rules. The ranker, the slot finder, the reassign and reschedule checks and the demo data
  * generator all call this one method, so the suggestions and the final save can never disagree.
+ *
+ * <p>Pure and without state. It is an instance method only so that a test can replace the rules: the services get
+ * the one instance that {@code ScheduleRulesConfig} registers, and the safety-net test swaps it for a stub that
+ * allows everything, to prove that the database still refuses a double booking.
  */
-public final class ScheduleRules {
-
-    private ScheduleRules() {
-    }
+public class ScheduleRules {
 
     /**
      * Checks whether {@code cleaner} can take {@code proposed}.
@@ -26,8 +27,8 @@ public final class ScheduleRules {
      * @param absences the cleaner's absences
      * @return the broken rules in a fixed order; empty means allowed
      */
-    public static List<Violation> check(CleanerProfile cleaner, PlannedVisit proposed,
-                                        List<PlannedVisit> otherVisitsThatDay, List<AbsencePeriod> absences) {
+    public List<Violation> check(CleanerProfile cleaner, PlannedVisit proposed,
+                                 List<PlannedVisit> otherVisitsThatDay, List<AbsencePeriod> absences) {
         List<Violation> violations = new ArrayList<>();
         if (absences.stream().anyMatch(absence -> absence.covers(proposed.date()))) {
             violations.add(Violation.of(ViolationCode.CLEANER_ABSENT));

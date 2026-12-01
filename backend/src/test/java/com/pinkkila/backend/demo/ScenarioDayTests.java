@@ -23,6 +23,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class ScenarioDayTests {
 
+    private static final ScheduleRules RULES = new ScheduleRules();
+
     private static final LocalDate MONDAY = LocalDate.of(2026, 11, 30);
 
     private DemoData data;
@@ -95,7 +97,7 @@ class ScenarioDayTests {
         Map<String, List<ViolationCode>> outcomes = new LinkedHashMap<>();
         for (DemoCleaner cleaner : data.cleaners()) {
             if (cleaner.key() != AINO) {
-                outcomes.put(cleaner.firstName(), ScheduleRules.check(cleaner.profile(), visit,
+                outcomes.put(cleaner.firstName(), RULES.check(cleaner.profile(), visit,
                         TemplateDays.visits(days, cleaner.key(), MONDAY), List.of())
                         .stream().map(Violation::code).toList());
             }

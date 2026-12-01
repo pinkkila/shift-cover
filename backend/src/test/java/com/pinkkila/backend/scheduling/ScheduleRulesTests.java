@@ -21,6 +21,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class ScheduleRulesTests {
 
+    private static final ScheduleRules RULES = new ScheduleRules();
+
     private static final LocalDate MONDAY = LocalDate.of(2026, 11, 30);
     private static final LocalDate SATURDAY = LocalDate.of(2026, 12, 5);
 
@@ -32,7 +34,7 @@ class ScheduleRulesTests {
 
     @Test
     void aVisitThatBreaksNoRuleIsAllowed() {
-        assertThat(ScheduleRules.check(cleaner(), visit("10:00", 120, HERE), List.of(), List.of())).isEmpty();
+        assertThat(RULES.check(cleaner(), visit("10:00", 120, HERE), List.of(), List.of())).isEmpty();
     }
 
     // OVERLAP
@@ -114,7 +116,7 @@ class ScheduleRulesTests {
             "2026-11-23, 2026-11-29, false",
             "2026-12-01, 2026-12-02, false"})
     void anAbsenceThatCoversTheDateBlocksTheCleaner(LocalDate start, LocalDate end, boolean absent) {
-        List<Violation> violations = ScheduleRules.check(cleaner(), visit("10:00", 60, HERE), List.of(),
+        List<Violation> violations = RULES.check(cleaner(), visit("10:00", 60, HERE), List.of(),
                 List.of(new AbsencePeriod(start, end)));
 
         assertThat(violations).isEqualTo(absent ? List.of(Violation.of(CLEANER_ABSENT)) : List.of());
@@ -127,7 +129,7 @@ class ScheduleRulesTests {
     void aRestrictionBlocksAHomeWithThatPet(RestrictionType restriction, PetType pet, String message) {
         PlannedVisit proposed = new PlannedVisit(MONDAY, LocalTime.of(10, 0), 60, HERE, Set.of(pet));
 
-        assertThat(ScheduleRules.check(cleaner(restriction), proposed, List.of(), List.of()))
+        assertThat(RULES.check(cleaner(restriction), proposed, List.of(), List.of()))
                 .containsExactly(new Violation(PET_RESTRICTION, message));
     }
 
@@ -135,7 +137,7 @@ class ScheduleRulesTests {
     void aCatRestrictionAllowsAHomeWithADog() {
         PlannedVisit proposed = new PlannedVisit(MONDAY, LocalTime.of(10, 0), 60, HERE, Set.of(PetType.DOG));
 
-        assertThat(ScheduleRules.check(cleaner(RestrictionType.NO_CATS), proposed, List.of(), List.of())).isEmpty();
+        assertThat(RULES.check(cleaner(RestrictionType.NO_CATS), proposed, List.of(), List.of())).isEmpty();
     }
 
     // Order
@@ -150,7 +152,7 @@ class ScheduleRulesTests {
         PlannedVisit proposed = new PlannedVisit(SATURDAY, LocalTime.of(10, 30), 60, HERE,
                 Set.of(PetType.CAT, PetType.DOG));
 
-        assertThat(ScheduleRules.check(cleaner, proposed, List.of(other),
+        assertThat(RULES.check(cleaner, proposed, List.of(other),
                 List.of(new AbsencePeriod(SATURDAY, SATURDAY)))).containsExactly(
                 new Violation(CLEANER_ABSENT, "Poissa"),
                 new Violation(OVERLAP, "Päällekkäin toisen käynnin kanssa (matka-aika mukaan lukien)"),
@@ -172,7 +174,7 @@ class ScheduleRulesTests {
 
     private static List<ViolationCode> codes(CleanerProfile cleaner, PlannedVisit proposed,
                                              List<PlannedVisit> others) {
-        return ScheduleRules.check(cleaner, proposed, others, List.of()).stream().map(Violation::code).toList();
+        return RULES.check(cleaner, proposed, others, List.of()).stream().map(Violation::code).toList();
     }
 
 }

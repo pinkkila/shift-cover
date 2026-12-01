@@ -17,6 +17,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class DemoDataPlannerTests {
 
+    private static final ScheduleRules RULES = new ScheduleRules();
+
     private static final LocalDate MONDAY = LocalDate.of(2026, 11, 30);
 
     /** One "today" for each day of a week, so every scenario weekday and both weekend cases are covered. */
@@ -34,7 +36,7 @@ class DemoDataPlannerTests {
             for (TemplateDays.Placed visit : placed) {
                 List<PlannedVisit> others = new ArrayList<>(TemplateDays.visits(days, day.cleanerKey(), day.date()));
                 others.remove(visit.visit());
-                assertThat(ScheduleRules.check(cleaner.profile(), visit.visit(), others, List.of()))
+                assertThat(RULES.check(cleaner.profile(), visit.visit(), others, List.of()))
                         .as("%s on %s, contract %s", cleaner.firstName(), day.date(), visit.contract())
                         .isEmpty();
             }

@@ -43,6 +43,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Import({TestcontainersConfiguration.class, MutableClockConfiguration.class})
 class DemoDataServiceTests {
 
+    private static final ScheduleRules RULES = new ScheduleRules();
+
     @Autowired
     private DemoDataService demoDataService;
     @Autowired
@@ -131,7 +133,7 @@ class DemoDataServiceTests {
             for (Visit visit : day) {
                 List<PlannedVisit> others = day.stream().filter(other -> other != visit)
                         .map(other -> planned(written, other)).toList();
-                assertThat(ScheduleRules.check(profile(cleaner), planned(written, visit), others, List.of()))
+                assertThat(RULES.check(profile(cleaner), planned(written, visit), others, List.of()))
                         .as("%s on %s, visit %d", cleaner.firstName(), visit.visitDate(), visit.id())
                         .isEmpty();
             }

@@ -36,6 +36,11 @@ import java.util.Set;
 final class DemoDataPlanner {
 
     private static final long SEED = 20261130L;
+    /**
+     * Its own instance, never the bean: a test that stubs the bean's rules would otherwise also generate its demo
+     * data without them.
+     */
+    private static final ScheduleRules RULES = new ScheduleRules();
     private static final List<DayOfWeek> WEEKDAYS = List.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY,
             DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY);
     private static final List<Integer> BOTH_PARITIES = List.of(0, 1);
@@ -165,7 +170,7 @@ final class DemoDataPlanner {
 
     private boolean fits(DemoCleaner cleaner, DayOfWeek weekday, List<Integer> parities, LocalTime start,
                          int duration, GeoPoint location, Set<PetType> pets) {
-        return parities.stream().allMatch(parity -> ScheduleRules.check(cleaner.profile(),
+        return parities.stream().allMatch(parity -> RULES.check(cleaner.profile(),
                 new PlannedVisit(DemoCalendar.templateDate(scenarioDate, weekday, parity), start, duration, location,
                         pets),
                 visits(cleaner.key(), weekday, parity), List.of()).isEmpty());
