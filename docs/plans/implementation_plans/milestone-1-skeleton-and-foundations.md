@@ -364,7 +364,7 @@ contracts are `BIWEEKLY`:
 - The layout is aimed at the four branches: the cleaner closest to the dog customer has `NO_DOGS`; one cleaner
   near visit 3 would go over their maximum minutes; at the time of visit 4 everyone is busy or blocked; and the
   intended best substitute for visit 1 has done that customer's visit before (fixed history, below).
-- `DemoScenarioTest` (milestone 2) proves the branches through the substitutes endpoint, and the layout is tuned
+- `DemoScenarioTests` (milestone 2) proves the branches through the substitutes endpoint, and the layout is tuned
   there if needed.
 
 **The other 9 template days** are generated. For each cleaner:
@@ -527,7 +527,7 @@ customers, about 80 % `BIWEEKLY`, about 72 visits a week (about 720 in all) and 
   `postgresql` driver as `implementation` instead of `runtimeOnly`, which is a scope change, not a new dependency.
 - The action checks of `ScheduleRules` (`DATE_IN_PAST`, `VISIT_CANCELLED`, `NO_SUBSTITUTE_NEEDED`,
   `INVALID_ABSENCE_RANGE`).
-- `state` in `/api/demo/scenario`, the visit fields for the dialog, `DemoScenarioTest`, and the history entries
+- `state` in `/api/demo/scenario`, the visit fields for the dialog, `DemoScenarioTests`, and the history entries
   for the dialog in the URL state.
 
 ## Things to check while implementing

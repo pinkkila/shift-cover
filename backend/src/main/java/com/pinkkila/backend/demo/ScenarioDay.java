@@ -11,12 +11,19 @@ import java.util.Set;
  * Reporting Aino's absence on it shows every branch of the substitute search, using the scheduling rules alone:
  *
  * <ol>
- *   <li>Liisa Virtanen: only Bea is free, she is close, and she has done Liisa's visit twice before.</li>
- *   <li>A dog home next to Eero's previous visit: Eero is the closest but has "Ei koirakohteita"; Dani is free
- *       but farther away.</li>
- *   <li>Carita is free but would go over her maximum minutes; Dani again is farther away.</li>
+ *   <li>Liisa Virtanen: Bea is free, close and has done Liisa's visit twice before, so Bea comes first. Dani
+ *       is free too but farther away, so the ranking shows.</li>
+ *   <li>A dog home: Eero lives next to it and is free at its time, but has "Ei koirakohteita"; Dani is the one
+ *       who can take it.</li>
+ *   <li>Carita is free at its time and closer than Eero, but would go over the maximum minutes; Eero, farther
+ *       away, is the one who can take it.</li>
  *   <li>Nobody can take it: everyone else is busy or outside their working hours, so it has to be moved.</li>
  * </ol>
+ *
+ * <p>The branches hold in the order a reviewer goes: giving visits 1-3 to Bea, Dani and Eero, one after another,
+ * leaves each later branch as it was. Dani is free in the morning and could take visit 1 or 2, but not both (that
+ * would go over the maximum minutes) and not visit 3. Bea comes first for visit 1, so Dani is still free for
+ * visit 2.
  *
  * <p>Aino's own day passes her rules: 120 + 90 + 90 + 90 = 390 visit minutes and 13 + 14 + 14 = 41 minutes of
  * travel, 431 of her 450. The times are tight on purpose, so change them only with {@code ScenarioDayTests}.
@@ -73,16 +80,17 @@ final class ScenarioDay {
             new ScenarioVisit(CARITA, "14:30", 90, new ScenarioCustomer("Marja", "Korhonen", "Kuvitelmarinne 6",
                     "00260", 60.1790, 24.9240, KeyHandling.CUSTOMER_HOME, Set.of(), "Huonekasvit kastellaan.")),
 
-            // Dani has a long gap in the middle of the day, far from Aino's customers.
-            new ScenarioVisit(DANI, "08:00", 105, new ScenarioCustomer("Antti", "Mäkinen", "Demotie 21",
-                    "00200", 60.1580, 24.8780, KeyHandling.KEY_BOX, Set.of(PetType.DOG), "")),
+            // Dani is free in the morning. The first visit is in Kamppi, 24 minutes from visit 2, which ends at 12.15.
+            new ScenarioVisit(DANI, "12:45", 90, new ScenarioCustomer("Antti", "Mäkinen", "Demotie 21",
+                    "00180", 60.1680, 24.9290, KeyHandling.KEY_BOX, Set.of(PetType.DOG), "")),
             new ScenarioVisit(DANI, "14:45", 105, new ScenarioCustomer("Päivi", "Saarinen", "Esimerkkikatu 8",
                     "00180", 60.1650, 24.9220, KeyHandling.AT_OFFICE, Set.of(), "")),
 
-            // Eero lives and works next to visit 2, and is free at its time.
+            // Eero lives next to visit 2 and is free at its time. The morning visit is in Herttoniemi, so Carita is
+            // closer to visit 3, and the afternoon one starts at 14.30, after visit 3 and before visit 4 ends.
             new ScenarioVisit(EERO, "07:30", 150, new ScenarioCustomer("Pekka", "Lehtinen", "Kuvitelmatie 5",
-                    "00580", 60.1890, 24.9790, KeyHandling.CUSTOMER_HOME, Set.of(), "")),
-            new ScenarioVisit(EERO, "12:45", 135, new ScenarioCustomer("Tuula", "Salminen", "Demopolku 11",
+                    "00810", 60.1950, 25.0310, KeyHandling.CUSTOMER_HOME, Set.of(), "")),
+            new ScenarioVisit(EERO, "14:30", 90, new ScenarioCustomer("Tuula", "Salminen", "Demopolku 11",
                     "00570", 60.1870, 25.0080, KeyHandling.KEY_BOX, Set.of(PetType.CAT), "")),
 
             // The part-timers work in Espoo and Vantaa and finish before visit 4 ends.

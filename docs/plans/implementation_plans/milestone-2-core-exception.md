@@ -14,7 +14,7 @@ visit move to that cleaner's row with the "Tuuraaja" badge. Conflicts come back 
 **Done when**
 
 - [ ] `./gradlew test` and `pnpm lint && pnpm typecheck && pnpm test && pnpm build` pass locally and in CI.
-- [ ] `DemoScenarioTest` proves every branch of the scenario through the API, in the order a reviewer goes
+- [x] `DemoScenarioTests` proves every branch of the scenario through the API, in the order a reviewer goes
   through the visits.
 - [ ] On the deployed site, at 375 px and at desktop width: report Aino's absence → a toast with the number of
   open visits → the panel lists her four visits by time → visit 1 suggests Bea first, with her reasons, then
@@ -26,7 +26,7 @@ visit move to that cleaner's row with the "Tuuraaja" badge. Conflicts come back 
 ## In and out of this milestone
 
 **In:** milestone 2 of the main plan (absence → flagged visits → ranker and the action checks → open visits
-panel and visit dialog → reassign with 422/409 handling, `DemoScenarioTest`), and what milestone 1 handed over:
+panel and visit dialog → reassign with 422/409 handling, `DemoScenarioTests`), and what milestone 1 handed over:
 the domain exceptions and their handlers, the mapping of `DataIntegrityViolationException` by constraint name, the
 action checks, the visit fields for the dialog, and the dialogs' history entries in the URL state.
 
@@ -222,18 +222,28 @@ step without one, all its boxes).
     - the safety net: with `ScheduleRules` replaced by a stub that allows everything (`@MockitoBean`), a reassign
       onto an overlapping time returns 409 `SCHEDULE_CONFLICT` and writes the WARN line.
 
-### Step 9 – The scenario day and `DemoScenarioTest`
+### Step 9 – The scenario day and `DemoScenarioTests`
 
-- [ ] Tune `ScenarioDay` for decision 13 and update its comment. `ScenarioDayTests` check the branches at the
+- [x] Tune `ScenarioDay` for decision 13 and update its comment. `ScenarioDayTests` check the branches at the
   rule level and in order: after visit 1 goes to Bea and visit 2 to Dani, visit 3 still fits Eero, and visit 4
   fits nobody. The rules win: if no layout meets decision 13, I stop and ask.
-- [ ] `DemoScenarioTest`, through the API and in the reviewer's order, after reporting Aino's absence on the
+    - Only Dani's and Eero's days changed. Dani's first visit moved from 8.00 in Lauttasaari to 12.45 in Kamppi
+      (90 min), close enough to reach after visit 2. Eero's morning visit moved to Herttoniemi, and the
+      afternoon one to 14.30 (90 min, so it ends by 16.00).
+    - Dani could take visit 1 or 2, but not both (451 of 450 minutes), and never visit 3.
+- [x] `DemoScenarioTests`, through the API and in the reviewer's order, after reporting Aino's absence on the
   scenario date:
     - visit 1: Bea first with "Käynyt asiakkaalla 2 kertaa", then Dani; reassign to Bea;
     - visit 2: Eero blocked only by `PET_RESTRICTION`, Dani first; reassign to Dani;
     - visit 3: Carita blocked by `MAX_MINUTES_EXCEEDED`, Eero first; reassign to Eero;
     - visit 4: nobody eligible.
-- [ ] **Tests:** also, after a reset, a visit ID from before it returns 404 and never reaches a new visit.
+    - It runs twice: on a Tuesday at 16.00 (the scenario date is today) and on a Saturday (it is the next
+      Monday). Each run resets the demo inside its transaction, which is rolled back. It also checks Aino's
+      `AT_OFFICE` visit and that every other cleaner has at least two visits, as the main plan asks, and pins
+      visit 1's reasons, which show Bea's history and that Dani is farther away.
+- [x] **Tests:** also, after a reset, a visit ID from before it returns 404 and never reaches a new visit.
+  In `DemoScenarioTests`: a stale tab's reassign gets the 404 "Demo on ehkä nollattu", the old ID is no visit
+  any more, and nothing is written.
 
 ### Step 10 – Frontend: the visit dialog and reassign
 
@@ -288,8 +298,8 @@ step without one, all its boxes).
   `popstate` handling of decision 12.
 - [x] That the visit fields of decision 8 don't make `/api/day` slow on the full seed (still one query). Checked
   on 2026-12-01 with `bootRun`: one query, about 3 ms and 7 KB for the scenario day of a 757-visit seed.
-- [ ] If the scoring of decision 6 and the scenario's branches ever clash, the scenario layout changes, never the
-  rules.
+- [x] If the scoring of decision 6 and the scenario's branches ever clash, the scenario layout changes, never the
+  rules. Step 9 tuned only the layout; the rules and the scoring are unchanged.
 - [ ] Since step 5, `pnpm build` warns that the bundle is over 500 kB (530 kB, 167 kB gzipped). Look at it again in
   milestone 4, when the visit dialog exists too: load the dialogs lazily (`React.lazy`) so the board loads first,
   raise the warning limit, or leave it if the size doesn't matter for the demo.

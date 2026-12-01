@@ -774,7 +774,7 @@ Aino is full-time (450 min), and her own day must pass `ScheduleRules` too: four
 other, e.g. 120 + 90 + 90 + 90 = 390 min plus about 45 min of travel between them, 435 min in all.
 
 At least one of her visits has `AT_OFFICE` key handling, so the key information shows up in the suggestions.
-Every other cleaner has at least two visits that day. `DemoScenarioTest` checks all of this (see Testing).
+Every other cleaner has at least two visits that day. `DemoScenarioTests` checks all of this (see Testing).
 
 **The "Kokeile näin" hint** depends on the scenario state. Dates are formatted from the scenario date
 (`Intl.DateTimeFormat('fi-FI', …)`, e.g. "ma 30.11."), never "tänään", because on a weekend the scenario date is
@@ -915,7 +915,7 @@ README.md           in Finnish
     - the scenario state goes `NOT_STARTED` -> `IN_PROGRESS` -> `COMPLETED`, and a reset (the same code the
       nightly job calls) brings it back to `NOT_STARTED`;
     - after a reset, a visit ID from before the reset returns 404 and never reaches a new visit;
-    - **`DemoScenarioTest`:** after reporting Aino's absence on the scenario date and giving her visits to their
+    - **`DemoScenarioTests`:** after reporting Aino's absence on the scenario date and giving her visits to their
       top suggestions in order, the substitutes endpoint shows every branch (a top suggestion who has visited
       before, ahead of a farther one; a candidate blocked by `PET_RESTRICTION`; one blocked by
       `MAX_MINUTES_EXCEEDED` with only farther options; a visit where everyone is blocked), one of her visits has
@@ -1011,7 +1011,7 @@ README.md           in Finnish
    cheap to build first and painful to retrofit.)
 2. **Core exception:** absence with a date range and `AbsenceType` -> flagged visits -> ranker (TDD, on the hard
    rules from milestone 1) and the action checks -> open visits panel + visit dialog with suggestions -> reassign
-   with validation and 422/409 handling. `DemoScenarioTest` starts here.
+   with validation and 422/409 handling. `DemoScenarioTests` starts here.
 3. **No-substitute path and the normal workflow:** slot finder (TDD) + reschedule options + reschedule (the same
    dialog moves any visit from the board), cancel with confirmation; the four message variants + "Kopioi viesti";
    change log view.

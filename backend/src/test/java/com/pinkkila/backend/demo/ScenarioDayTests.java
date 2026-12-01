@@ -9,17 +9,23 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
 import static com.pinkkila.backend.demo.ScenarioDay.AINO;
+import static com.pinkkila.backend.demo.ScenarioDay.BEA;
+import static com.pinkkila.backend.demo.ScenarioDay.DANI;
+import static com.pinkkila.backend.demo.ScenarioDay.EERO;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The rule-level half of the demo script: with Aino absent, each of her four visits leads to its own branch, and
- * Bea has the history at Liisa's. The ranking itself (who comes first) is proven through the API in milestone 2.
+ * The rule-level half of the demo script: with Aino absent, each of her four visits leads to its own branch, in the
+ * order a reviewer goes (each later visit is checked after the earlier ones went to their top suggestions), and Bea
+ * has the history at Liisa's. The ranking itself (who comes first) is proven through the API in
+ * {@code DemoScenarioTests}.
  */
 class ScenarioDayTests {
 
@@ -48,8 +54,8 @@ class ScenarioDayTests {
     }
 
     @Test
-    void visit1OnlyBeaIsFree() {
-        assertThat(allowed(outcomes(ainosVisit(1)))).containsExactly("Bea");
+    void visit1BeaAndDaniAreFree() {
+        assertThat(allowed(outcomes(ainosVisit(1)))).containsExactly("Bea", "Dani");
     }
 
     @Test
@@ -68,7 +74,9 @@ class ScenarioDayTests {
     }
 
     @Test
-    void visit2TheClosestCleanerHasNoDogsAndOnlyDaniFartherAwayIsFree() {
+    void visit2OnceBeaHasVisit1EeroWhoLivesNextToItHasNoDogsAndOnlyDaniIsFree() {
+        give(1, BEA);
+
         Map<String, List<ViolationCode>> outcomes = outcomes(ainosVisit(2));
 
         assertThat(outcomes.get("Eero")).containsExactly(ViolationCode.PET_RESTRICTION);
@@ -76,20 +84,33 @@ class ScenarioDayTests {
     }
 
     @Test
-    void visit3CaritaWouldGoOverHerMaximumAndOnlyDaniFartherAwayIsFree() {
+    void visit3OnceDaniHasVisit2CaritaWouldGoOverTheMaximumAndOnlyEeroIsFree() {
+        give(1, BEA);
+        give(2, DANI);
+
         Map<String, List<ViolationCode>> outcomes = outcomes(ainosVisit(3));
 
         assertThat(outcomes.get("Carita")).containsExactly(ViolationCode.MAX_MINUTES_EXCEEDED);
-        assertThat(allowed(outcomes)).containsExactly("Dani");
+        assertThat(allowed(outcomes)).containsExactly("Eero");
     }
 
     @Test
-    void visit4NobodyCanTakeIt() {
+    void visit4OnceEeroHasVisit3NobodyCanTakeIt() {
+        give(1, BEA);
+        give(2, DANI);
+        give(3, EERO);
+
         assertThat(allowed(outcomes(ainosVisit(4)))).isEmpty();
     }
 
     private PlannedVisit ainosVisit(int number) {
         return ainosDay.get(number - 1).visit();
+    }
+
+    /** Aino's visit joins the cleaner's day, as a reassign to them would do. */
+    private void give(int number, int cleanerKey) {
+        days.computeIfAbsent(new TemplateDays.Day(cleanerKey, MONDAY), key -> new ArrayList<>())
+                .add(ainosDay.get(number - 1));
     }
 
     /** For every cleaner except Aino: what blocks them from taking the visit on top of their own day. */
