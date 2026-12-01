@@ -31,7 +31,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * The demo script through the API, the way a reviewer goes through it: report Aino's absence on the scenario date,
  * then open her four visits in time order and give each one that has a tuuraaja to its top suggestion, and move the
- * one nobody can take to her first free time. Every branch must still be there when the reviewer gets to it. Each test writes the demo data with a reset inside its
+ * one nobody can take to her first free time. Every branch must still be there when the reviewer gets to it, and the
+ * state behind the "Kokeile näin" hint follows each step. Each test writes the demo data with a reset inside its
  * transaction, which is rolled back.
  */
 @SpringBootTest
@@ -61,6 +62,7 @@ class DemoScenarioTests {
         clock.set(now);
         demoDataService.reset("test");
         String date = JsonPath.read(body(mvc.get().uri("/api/demo/scenario").exchange()), "$.date");
+        assertThat(state()).isEqualTo("NOT_STARTED");
         String board = body(mvc.get().uri("/api/day?date={date}", date).exchange());
         Map<String, Integer> cleanerIds = cleanerIds(board);
 
@@ -76,6 +78,7 @@ class DemoScenarioTests {
                 .exchange();
         assertThat(absence).hasStatus(HttpStatus.CREATED);
         assertThat(absence).bodyJson().extractingPath("$.affectedVisits").asArray().hasSize(4);
+        assertThat(state()).isEqualTo("IN_PROGRESS");
 
         // The Avoimet käynnit panel: her four visits by time, one with the key at the office.
         MvcTestResult openVisits = mvc.get().uri("/api/open-visits").exchange();
@@ -121,6 +124,7 @@ class DemoScenarioTests {
 
         assertThat(mvc.get().uri("/api/open-visits").exchange()).bodyJson().extractingPath("$.visits[*].id")
                 .asArray().containsExactly(ids.get(2));
+        assertThat(state()).isEqualTo("IN_PROGRESS");
 
         // Visit 3, moved: Aino's free times, never on the scenario date, when she is away; the first one is taken.
         MvcTestResult options = mvc.get().uri("/api/visits/{id}/reschedule-options", ids.get(2)).exchange();
@@ -138,6 +142,13 @@ class DemoScenarioTests {
 
         assertThat(mvc.get().uri("/api/open-visits").exchange()).bodyJson().extractingPath("$.visits")
                 .asArray().isEmpty();
+        assertThat(state()).isEqualTo("COMPLETED");
+
+        // "Nollaa demo": the script starts over, and the old IDs are gone.
+        assertThat(mvc.post().uri("/api/demo/reset").exchange()).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(state()).isEqualTo("NOT_STARTED");
+        assertThat(mvc.get().uri("/api/visits/{id}/substitutes", ids.get(0)).exchange())
+                .hasStatus(HttpStatus.NOT_FOUND);
     }
 
     @Test
@@ -162,6 +173,10 @@ class DemoScenarioTests {
                 .isEqualTo("Pyydettyä tietoa ei löytynyt. Demo on ehkä nollattu.");
         assertThat(visits.existsById((long) staleVisitId)).isFalse();
         assertThat(changeEvents.count()).isZero();
+    }
+
+    private String state() throws UnsupportedEncodingException {
+        return JsonPath.read(body(mvc.get().uri("/api/demo/scenario").exchange()), "$.state");
     }
 
     private MvcTestResult substitutes(int visitId) {

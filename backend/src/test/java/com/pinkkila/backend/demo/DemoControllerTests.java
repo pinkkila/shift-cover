@@ -35,14 +35,14 @@ class DemoControllerTests {
     }
 
     @Test
-    void onAWeekdayTheScenarioIsAinoToday() {
+    void onAWeekdayTheScenarioIsAinoTodayAndNotStarted() {
         long ainosId = jdbcClient.sql("SELECT id FROM cleaner WHERE first_name = 'Aino'").query(Long.class).single();
 
         MvcTestResult result = mvc.get().uri("/api/demo/scenario").exchange();
 
         assertThat(result).hasStatusOk();
         assertThat(result).bodyJson().isStrictlyEqualTo("""
-                {"cleanerId": %d, "cleanerFirstName": "Aino", "date": "2026-11-30"}
+                {"cleanerId": %d, "cleanerFirstName": "Aino", "date": "2026-11-30", "state": "NOT_STARTED"}
                 """.formatted(ainosId));
     }
 

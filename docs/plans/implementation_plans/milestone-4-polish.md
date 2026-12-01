@@ -85,19 +85,22 @@ without one, all its boxes).
 
 ### Step 1 – The demo API: the scenario state and the reset
 
-- [ ] `ScenarioState` (`NOT_STARTED`, `IN_PROGRESS`, `COMPLETED`) and `state` in `DemoScenario`. `ScenarioQuery`
+- [x] `ScenarioState` (`NOT_STARTED`, `IN_PROGRESS`, `COMPLETED`) and `state` in `DemoScenario`. `ScenarioQuery`
   reads Aino's ID and the two facts of decision 1 in one SQL query.
-- [ ] `POST /api/demo/reset` in `DemoController` (decision 5).
-- [ ] **Tests:**
+- [x] `POST /api/demo/reset` in `DemoController` (decision 5).
+- [x] **Tests:**
     - `DemoScenarioTests`, along the script it already goes through: `NOT_STARTED` before the absence,
       `IN_PROGRESS` after it and after visits 1, 2 and 4, and `COMPLETED` once visit 3 is moved. Then
       `POST /api/demo/reset` → 204 and `NOT_STARTED`, and a visit ID from before it is a 404. The tests are
       transactional, so the reset is rolled back with everything else.
-    - With COMPLETED reached, Bea falls ill on the scenario date: Liisa's reopened visit makes it `IN_PROGRESS`
-      again.
-    - A two-day absence: when the scenario date's visits are handled, the next day's open visit keeps it
-      `IN_PROGRESS`.
-    - An absence of Aino's that starts the day after the scenario date leaves it `NOT_STARTED`.
+    - `ScenarioStateTests`, the cases off the straight path. They cancel visits to reach `COMPLETED` quickly.
+        - With `COMPLETED` reached, another cleaner's absence leaves it `COMPLETED`. Then Bea, who took Liisa's
+          visit, falls ill on the scenario date, and the reopened visit makes it `IN_PROGRESS` again.
+        - A longer absence (Tuesday to Monday): when the scenario date's visits are handled, the later open visits
+          keep it `IN_PROGRESS`, and it turns `COMPLETED` only when they are handled too.
+        - An absence of Aino's that starts the day after the scenario date leaves it `NOT_STARTED`.
+    - Checked by breaking the query on purpose: going only by the scenario date, by the assigned cleaner, or by any
+      open visit each fails the test written for it.
     - `DemoControllerTests`' expected answer gets `"state": "NOT_STARTED"`.
 
 ### Step 2 – Frontend: the hint and "Aloita esimerkki"
