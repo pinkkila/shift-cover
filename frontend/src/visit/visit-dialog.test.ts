@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import { ApiError } from "@/api/client"
 import { errorMessage } from "@/lib/errors"
 import {
+  canCancel,
   canMove,
   canReassign,
   movesBackToVakiosiivooja,
@@ -50,6 +51,24 @@ describe("canMove", () => {
 
   it("never on a past day", () => {
     expect(canMove({ status: "SCHEDULED" }, true)).toBe(false)
+  })
+})
+
+describe("canCancel", () => {
+  it.each([
+    ["an open visit", "NEEDS_REASSIGNMENT", true],
+    [
+      "a scheduled visit, with its vakiosiivooja or a tuuraaja",
+      "SCHEDULED",
+      false,
+    ],
+    ["a cancelled visit", "CANCELLED", false],
+  ] as const)("offers to cancel %s: %s", (_, status, expected) => {
+    expect(canCancel({ status }, false)).toBe(expected)
+  })
+
+  it("never on a past day", () => {
+    expect(canCancel({ status: "NEEDS_REASSIGNMENT" }, true)).toBe(false)
   })
 })
 

@@ -191,7 +191,7 @@ without one, all its boxes).
 
 ### Step 8 – Frontend: the cancel and its confirmation
 
-- [ ] "Peru käynti" for an open visit, the confirmation in place (decision 12), then the message dialog. Errors as
+- [x] "Peru käynti" for an open visit, the confirmation in place (decision 12), then the message dialog. Errors as
   for the other actions.
 - [ ] **Done when:** in the browser at both widths, an open visit is cancelled after the confirmation, its message
   shows, and the visit is faded with "Peruttu" on the board and gone from the panel.

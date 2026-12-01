@@ -7,6 +7,7 @@ import { Controller, useForm } from "react-hook-form"
 
 import {
   refreshVisits,
+  useCancelVisit,
   useDayBoard,
   useReassign,
   useReschedule,
@@ -65,6 +66,7 @@ import {
 } from "@/visit/move-form"
 import { SHEET_ON_PHONE, TOUCH } from "@/visit/sheet"
 import {
+  canCancel,
   canMove,
   canReassign,
   movesBackToVakiosiivooja,
@@ -80,7 +82,7 @@ type CleanerName = Visit["assignedCleaner"]
  * that was pressed, not at the top of a tall sheet.
  */
 type Problem = {
-  section: "substitutes" | "move"
+  section: "substitutes" | "move" | "cancel"
   message: string
   details: string[]
 }
@@ -170,9 +172,16 @@ function VisitDetails({
   const queryClient = useQueryClient()
   const reassign = useReassign()
   const reschedule = useReschedule()
+  const cancelVisit = useCancelVisit()
   const [problem, setProblem] = useState<Problem | null>(null)
   // One change at a time: a second one would only get a 409.
-  const busy = reassign.isPending || reschedule.isPending
+  const busy =
+    reassign.isPending || reschedule.isPending || cancelVisit.isPending
+  const sections: Record<Problem["section"], boolean> = {
+    substitutes: canReassign(visit, past),
+    move: canMove(visit, past),
+    cancel: canCancel(visit, past),
+  }
   const { customer } = visit
   // "ma 30.11. klo 8.30–10.30 (2 h)"
   const when = `${formatShortDay(visit.date)} klo ${formatTime(visit.startTime)}–${formatTime(visit.endTime)} (${formatDuration(visit.startTime, visit.endTime)})`
@@ -223,6 +232,21 @@ function VisitDetails({
     return []
   }
 
+  async function cancel() {
+    setProblem(null)
+    let change: VisitChange
+    try {
+      change = await cancelVisit.mutateAsync({
+        visitId: visit.id,
+        version: visit.version,
+      })
+    } catch (error) {
+      handle(visitErrorAction(error), "cancel")
+      return
+    }
+    saved(change)
+  }
+
   function handle(action: VisitErrorAction, section: Problem["section"]) {
     switch (action.kind) {
       case "none":
@@ -261,7 +285,12 @@ function VisitDetails({
           Peruttua käyntiä ei voi muuttaa.
         </p>
       )}
-      {canReassign(visit, past) && (
+      {/* The refetch after a 409 or 422 can take away the section that failed, e.g. when someone else gave the
+          visit a tuuraaja meanwhile: its message then shows here, so the reason never disappears with it. */}
+      {problem && !sections[problem.section] && (
+        <ProblemAlert problem={problem} />
+      )}
+      {sections.substitutes && (
         <Suggestions
           visit={visit}
           busy={busy}
@@ -272,13 +301,21 @@ function VisitDetails({
           onChoose={choose}
         />
       )}
-      {canMove(visit, past) && (
+      {sections.move && (
         <MoveSection
           visit={visit}
           busy={busy}
           movingTo={reschedule.isPending ? reschedule.variables : undefined}
           problem={problem?.section === "move" ? problem : null}
           onMove={move}
+        />
+      )}
+      {sections.cancel && (
+        <CancelSection
+          busy={busy}
+          cancelling={cancelVisit.isPending}
+          problem={problem?.section === "cancel" ? problem : null}
+          onCancel={cancel}
         />
       )}
       <DialogFooter>
@@ -585,6 +622,68 @@ function MoveForm({
         {form.formState.isSubmitting ? "Siirretään…" : "Siirrä"}
       </Button>
     </form>
+  )
+}
+
+/**
+ * Peru käynti, the last resort for an open visit: a quiet text button that turns into the confirmation in place,
+ * with no second dialog on top of the sheet. The focus follows each switch: to "Takaisin", the safe choice, when the
+ * confirmation appears, and back to "Peru käynti" after "Takaisin".
+ */
+function CancelSection({
+  busy,
+  cancelling,
+  problem,
+  onCancel,
+}: {
+  busy: boolean
+  cancelling: boolean
+  problem: Problem | null
+  onCancel: () => void
+}) {
+  const [step, setStep] = useState<"button" | "confirm" | "back">("button")
+  return (
+    <div className="flex flex-col gap-2">
+      <Separator />
+      {problem && <ProblemAlert problem={problem} />}
+      {step === "confirm" ? (
+        <div className="flex flex-col gap-2">
+          <p className="font-medium">Perutaanko käynti?</p>
+          <p className="text-muted-foreground">
+            Peruttua käyntiä ei voi palauttaa.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="destructive"
+              className={TOUCH}
+              disabled={busy}
+              onClick={onCancel}
+            >
+              {cancelling ? "Perutaan…" : "Peru käynti"}
+            </Button>
+            <Button
+              variant="outline"
+              className={TOUCH}
+              disabled={busy}
+              autoFocus
+              onClick={() => setStep("back")}
+            >
+              Takaisin
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <Button
+          variant="link"
+          className={cn(TOUCH, "self-start px-0")}
+          disabled={busy}
+          autoFocus={step === "back"}
+          onClick={() => setStep("confirm")}
+        >
+          Peru käynti
+        </Button>
+      )}
+    </div>
   )
 }
 

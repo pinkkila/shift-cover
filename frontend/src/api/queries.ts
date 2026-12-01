@@ -158,6 +158,27 @@ export function useReschedule() {
   })
 }
 
+export type CancelVisitRequest = {
+  visitId: number
+  /** The version the supervisor saw, so a change made in between gives a 409. */
+  version: number
+}
+
+/**
+ * Cancels an open visit, the last resort, and resolves with the visit and the customer's message. Like the other
+ * changes, it refetches nothing itself: the caller shows the message first (decision 11 of milestone 3).
+ */
+export function useCancelVisit() {
+  return useMutation({
+    mutationFn: ({ visitId, version }: CancelVisitRequest) =>
+      apiFetch(`/api/visits/${visitId}/cancel`, VisitChangeSchema, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ version }),
+      }),
+  })
+}
+
 /**
  * After a change, or when an action showed that the screen was out of date: the board, the panel, the suggestions
  * and the free times.

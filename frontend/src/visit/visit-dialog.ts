@@ -31,6 +31,17 @@ export function canMove(visit: Pick<Visit, "status">, past: boolean): boolean {
 }
 
 /**
+ * Only an open visit can be cancelled, on a day that isn't past: it is the last resort when nobody can take the
+ * visit, and its message ("valitettavasti peruttu") fits only a cancellation by the company.
+ */
+export function canCancel(
+  visit: Pick<Visit, "status">,
+  past: boolean
+): boolean {
+  return !past && visit.status === "NEEDS_REASSIGNMENT"
+}
+
+/**
  * A move always puts the visit back on its vakiosiivooja. The dialog says so when the visit is open or has a
  * tuuraaja, because then the move also changes who comes.
  */
