@@ -42,12 +42,12 @@ in the browser, found these on 2026-12-01:
 **In:** the layouts and styles of the frontend: the shadcn components' sizes and dialog layout, the board, the
 dialogs, Muutosloki, the theme's colours and `index.css`.
 
-**Out:** no backend change, no new dependency, no new feature. The timeline keeps 7–18 (the main plan). The texts stay
-as they are, apart from the past-day line (decision 5).
+**Out:** no backend change, no new dependency, no new feature. The texts stay as they are, apart from the past-day
+line (decision 5).
 
 ## Decisions
 
-All approved on 2026-12-01.
+Decisions 1–7 approved on 2026-12-01, decision 8 on 2026-12-02 in step 5.
 
 | # | Decision | Why |
 |---|----------|-----|
@@ -58,6 +58,7 @@ All approved on 2026-12-01.
 | 5 | **A past day says so on the board:** "Mennyttä päivää ei voi muuttaa." next to the date, the same sentence as in the visit dialog. | Today a past day looks editable until a visit is opened. |
 | 6 | **One accent colour** for primary buttons, the active view and the focus ring; red stays for errors. It is picked in step 8 from screenshots of two or three calm options, never a real company's colours. | The grey default reads as an unstyled template. One colour is enough to give the demo its own look without competing with the status colours. |
 | 7 | **`index.css` keeps only what is used:** the sidebar, chart and `.dark` tokens go, but `@custom-variant dark` stays. | Without that line, Tailwind's `dark:` classes would follow the operating system's dark mode, and the shadcn components, which use them, would turn partly dark on a light page. |
+| 8 | **The timeline runs 8–17, not 7–18** (a change to the main plan). | Found in step 5: with the badge on its own line, a 90-minute visit's time was still cut by up to 10 px at 1024 px (a 74 px block). Every cleaner's hours sit within 8–17 and `ScheduleRules` rejects a visit outside them (`OUTSIDE_WORKING_HOURS`), so 7–8 and 17–18 were always empty, about 18 % of the width. Without them each hour is about 22 % wider, enough for the time at every width. |
 
 ## Step order
 
@@ -103,8 +104,9 @@ and its screenshots are compared before and after; `pnpm test:e2e` runs after st
 
 ### Step 5 – The board's emphasis
 
-- [ ] Decision 4 on the timeline, the phone list and the panel.
-- [ ] **Done when:** every visit's time reads in full from 1024 px, and the screenshots put the open visits first.
+- [x] Decision 4 on the timeline, the phone list and the panel.
+- [x] Decision 8: the timeline 8–17, with the main plan and the timeline tests.
+- [x] **Done when:** every visit's time reads in full from 1024 px, and the screenshots put the open visits first.
 
 ### Step 6 – Narrow layouts
 

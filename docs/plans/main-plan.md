@@ -106,7 +106,8 @@ Työnjohto (demo)            [Päivänäkymä] [Muutosloki]                  [No
 +--------------+------------------------------------------+---------------------------+
 ```
 
-- The timeline is a CSS grid from 7:00 to 18:00. No drag-and-drop: clicking a visit opens the visit dialog.
+- The timeline is a CSS grid from 8:00 to 17:00, the working hours, outside which no visit can be. No
+  drag-and-drop: clicking a visit opens the visit dialog.
 - Cancelled visits stay visible, faded and labelled "Peruttu", so the board matches the change log.
 
 **Phone (narrower than 768 px)**

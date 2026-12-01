@@ -1,11 +1,12 @@
-// The desktop timeline is a CSS grid from 7:00 to 18:00 in 5-minute columns.
+// The desktop timeline is a CSS grid from 8:00 to 17:00 in 5-minute columns: the working hours, outside which no
+// visit can be (the backend's OUTSIDE_WORKING_HOURS), so no width goes to hours that are always empty.
 
-export const DAY_START_MINUTES = 7 * 60
-export const DAY_END_MINUTES = 18 * 60
+export const DAY_START_MINUTES = 8 * 60
+export const DAY_END_MINUTES = 17 * 60
 export const SLOT_MINUTES = 5
 export const SLOT_COUNT = (DAY_END_MINUTES - DAY_START_MINUTES) / SLOT_MINUTES
 
-/** The full hours whose label starts a column group: 7 … 17. */
+/** The full hours whose label starts a column group: 8 … 16. */
 export const HOURS = Array.from(
   { length: (DAY_END_MINUTES - DAY_START_MINUTES) / 60 },
   (_, index) => DAY_START_MINUTES / 60 + index
@@ -23,7 +24,7 @@ export function minutesOfDay(hhmm: string): number {
 }
 
 /**
- * The grid lines (1-based, as in `grid-column: start / end`) a visit covers, clipped to 7:00-18:00. Null when the
+ * The grid lines (1-based, as in `grid-column: start / end`) a visit covers, clipped to 8:00-17:00. Null when the
  * visit falls completely outside the timeline.
  */
 export function timelineColumns(

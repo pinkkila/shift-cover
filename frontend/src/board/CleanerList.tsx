@@ -5,7 +5,10 @@ import { ABSENT_BADGE, NO_VISITS, visitBadge } from "@/board/badges"
 import { Badge } from "@/components/ui/badge"
 import { formatTime } from "@/lib/dates"
 
-/** The phone board (narrower than 768 px): one compact list per cleaner. A visit opens its dialog. */
+/**
+ * The phone board (narrower than 768 px): one compact list per cleaner, under a shaded bar with the cleaner's name.
+ * A visit opens its dialog; an open one is tinted red, which repeats its "Avoin".
+ */
 export function CleanerList({
   board,
   onOpenVisit,
@@ -14,12 +17,12 @@ export function CleanerList({
   onOpenVisit: (visit: Visit) => void
 }) {
   return (
-    <ul className="divide-y rounded-lg border md:hidden">
+    <ul className="divide-y overflow-hidden rounded-lg border md:hidden">
       {board.cleaners.map((cleaner) => (
-        <li key={cleaner.id} className="px-3 py-2.5">
+        <li key={cleaner.id}>
           {/* A group named after the cleaner, as on the timeline. Inside the item, so the list stays a list. */}
           <div role="group" aria-label={cleaner.firstName}>
-            <div className="flex items-center gap-2 text-sm font-medium">
+            <div className="flex items-center gap-2 bg-muted/50 px-3 py-2 text-sm font-medium">
               {cleaner.firstName}
               {cleaner.absent && (
                 <Badge variant={ABSENT_BADGE.variant}>
@@ -28,10 +31,13 @@ export function CleanerList({
               )}
             </div>
             {cleaner.visits.length === 0 ? (
-              <p className="mt-1 text-sm text-muted-foreground">{NO_VISITS}</p>
+              <p className="px-3 py-2.5 text-sm text-muted-foreground">
+                {NO_VISITS}
+              </p>
             ) : (
-              // The negative margin lets a row's hover colour reach past the text, which stays in line with the name.
-              <ul className="-mx-1.5 mt-1 flex flex-col">
+              // Half the padding here and half on the rows: a row's colour reaches past its text, which stays in line
+              // with the name.
+              <ul className="flex flex-col gap-0.5 px-1.5 py-1">
                 {cleaner.visits.map((visit) => {
                   const badge = visitBadge(visit)
                   return (
@@ -41,6 +47,8 @@ export function CleanerList({
                         onClick={() => onOpenVisit(visit)}
                         className={cn(
                           "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-md px-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50",
+                          visit.status === "NEEDS_REASSIGNMENT" &&
+                            "bg-destructive/5 hover:bg-destructive/10",
                           visit.status === "CANCELLED" && "opacity-50"
                         )}
                       >

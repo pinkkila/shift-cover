@@ -8,9 +8,9 @@ import {
 } from "@/board/timeline-layout"
 
 describe("the timeline", () => {
-  it("runs from 7:00 to 18:00 in 132 five-minute columns", () => {
-    expect(SLOT_COUNT).toBe(132)
-    expect(HOURS).toEqual([7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17])
+  it("runs from 8:00 to 17:00 in 108 five-minute columns", () => {
+    expect(SLOT_COUNT).toBe(108)
+    expect(HOURS).toEqual([8, 9, 10, 11, 12, 13, 14, 15, 16])
   })
 
   it.each([
@@ -26,13 +26,13 @@ describe("the timeline", () => {
   })
 
   it.each([
-    ["07:00", "08:00", { start: 1, end: 13 }],
-    ["08:30", "10:30", { start: 19, end: 43 }],
-    ["17:00", "18:00", { start: 121, end: 133 }],
+    ["08:00", "09:00", { start: 1, end: 13 }],
+    ["08:30", "10:30", { start: 7, end: 31 }],
+    ["16:00", "17:00", { start: 97, end: 109 }],
     // Clipped to the timeline, or left out when nothing is left.
-    ["06:30", "08:00", { start: 1, end: 13 }],
-    ["17:30", "19:00", { start: 127, end: 133 }],
-    ["18:00", "19:00", null],
+    ["07:30", "09:00", { start: 1, end: 13 }],
+    ["16:30", "18:00", { start: 103, end: 109 }],
+    ["17:00", "18:00", null],
   ])("places %s-%s on grid lines %o", (start, end, columns) => {
     expect(timelineColumns(start, end)).toEqual(columns)
   })

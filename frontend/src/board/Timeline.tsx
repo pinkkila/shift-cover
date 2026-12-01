@@ -12,7 +12,7 @@ type OpenVisit = (visit: Visit) => void
 /** A thin line at every full hour, behind the visits. */
 const HOUR_LINES = `repeating-linear-gradient(to right, var(--color-border) 0 1px, transparent 1px calc(100% / ${HOURS.length}))`
 
-/** The desktop board (768 px and wider): a row per cleaner on a 7:00-18:00 timeline. A visit opens its dialog. */
+/** The desktop board (768 px and wider): a row per cleaner on an 8:00-17:00 timeline. A visit opens its dialog. */
 export function Timeline({
   board,
   onOpenVisit,
@@ -94,29 +94,33 @@ function VisitBlock({ visit, onOpen }: { visit: Visit; onOpen: OpenVisit }) {
   }
   const badge = visitBadge(visit)
   const time = `${formatTime(visit.startTime)}–${formatTime(visit.endTime)}`
-  // A button holds only phrasing content, so the lines are spans.
+  // A button holds only phrasing content, so the lines are spans. The badge has a line of its own, so it never cuts
+  // the time; a row with a badge grows a little. An open visit is tinted red, which repeats its "Avoin".
   return (
     <button
       type="button"
       onClick={() => onOpen(visit)}
       className={cn(
         "row-start-1 mx-px min-w-0 cursor-pointer overflow-hidden rounded-md border bg-card px-1.5 py-1 text-left text-xs shadow-xs outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50",
+        visit.status === "NEEDS_REASSIGNMENT" &&
+          "border-destructive/40 bg-destructive/5 hover:bg-destructive/10",
         visit.status === "CANCELLED" && "opacity-50"
       )}
       style={{ gridColumn: `${columns.start} / ${columns.end}` }}
       title={`${time} ${visit.customer.firstName} ${visit.customer.lastName}`}
     >
-      <span className="flex items-center gap-1">
-        <span className="truncate tabular-nums">{time}</span>
-        {badge && (
-          <Badge variant={badge.variant} className="h-4 px-1.5 text-[0.65rem]">
-            {badge.label}
-          </Badge>
-        )}
-      </span>
+      <span className="block truncate tabular-nums">{time}</span>
       <span className="block truncate font-medium">
         {visit.customer.lastName}
       </span>
+      {badge && (
+        <Badge
+          variant={badge.variant}
+          className="mt-0.5 h-4 px-1.5 text-[0.65rem]"
+        >
+          {badge.label}
+        </Badge>
+      )}
     </button>
   )
 }
