@@ -162,16 +162,22 @@ step without one, all its boxes).
   (decision 12).
 - [x] **Vitest:** the form schema at its boundaries (the same day, 14 and 15 days, an end before the start), and
   the toast text for 4 visits, 1 and none.
-- [ ] **Done when:** I report an absence in the browser at 375 px and at desktop width, and its visits turn
+- [x] **Done when:** I report an absence in the browser at 375 px and at desktop width, and its visits turn
   "Avoin" on the board and appear in the panel.
 
 ### Step 6 – The ranker (TDD, pure)
 
-- [ ] In `scheduling`: `SubstituteRanker.rank(visit, candidates, dayContext)` returning the sealed
+- [x] In `scheduling`: `SubstituteRanker.rank(visit, candidates, dayContext)` returning the sealed
   `CandidateEvaluation` (`Eligible(cleaner, score, reasons)` / `Blocked(cleaner, blockers)`), as in the main plan.
   The blockers are the `Violation`s of `ScheduleRules`, so their codes are the same as the 422's.
-- [ ] Scoring and reasons as decisions 6 and 7. The visit itself is left out of every cleaner's day.
-- [ ] **Tests:** the orders of decision 6 (4 past visits beat a trip 7 km shorter but not one 9 km shorter; a
+- [x] Scoring and reasons as decisions 6 and 7. The visit itself is left out of every cleaner's day.
+    - The inputs are the ranker's own records: `VisitToFill` (the visit's ID, its assigned and regular cleaner,
+      and the `PlannedVisit`), `Candidate` (a `CleanerSummary` and its `CleanerProfile`) and `DayContext` (per
+      cleaner the day's visits with their IDs, the absences and the past visits at the customer). Step 7's
+      `ScheduleQuery` builds them.
+    - "Minutes already planned" are the other visits' minutes that day; the score is rounded to a whole number,
+      and ties go by first name, then by ID.
+- [x] **Tests:** the orders of decision 6 (4 past visits beat a trip 7 km shorter but not one 9 km shorter; a
   lighter day wins when the rest is equal), the reason texts with "kerran" and no history reason for none, the
   previous location (an earlier visit that day, otherwise home), a blocked candidate keeps every blocker in the
   fixed order, and the ranker's blocker codes equal `ScheduleRules`' codes for the same input.
