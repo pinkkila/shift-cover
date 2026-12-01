@@ -10,6 +10,7 @@ import { apiFetch } from "@/api/client"
 import {
   ChangeLogSchema,
   DayBoardSchema,
+  NoContentSchema,
   OpenVisitsSchema,
   RescheduleOptionsSchema,
   ReportAbsenceResponseSchema,
@@ -191,6 +192,19 @@ export function useChangeLog() {
     queryKey: ["events"],
     queryFn: ({ signal }) =>
       apiFetch("/api/events", ChangeLogSchema, { signal }),
+  })
+}
+
+/**
+ * "Nollaa demo": the demo is generated again for everyone. A reset changes every ID, so every query is fetched again
+ * before the mutation resolves, and nothing on the screen keeps showing the old data.
+ */
+export function useResetDemo() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () =>
+      apiFetch("/api/demo/reset", NoContentSchema, { method: "POST" }),
+    onSuccess: () => queryClient.invalidateQueries(),
   })
 }
 

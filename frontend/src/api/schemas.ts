@@ -86,6 +86,9 @@ export const ReportAbsenceResponseSchema = z.object({
   ),
 })
 
+/** A 204: no body, which `apiFetch` reads as undefined. Anything else is an unexpected answer. */
+export const NoContentSchema = z.undefined()
+
 /**
  * The example: whose absence it is about, on which date (the board's default day), and how far it has got, for the
  * "Kokeile näin" hint.

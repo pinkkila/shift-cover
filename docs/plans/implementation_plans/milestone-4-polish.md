@@ -119,14 +119,15 @@ without one, all its boxes).
 
 ### Step 3 – Frontend: "Nollaa demo"
 
-- [ ] `pnpm dlx shadcn@latest add alert-dialog --dry-run`, and installed only if it adds no npm package
-  (decision 8). Its English labels become Finnish.
-- [ ] `dialog=reset` in `url-state.ts`: it opens on either view, and Muutosloki keeps it in its URL while it still
+- [x] `pnpm dlx shadcn@latest add alert-dialog --dry-run`, and installed only if it adds no npm package
+  (decision 8). It added only `alert-dialog.tsx` (its one dependency, `cn`, was already installed), and it has no
+  English labels to translate.
+- [x] `dialog=reset` in `url-state.ts`: it opens on either view, and Muutosloki keeps it in its URL while it still
   drops every other dialog.
-- [ ] `useResetDemo()`: the POST, then every query fetched again.
-- [ ] The header button and the confirmation, with "Nollataan…" while the reset runs, the toast after it, and the
+- [x] `useResetDemo()`: the POST, then every query fetched again.
+- [x] The header button and the confirmation, with "Nollataan…" while the reset runs, the toast after it, and the
   errors of decision 8.
-- [ ] **Vitest:** the reset dialog's URL on both views, and the other dialogs still dropped on Muutosloki.
+- [x] **Vitest:** the reset dialog's URL on both views, and the other dialogs still dropped on Muutosloki.
 - [ ] **Done when:** in the browser at both widths and on both views: the confirmation → the reset → the hint's
   first text and an empty Muutosloki. Back on the confirmation closes it and resets nothing.
 

@@ -6,13 +6,14 @@ import { parseIsoDate } from "@/lib/dates"
 
 /**
  * An open dialog: `?visit=41`, `?dialog=absence`, `?dialog=example` (the absence dialog filled in for the example),
- * or `?dialog=message` after a change.
+ * `?dialog=message` after a change, or `?dialog=reset` (the "Nollaa demo" confirmation).
  */
 export type Dialog =
   | { kind: "visit"; visitId: number }
   | { kind: "absence" }
   | { kind: "example" }
   | { kind: "message" }
+  | { kind: "reset" }
 
 /** Päivänäkymä, or Muutosloki with `?view=log`. */
 export type View = "board" | "log"
@@ -54,7 +55,11 @@ function viewFrom(params: URLSearchParams): View {
 }
 
 function dialogFrom(params: URLSearchParams): Dialog | null {
-  // The dialogs belong to the board: in Muutosloki their parameters open nothing, and are dropped.
+  // "Nollaa demo" is in the header, so its confirmation opens on either view.
+  if (params.get("dialog") === "reset") {
+    return { kind: "reset" }
+  }
+  // The other dialogs belong to the board: in Muutosloki their parameters open nothing, and are dropped.
   if (viewFrom(params) === "log") {
     return null
   }
@@ -135,9 +140,18 @@ export function openVisit(
 }
 
 export function openAbsenceDialog(href: string): HistoryStep {
+  return pushDialog(href, "absence")
+}
+
+/** "Nollaa demo" asks first. Its confirmation opens on the view where the button was pressed, the board or the log. */
+export function openResetDialog(href: string): HistoryStep {
+  return pushDialog(href, "reset")
+}
+
+function pushDialog(href: string, dialog: string): HistoryStep {
   return {
     kind: "push",
-    url: withParams(href, { dialog: "absence", visit: null }),
+    url: withParams(href, { dialog, visit: null }),
     state: DIALOG_ENTRY,
   }
 }

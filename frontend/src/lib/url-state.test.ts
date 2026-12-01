@@ -8,6 +8,7 @@ import {
   isDialogEntry,
   openAbsenceDialog,
   openExample,
+  openResetDialog,
   openVisit,
   readUrlState,
   showDay,
@@ -46,6 +47,13 @@ describe("reading the URL", () => {
     expect(readUrlState("?view=log&dialog=absence").dialog).toBeNull()
     expect(readUrlState("?view=log&dialog=example").dialog).toBeNull()
   })
+
+  it.each(["?dialog=reset", "?view=log&dialog=reset"])(
+    'reads the "Nollaa demo" confirmation on either view: %s',
+    (search) => {
+      expect(readUrlState(search).dialog).toEqual({ kind: "reset" })
+    }
+  )
 
   it("reads the absence dialog", () => {
     expect(readUrlState("?dialog=absence").dialog).toEqual({ kind: "absence" })
@@ -143,6 +151,31 @@ describe("opening a dialog", () => {
   it("sets the scenario date for the example even when the URL had none", () => {
     expect(openExample(BASE, null, "2026-12-01")[1]).toMatchObject({
       url: `${BASE}?date=2026-12-01&dialog=example`,
+    })
+  })
+
+  it.each([
+    ["the board", "?date=2026-11-30"],
+    ["Muutosloki", "?date=2026-11-30&view=log"],
+  ])(
+    'pushes the "Nollaa demo" confirmation as a marked entry on %s',
+    (_, search) => {
+      expect(openResetDialog(`${BASE}${search}`)).toEqual({
+        kind: "push",
+        url: `${BASE}${search}&dialog=reset`,
+        state: DIALOG_ENTRY,
+      })
+    }
+  )
+
+  it("closes the confirmation in Muutosloki like on the board, and stays in the log", () => {
+    const open = `${BASE}?date=2026-11-30&view=log&dialog=reset`
+
+    expect(closeDialog(open, DIALOG_ENTRY)).toEqual({ kind: "back" })
+    expect(closeDialog(open, null)).toEqual({
+      kind: "replace",
+      url: `${BASE}?date=2026-11-30&view=log`,
+      state: null,
     })
   })
 })
@@ -304,6 +337,8 @@ describe("dropping a dialog parameter that opens nothing", () => {
     "?dialog=absence",
     "?dialog=example",
     "?dialog=message",
+    "?dialog=reset",
+    "?date=2026-11-30&view=log&dialog=reset",
   ])("leaves %s alone", (search) => {
     expect(dropInvalidDialog(`${BASE}${search}`, null)).toBeNull()
   })

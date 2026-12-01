@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { z } from "zod"
 
 import { ApiError, apiFetch } from "@/api/client"
-import { ScenarioSchema } from "@/api/schemas"
+import { NoContentSchema, ScenarioSchema } from "@/api/schemas"
 
 const SCENARIO = {
   cleanerId: 15,
@@ -53,6 +53,14 @@ describe("apiFetch", () => {
     await expect(
       apiFetch("/api/demo/scenario", ScenarioSchema)
     ).resolves.toEqual(SCENARIO)
+  })
+
+  it("resolves a 204 with no body", async () => {
+    respondWith(new Response(null, { status: 204 }))
+
+    await expect(
+      apiFetch("/api/demo/reset", NoContentSchema, { method: "POST" })
+    ).resolves.toBeUndefined()
   })
 
   it("turns a ProblemDetail into an ApiError with its code, detail, errorId and errors", async () => {

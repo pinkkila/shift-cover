@@ -76,6 +76,9 @@ const actions = {
   openAbsenceDialog() {
     apply([urlState.openAbsenceDialog(location.href)])
   },
+  openResetDialog() {
+    apply([urlState.openResetDialog(location.href)])
+  },
   /** "Aloita esimerkki": the absence dialog filled in for the example, on the scenario date. */
   openExample(scenarioDate: string) {
     apply(urlState.openExample(location.href, history.state, scenarioDate))
