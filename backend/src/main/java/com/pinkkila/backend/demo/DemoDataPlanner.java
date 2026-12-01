@@ -30,8 +30,9 @@ import java.util.Set;
  *
  * <p>The schedule is a two-week template of ten template days (weekday × week parity). The scenario day is
  * hand-written ({@link ScenarioDay}). On the other nine, each cleaner gets customers in their own postal areas,
- * one after another, and every placement must pass {@link ScheduleRules} against the day built so far. The
- * contracts are then turned into visits by {@link DemoVisitPlanner}.
+ * one after another, and every placement must pass {@link ScheduleRules} against the day built so far, except on
+ * the cleaner's days without regular customers. The contracts are then turned into visits by
+ * {@link DemoVisitPlanner}.
  */
 final class DemoDataPlanner {
 
@@ -45,8 +46,11 @@ final class DemoDataPlanner {
             DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY);
     private static final List<Integer> BOTH_PARITIES = List.of(0, 1);
     /** How often a day's first slot holds a WEEKLY contract (never on the scenario weekday). */
-    private static final double WEEKLY_SHARE = 0.85;
-    private static final double THIRD_VISIT_SHARE = 0.4;
+    private static final double WEEKLY_SHARE = 0.8;
+    /** How often a full-timer's day gets a third visit, so the daily maximum still blocks someone on its own. */
+    private static final double THIRD_VISIT_SHARE = 0.15;
+    /** How often a part-timer's day gets a second visit. */
+    private static final double PART_TIME_SECOND_VISIT_SHARE = 0.3;
     private static final int MIN_DURATION = 90;
     private static final double DOG_SHARE = 0.2;
     private static final double CAT_SHARE = 0.15;
@@ -104,8 +108,14 @@ final class DemoDataPlanner {
                 ContractFrequency.BIWEEKLY, LocalTime.parse(visit.start()), visit.durationMinutes());
     }
 
-    /** Both template days of one weekday for one cleaner: an optional WEEKLY first slot, then BIWEEKLY visits. */
+    /**
+     * Both template days of one weekday for one cleaner: an optional WEEKLY first slot, then BIWEEKLY visits. None on
+     * the cleaner's day without regular customers.
+     */
     private void planWeekday(DemoCleaner cleaner, DayOfWeek weekday) {
+        if (cleaner.daysWithoutRegularCustomers().contains(weekday)) {
+            return;
+        }
         boolean scenarioWeekday = weekday == scenarioDate.getDayOfWeek();
         if (!scenarioWeekday && random.nextDouble() < WEEKLY_SHARE) {
             tryPlace(cleaner, weekday, BOTH_PARITIES, ContractFrequency.WEEKLY);
@@ -114,11 +124,12 @@ final class DemoDataPlanner {
             if (scenarioWeekday && parity == 0) {
                 continue; // The hand-written scenario day.
             }
-            // Full-time 2-3 visits (a third one on 40 % of the days), part-time 1-2. Tuned so the data lands near
-            // the plan's targets: about 120 customers, 72 visits a week and a load of about 73 %.
+            // On a day with regular customers: full-time two (sometimes three), part-time one (sometimes two). The
+            // rest of the calendar is room for one-off cleanings and tuuraus, which SubstituteAvailabilityTests
+            // checks.
             int target = cleaner.isFullTime()
                     ? 2 + (random.nextDouble() < THIRD_VISIT_SHARE ? 1 : 0)
-                    : 1 + random.nextInt(2);
+                    : 1 + (random.nextDouble() < PART_TIME_SECOND_VISIT_SHARE ? 1 : 0);
             while (visits(cleaner.key(), weekday, parity).size() < target
                     && tryPlace(cleaner, weekday, List.of(parity), ContractFrequency.BIWEEKLY)) {
                 // Placed one more.
@@ -154,9 +165,13 @@ final class DemoDataPlanner {
         return false;
     }
 
+    /**
+     * On an empty day, the first visit starts somewhere in the first third of the working day (8.00-11.00 for a
+     * full-timer), so not every morning is booked. After that, each visit starts right after the travel and the
+     * break.
+     */
     private int nextStartMinute(DemoCleaner cleaner, DayOfWeek weekday, List<Integer> parities, GeoPoint location) {
-        int firstStart = cleaner.workStart().toSecondOfDay() / 60 + 15 * random.nextInt(5);
-        int start = firstStart;
+        int start = -1; // No visit yet on these days.
         for (int parity : parities) {
             List<PlannedVisit> day = visits(cleaner.key(), weekday, parity);
             if (!day.isEmpty()) {
@@ -166,7 +181,13 @@ final class DemoDataPlanner {
                 start = Math.max(start, roundUpToQuarter(arrival));
             }
         }
-        return start;
+        return start >= 0 ? start : firstStartMinute(cleaner);
+    }
+
+    private int firstStartMinute(DemoCleaner cleaner) {
+        int workStart = cleaner.workStart().toSecondOfDay() / 60;
+        int firstThird = (cleaner.workEnd().toSecondOfDay() / 60 - workStart) / 3;
+        return workStart + 15 * random.nextInt(firstThird / 15 + 1);
     }
 
     private boolean fits(DemoCleaner cleaner, DayOfWeek weekday, List<Integer> parities, LocalTime start,

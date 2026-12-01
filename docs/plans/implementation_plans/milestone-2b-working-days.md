@@ -7,9 +7,10 @@ the main plan wins and this file is corrected.
 ## Goal
 
 The demo's working days follow the working facts adopted as the demo's assumptions: weekdays 8–17, about two
-regular visits a day, and a 30-minute break between two visits. Regular customers don't fill a calendar; the free
-time is room for one-off cleanings and tuuraus. When any cleaner is absent, most of their visits then get a
-tuuraaja, often more than one, so the ranking shows. Aino's scenario keeps all four branches, including "nobody".
+visits a day, and a 30-minute break between two visits. A calendar is regular customers, filled with one-off
+cleanings as needed; the free time is room for one-off cleanings and tuuraus. When any cleaner is absent, most of
+their visits then get a tuuraaja, often more than one, so the ranking shows. Aino's scenario keeps all four
+branches, including "nobody".
 
 **Why:** trying the deployed milestone 2 off-script, "Yksikään siivooja ei voi tuurata tätä käyntiä." was the
 usual answer. Measured on 2026-12-01 with every cleaner absent on every weekday of the next four weeks (296
@@ -21,9 +22,9 @@ matters more than the total.
 **Done when**
 
 - [ ] `./gradlew test` and `pnpm lint && pnpm typecheck && pnpm test && pnpm build` pass locally and in CI.
-- [ ] `SubstituteAvailabilityTests` passes: 60–80 % of an absent cleaner's visits have a tuuraaja, and at least
-  25 % have two or more.
-- [ ] `DemoScenarioTests` shows Aino's four branches in the reviewer's order.
+- [x] `SubstituteAvailabilityTests` passes: 75–90 % of an absent cleaner's visits have a tuuraaja, and at least
+  30 % have two or more.
+- [x] `DemoScenarioTests` shows Aino's four branches in the reviewer's order.
 - [ ] On the deployed demo, reporting some other cleaner absent usually gives ranked suggestions.
 
 ## In and out
@@ -37,15 +38,15 @@ modelled; the README lists them as known simplifications.
 
 ## Decisions
 
-All approved on 2026-12-01. Decision 6 was revised the same day, in step 1.
+All approved on 2026-12-01. Decision 6 was revised the same day in step 1, and decisions 4 and 5 in step 2.
 
 | # | Decision | Why |
 |---|----------|-----|
 | 1 | The demo's assumptions: working hours sit between 8 and 17 on weekdays, a cleaner has about two regular visits a day, and the free time is room for one-off cleanings and tuuraus. | A real calendar isn't filled with regular customers; the room left is what makes tuuraus possible. With only 7 cleaners, the demo is a slice of a bigger company, so the room has to be in the data. |
 | 2 | Between two visits a cleaner needs the travel time plus a **30-minute break**. It is part of `OVERLAP` ("Päällekkäin toisen käynnin kanssa (matka-aika ja tauko mukaan lukien)"), not a new code. The break isn't working time, so `maxMinutesPerDay` doesn't count it. One constant in `ScheduleRules`, which the generator uses too. | A break between visits is always reserved. Lunch isn't travel, so they add up. One code keeps the blocked list short: the supervisor needs "busy then", not which part of the gap was missing. Milestone 3's slot finder gets the break through the rules. |
 | 3 | Working hours: the five full-timers 8–17 (450 min); Fanni 8–14 and Greta 11–17 (300 min). | Hours are agreed per person, inside 8–17. The two part-timers cover the morning and the afternoon, so one of them is often free when a visit opens, and `OUTSIDE_WORKING_HOURS` still fires on its own. |
-| 4 | The generator: full-timers get two regular visits a day, a third on about 15 % of days; part-timers one, a second on some days. A day's first visit starts between 8.00 and about 11.00. After a visit comes the travel plus the break, rounded up to 15 minutes. | About two visits a day on average. The occasional third visit lets `MAX_MINUTES_EXCEEDED` fire on its own. Spread start times leave some mornings free, and the packed mornings were the main blocker. |
-| 5 | The target, pinned by a pure test: with every cleaner absent in turn on every weekday of the next four weeks, 60–80 % of their visits have at least one tuuraaja and at least 25 % have two or more, and every hard rule still blocks someone somewhere. The generator is tuned only within decisions 1–4, never by loosening the rules. If they can't reach 60 %, I stop and ask. | The core feature works off-script, the ranking shows, and "nobody" stays a real case that milestone 3's reschedule answers. Like the other demo targets, a range a test checks. |
+| 4 | The generator: a full-timer has one weekday and a part-timer two without regular customers (part-timers have regular customers on three days), on a rota in `DemoTables` that gives every weekday at least one. On the other days, full-timers get two regular visits, a third on about 15 % of days; part-timers one, a second on about 30 %. A day's first visit starts in the first third of the working day (8.00–11.00 for a full-timer). After a visit comes the travel plus the break, rounded up to 15 minutes. About 80 % of the contracts stay `BIWEEKLY`. | A calendar is regular customers, filled with one-off cleanings as needed, so a day without regular customers is a normal calendar day, and it's where tuuraus fits. Part-timers with hours as they wish are the natural tuuraaja pool. That is about 1.5 regular visits a day; with the one-off cleanings, which aren't modelled, about two. The occasional third visit lets `MAX_MINUTES_EXCEEDED` fire on its own. **Revised in step 2:** the first version (two regular visits every day, no free days) gave a tuuraaja for only 6–15 % of visits, and lighter days alone (45–55 % load) 19–33 %. An open visit needs its tuuraaja free for about 3.5–4 hours around it, and every cleaner's first visit is in the morning, so only whole free days give the room. |
+| 5 | The target, pinned by a pure test: with every cleaner absent in turn on every weekday of the next four weeks, 75–90 % of their visits have at least one tuuraaja and at least 30 % have two or more, and every hard rule still blocks someone somewhere. The generator is tuned only within decisions 1–4, never by loosening the rules. **Revised in step 2** from 60–80 % and 25 %, to what the realistic structure of decision 4 gives (84–89 % and 34–43 %). | The core feature works off-script, the ranking shows, and "nobody" stays a real case (10–25 %) that milestone 3's reschedule answers. Like the other demo targets, a range a test checks. Pushing the share under 80 % would only mean heavier days elsewhere: a third visit on 40 % of days barely moved it (82–86 %) and cut the two-or-more share to 15–28 %. |
 | 6 | Aino's scenario day is re-tuned to the break and the new hours: four 90-minute visits and the four branches in the reviewer's order, but visits 3 and 4 swap places compared with decision 13 of milestone 2. Visit 3 now has nobody (it stays open), and visit 4 is the max-minutes branch: Carita is closer but would go over her 450 minutes, so Eero, farther away, takes it. | Her four visits make the busiest day in the demo on purpose, and the scenario is what a reviewer tries first. A full-timer reaches 450 working minutes only with a day of long visits, and with the travel and the break between every two visits, such a day can take one more visit only at its start or its end. A search over every own day of 2–3 visits (1.5–3 h each) confirmed it: the max-minutes branch can't be in the middle of the day, and Aino's third visit can't start before about 12.30. The reviewer's run now also ends on a success. |
 
 ## Step order
@@ -87,11 +88,21 @@ review before I go on, and after every step the relevant checks pass.
 
 ### Step 2 – Tuuraaja availability: the test, then the generator
 
-- [ ] `SubstituteAvailabilityTests` (pure, no Spring) of decision 5. First run against the generator as it is,
+- [x] `SubstituteAvailabilityTests` (pure, no Spring) of decision 5. First run against the generator as it is,
   and the result reported (before this milestone: 14 % and 3 %).
-- [ ] The generator of decision 4, tuned until the test passes.
-- [ ] `DemoDataServiceTests`' ranges (visits a week, load, customers) set to the measured result, and the main
-  plan's numbers corrected to it.
+    - Against the generator after step 1: 8–12 % depending on the weekday. With the first version of decision 4:
+      6–15 %. That is why decisions 4 and 5 were revised.
+    - It runs for seven "todays", like the planner's tests, so every scenario weekday and both weekend cases are
+      covered.
+- [x] The generator of decision 4, tuned until the test passes: 84–89 % with a tuuraaja and 34–43 % with two or
+  more. The weekly share went back up (`WEEKLY_SHARE` 0.8) to keep about 80 % of the contracts `BIWEEKLY`.
+    - The rota is data in `DemoTables` (each cleaner's `daysWithoutRegularCustomers`), and `DemoTablesTests`
+      checks it: one day for a full-timer, two for a part-timer, every weekday covered. `DemoDataPlannerTests`
+      expects exactly the working template days.
+- [x] `DemoDataServiceTests`' ranges (visits a week, load, customers) set to the measured result, and the main
+  plan's numbers corrected to it: 84–92 customers, 51.5–54 visits a week and a load of about 0.5, so the ranges
+  are 75–100, 45–60 and 0.45–0.60. The `BIWEEKLY` share (0.77–0.84) and the past visits by a substitute
+  (5.5–5.7 %) stay inside their old ranges.
 
 ### Step 3 – Redeploy and verify
 

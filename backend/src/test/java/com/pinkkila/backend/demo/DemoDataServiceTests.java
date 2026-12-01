@@ -106,11 +106,12 @@ class DemoDataServiceTests {
         int capacityPerWeek = 5 * written.cleaners().values().stream().mapToInt(Cleaner::maxMinutesPerDay).sum();
 
         assertThat(written.cleaners()).hasSize(7);
-        assertThat(written.customers()).as("customers").hasSizeBetween(110, 135);
+        // The main plan's targets since milestone 2b (measured: 84-92 customers, 51.5-54 visits a week, load 0.5).
+        assertThat(written.customers()).as("customers").hasSizeBetween(75, 100);
         assertThat((double) biweekly / written.contracts().size()).as("BIWEEKLY share").isBetween(0.75, 0.85);
-        assertThat(written.visits().size() / weeks).as("visits a week").isBetween(65.0, 80.0);
+        assertThat(written.visits().size() / weeks).as("visits a week").isBetween(45.0, 60.0);
         assertThat((double) bySubstitute / past.size()).as("past visits by a substitute").isBetween(0.04, 0.07);
-        assertThat(workingMinutes(written) / weeks / capacityPerWeek).as("load").isBetween(0.65, 0.80);
+        assertThat(workingMinutes(written) / weeks / capacityPerWeek).as("load").isBetween(0.45, 0.60);
     }
 
     /** Visit minutes plus the travel between consecutive visits, summed over every cleaner's every day. */

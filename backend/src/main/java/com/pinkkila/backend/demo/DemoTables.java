@@ -3,11 +3,18 @@ package com.pinkkila.backend.demo;
 import com.pinkkila.backend.cleaner.RestrictionType;
 import com.pinkkila.backend.scheduling.GeoPoint;
 
+import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 
+
+import static java.time.DayOfWeek.FRIDAY;
+import static java.time.DayOfWeek.MONDAY;
+import static java.time.DayOfWeek.THURSDAY;
+import static java.time.DayOfWeek.TUESDAY;
+import static java.time.DayOfWeek.WEDNESDAY;
 /** The fixed tables the demo data is generated from. Everything here is fictional except the postal areas. */
 final class DemoTables {
 
@@ -45,22 +52,26 @@ final class DemoTables {
      * Five full-time cleaners (450 min a day, 8-17) and two part-time ones (300). Hours are agreed per person inside
      * 8-17: Fanni works the mornings and Greta the afternoons, so one of them is often free when a visit opens.
      * Each serves the postal areas around their home, so travel stays short.
+     *
+     * <p>A calendar is regular customers, filled with one-off cleanings as needed. A full-timer has one weekday
+     * without regular customers and a part-timer two (regular customers on three days), on a rota that gives every
+     * weekday at least one: that free calendar time is where tuuraus fits.
      */
     static final List<DemoCleaner> CLEANERS = List.of(
             // The scenario cleaner: reporting her absence is the demo script.
-            cleaner(0, "Aino", "Laaksonen", "00610", "08:00", "17:00", 450, Set.of(),
+            cleaner(0, "Aino", "Laaksonen", "00610", "08:00", "17:00", 450, Set.of(), Set.of(MONDAY),
                     "00610", "00560", "00550", "00600"),
-            cleaner(1, "Bea", "Lindholm", "00530", "08:00", "17:00", 450, Set.of(),
+            cleaner(1, "Bea", "Lindholm", "00530", "08:00", "17:00", 450, Set.of(), Set.of(TUESDAY),
                     "00530", "00510", "00500", "00550"),
-            cleaner(2, "Carita", "Nyman", "00250", "08:00", "17:00", 450, Set.of(),
+            cleaner(2, "Carita", "Nyman", "00250", "08:00", "17:00", 450, Set.of(), Set.of(WEDNESDAY),
                     "00250", "00260", "00270", "00100"),
             cleaner(3, "Dani", "Korpela", "00200", "08:00", "17:00", 450, Set.of(RestrictionType.NO_CATS),
-                    "00200", "00180", "00330"),
+                    Set.of(THURSDAY), "00200", "00180", "00330"),
             cleaner(4, "Eero", "Hakala", "00580", "08:00", "17:00", 450, Set.of(RestrictionType.NO_DOGS),
-                    "00580", "00560", "00570", "00810"),
-            cleaner(5, "Fanni", "Rautio", "02100", "08:00", "14:00", 300, Set.of(),
+                    Set.of(FRIDAY), "00580", "00560", "00570", "00810"),
+            cleaner(5, "Fanni", "Rautio", "02100", "08:00", "14:00", 300, Set.of(), Set.of(MONDAY, WEDNESDAY),
                     "02100", "02150", "02200", "02600"),
-            cleaner(6, "Greta", "Sjöberg", "01300", "11:00", "17:00", 300, Set.of(),
+            cleaner(6, "Greta", "Sjöberg", "01300", "11:00", "17:00", 300, Set.of(), Set.of(TUESDAY, THURSDAY),
                     "01300", "01350", "00700"));
 
     /** Common Finnish first names for customers. None of them is a cleaner's name, so the board never mixes them. */
@@ -109,9 +120,9 @@ final class DemoTables {
 
     private static DemoCleaner cleaner(int key, String firstName, String lastName, String homeArea, String workStart,
                                        String workEnd, int maxMinutesPerDay, Set<RestrictionType> restrictions,
-                                       String... customerAreas) {
+                                       Set<DayOfWeek> daysWithoutRegularCustomers, String... customerAreas) {
         return new DemoCleaner(key, firstName, lastName, postalArea(homeArea), LocalTime.parse(workStart),
-                LocalTime.parse(workEnd), maxMinutesPerDay, restrictions,
+                LocalTime.parse(workEnd), maxMinutesPerDay, restrictions, daysWithoutRegularCustomers,
                 Arrays.stream(customerAreas).map(DemoTables::postalArea).toList());
     }
 

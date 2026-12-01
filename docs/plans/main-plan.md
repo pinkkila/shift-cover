@@ -749,22 +749,26 @@ only on hand-made visits.
 - 7 cleaners, Monday to Friday, with working hours between 8 and 17: five full-time (`maxMinutesPerDay` 450,
   8–17) and two part-time (300) whose hours sit inside that window, one 8–14 and one 11–17. Hours are agreed per
   person, and the two part-timers cover the morning and the afternoon.
-- About 105 customers on fictional streets in real Helsinki/Espoo/Vantaa postal areas, with coordinates inside
+- About 90 customers on fictional streets in real Helsinki/Espoo/Vantaa postal areas, with coordinates inside
   those areas. About 80 % of the contracts are `BIWEEKLY` (joka toinen viikko), the usual rhythm of recurring home
   cleaning, and the rest `WEEKLY`. Visits last 1.5–3 hours (90–180 min; a small flat takes 1.5 h), about 2 h 15 min
   on average.
-- **About two regular visits per cleaner per day:** full-timers two (a third on about 15 % of days, so the daily
-  maximum still blocks someone on its own), part-timers one (a second on some days). That gives about 65 visits a
-  week. A day's first visit starts between 8.00 and about 11.00, not always at the start of the working day, and
-  two visits always have the travel and the break between them.
-- **Room for tuuraus.** Regular customers don't fill a calendar: the free time is room for one-off cleanings (not
-  modelled here) and for tuuraus. The load is about 60 % of `maxMinutesPerDay`. Milestone 2's data showed why the
-  shape of the days matters more than the total: at 71 % load, with every day packed from the morning, only 14 %
-  of an absent cleaner's visits had a tuuraaja and 3 % had two or more options, because every morning was booked.
-  **Target:** with every cleaner absent in turn, 60–80 % of their visits have at least one tuuraaja and at least
-  25 % have two or more, so the ranking shows and "nobody" stays a real case. A test checks it (see Testing).
-  The numbers in this section are confirmed by milestone 2b.
-- Visits from six weeks back to four weeks ahead (about 650). The past visits are the history behind "has visited
+- **A calendar is regular customers, filled with one-off cleanings as needed.** A full-timer has one weekday and
+  a part-timer two without regular customers (part-timers have regular customers on three days), on a rota that
+  gives every weekday at least one. On the other days, full-timers have two regular visits (a third on about 15 %
+  of days, so the daily maximum still blocks someone on its own) and part-timers one (a second on about 30 %).
+  That is about 1.5 regular visits per cleaner per day; with the one-off cleanings, which aren't modelled here,
+  about two. About 53 visits a week. A day's first visit starts in the first third of the working day (8.00–11.00
+  for a full-timer), and two visits always have the travel and the break between them.
+- **Room for tuuraus.** The free calendar time is room for one-off cleanings and for tuuraus. The load is about
+  50 % of `maxMinutesPerDay`. Milestone 2b measured why it takes whole free days, not just a lighter load: an open
+  visit needs its tuuraaja free for about 3.5–4 hours around it (the visit, plus travel and a break on both
+  sides), and every cleaner's first visit is in the morning. At 71 % load and every day packed from the morning,
+  only 14 % of an absent cleaner's visits had a tuuraaja and 3 % had two or more options; with lighter days alone
+  (45–55 % load), 20–33 %; with the days without regular customers, 84–89 % and 34–43 %.
+  **Target:** with every cleaner absent in turn, 75–90 % of their visits have at least one tuuraaja and at least
+  30 % have two or more, so the ranking shows and "nobody" stays a real case. A test checks it (see Testing).
+- Visits from six weeks back to four weeks ahead (about 540). The past visits are the history behind "has visited
   this customer before". About 5 % of them were done by a substitute, so cleaners other than the regular one have
   history too.
 - Fictional names only, obviously fake phone numbers and no email addresses. No real addresses or people.
@@ -902,7 +906,7 @@ README.md           in Finnish
       break between visits don't;
     - the break rule: two visits need the travel plus 30 minutes between them, whichever comes first in the day;
     - **tuuraaja availability** (on the planned demo data): with every cleaner absent in turn on every weekday of
-      the next four weeks, 60–80 % of their visits have at least one tuuraaja and at least 25 % have two or more,
+      the next four weeks, 75–90 % of their visits have at least one tuuraaja and at least 30 % have two or more,
       and every hard rule still blocks someone somewhere;
     - the message templates: each of the four variants, and none of them contains an `AbsenceType` name or label;
     - the ranker's blocker codes and the checks' violation codes are the same for the same input.
@@ -1035,9 +1039,9 @@ README.md           in Finnish
    rules from milestone 1) and the action checks -> open visits panel + visit dialog with suggestions -> reassign
    with validation and 422/409 handling. `DemoScenarioTests` starts here.
 
-   **Then, before milestone 3 (2b): realistic working days.** The working hours 8–17, about two regular visits a
-   day and the break between visits, in the rules and the generator, so that an absence usually has a tuuraaja;
-   Aino's scenario day re-tuned. See `implementation_plans/milestone-2b-working-days.md`.
+   **Then, before milestone 3 (2b): realistic working days.** The working hours 8–17, the break between visits
+   and days without regular customers, in the rules and the generator, so that an absence usually has a
+   tuuraaja; Aino's scenario day re-tuned. See `implementation_plans/milestone-2b-working-days.md`.
 3. **No-substitute path and the normal workflow:** slot finder (TDD) + reschedule options + reschedule (the same
    dialog moves any visit from the board), cancel with confirmation; the four message variants + "Kopioi viesti";
    change log view.
@@ -1086,7 +1090,9 @@ Below that, for readers who want more:
     - one cleaner per visit: työparit aren't modelled;
     - an absence is at most 14 days; a longer one would change the contract's vakiosiivooja, which is out of scope;
     - working days are Monday to Friday, and working hours sit between 8 and 17;
-    - a cleaner has about two regular visits a day; the free time is room for one-off cleanings and tuuraus;
+    - a cleaner has about two visits a day: regular customers on about 1.5 of them, and one-off cleanings (not
+      modelled) fill the rest; full-timers have one weekday and part-timers two without regular customers, and that
+      free calendar time is where tuuraus fits;
     - two visits always have a 30-minute break between them, after the travel, and the break isn't working time;
     - recurring visits are weekly or every other week; visits once a month and one-off cleanings aren't
       modelled;

@@ -27,10 +27,10 @@ class DemoDataPlannerTests {
             "2026-12-06"})
     void everyVisitOnEveryTemplateDayPassesTheScheduleRules(LocalDate today) {
         DemoData data = DemoDataPlanner.plan(today);
-        Map<TemplateDays.Day, List<TemplateDays.Placed>> days =
-                TemplateDays.of(data, DemoCalendar.scenarioDate(today));
+        LocalDate scenarioDate = DemoCalendar.scenarioDate(today);
+        Map<TemplateDays.Day, List<TemplateDays.Placed>> days = TemplateDays.of(data, scenarioDate);
 
-        assertThat(days).hasSize(70);
+        assertThat(days.keySet()).containsExactlyInAnyOrderElementsOf(workingTemplateDays(data, scenarioDate));
         days.forEach((day, placed) -> {
             DemoCleaner cleaner = data.cleaners().get(day.cleanerKey());
             for (TemplateDays.Placed visit : placed) {
@@ -74,6 +74,27 @@ class DemoDataPlannerTests {
                 .doesNotHaveDuplicates();
         assertThat(data.customers()).allSatisfy(customer ->
                 assertThat(DemoTables.STREET_PREFIXES).anyMatch(customer.streetAddress()::startsWith));
+    }
+
+    /**
+     * Every cleaner has visits on every template day except their days without regular customers. The hand-written
+     * scenario day has everyone.
+     */
+    private static List<TemplateDays.Day> workingTemplateDays(DemoData data, LocalDate scenarioDate) {
+        List<TemplateDays.Day> days = new ArrayList<>();
+        for (DemoCleaner cleaner : data.cleaners()) {
+            for (DayOfWeek weekday : List.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
+                    DayOfWeek.THURSDAY, DayOfWeek.FRIDAY)) {
+                for (int parity : List.of(0, 1)) {
+                    boolean scenarioDay = weekday == scenarioDate.getDayOfWeek() && parity == 0;
+                    if (scenarioDay || !cleaner.daysWithoutRegularCustomers().contains(weekday)) {
+                        days.add(new TemplateDays.Day(cleaner.key(),
+                                DemoCalendar.templateDate(scenarioDate, weekday, parity)));
+                    }
+                }
+            }
+        }
+        return days;
     }
 
 }

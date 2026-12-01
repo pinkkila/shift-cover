@@ -2,7 +2,9 @@ package com.pinkkila.backend.demo;
 
 import org.junit.jupiter.api.Test;
 
+import java.time.DayOfWeek;
 import java.time.LocalTime;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -24,6 +26,18 @@ class DemoTablesTests {
         });
         assertThat(DemoTables.CLEANERS.getFirst().firstName()).isEqualTo("Aino");
         assertThat(DemoTables.CLEANERS.getFirst().maxMinutesPerDay()).isEqualTo(450);
+    }
+
+    @Test
+    void fullTimersHaveOneWeekdayWithoutRegularCustomersPartTimersTwoAndEveryWeekdayHasSomeone() {
+        assertThat(DemoTables.CLEANERS).allSatisfy(cleaner -> assertThat(cleaner.daysWithoutRegularCustomers())
+                .as(cleaner.firstName())
+                .hasSize(cleaner.isFullTime() ? 1 : 2)
+                .allSatisfy(day -> assertThat(day.getValue()).isLessThanOrEqualTo(DayOfWeek.FRIDAY.getValue())));
+        // So that on any weekday someone has room for tuuraus.
+        assertThat(DemoTables.CLEANERS.stream().flatMap(cleaner -> cleaner.daysWithoutRegularCustomers().stream()))
+                .containsAll(List.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY,
+                        DayOfWeek.FRIDAY));
     }
 
     @Test
