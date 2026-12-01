@@ -283,9 +283,9 @@ step without one, all its boxes).
 
 ### Step 11 – Redeploy and verify milestone 2
 
-- [ ] Merge to `main` → CI publishes the image → pull and `up -d` on the server.
-- [ ] Do the demo on a phone and in a private window, and check the console is clean.
-- [ ] Then the "Done when" list at the top holds.
+- [x] Merge to `main` → CI publishes the image → pull and `up -d` on the server.
+- [x] Do the demo on a phone and in a private window, and check the console is clean.
+- [x] Then the "Done when" list at the top holds.
 
 ---
 

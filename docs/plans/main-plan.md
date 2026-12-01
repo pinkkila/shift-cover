@@ -539,8 +539,9 @@ record CancelVisitRequest(
     - `tsrange` (local wall-clock time), not `tstzrange`: a generated column needs an immutable expression, and
       wall-clock time is the right model for visits anyway.
     - The default `[)` bounds allow back-to-back visits (10–12 and 12–14). Cancelled visits don't block anything.
-    - It covers overlap only. Travel buffers and max hours depend on locations and totals, so they stay in
-      `ScheduleRules`. The service is the main check; the constraint is the safety net for races and bugs.
+    - It covers overlap only. Travel buffers, the break between visits and max hours depend on locations and
+      totals, so they stay in `ScheduleRules`. The service is the main check; the constraint is the safety net
+      for races and bugs.
     - A violation (SQLSTATE `23P01`) arrives as a `DataIntegrityViolationException` and becomes 409
       `SCHEDULE_CONFLICT`.
 
@@ -622,12 +623,12 @@ can see *why* someone isn't an option.
 
 1. `CLEANER_ABSENT`: an absence covers the date. Shown as "Poissa", without the type.
 2. `OVERLAP`: time overlap with their own visits, including travel time from the previous visit and to the next
-   one.
+   one, and the 30-minute break between two visits (see below).
 3. `OUTSIDE_WORKING_HOURS`: outside their working hours, or not a weekday.
 4. `MAX_MINUTES_EXCEEDED`: the day's working time would exceed `maxMinutesPerDay`. Working time is the visit
    minutes plus the travel time between consecutive visits (the same travel time as in `OVERLAP`, buffer
    included), because travel between customers is working time. The trip from home to the first visit and back
-   home is not counted.
+   home is not counted, and neither is the break between visits.
 5. `PET_RESTRICTION`: a work restriction conflicts with the customer's pets (e.g. `NO_DOGS` and the customer has
    a dog).
 
@@ -646,6 +647,11 @@ the key.
 
 **Travel time:** haversine distance × 1.3 road factor at 25 km/h + 10 min buffer. Simple, deterministic,
 documented, and replaceable later with a routing API.
+
+**Break between visits:** after the travel, two visits of a cleaner always have a 30-minute break between them
+(lunch). It is a break, not working time, so `maxMinutesPerDay` doesn't count it. It is part of `OVERLAP`
+("Päällekkäin toisen käynnin kanssa (matka-aika ja tauko mukaan lukien)"), so the supervisor sees one reason:
+the cleaner is busy then.
 
 **Slot finder (reschedule options):** `SlotFinder.find(visit, regularCleaner, context, fromDate, days)`, also a
 pure function.
@@ -740,17 +746,25 @@ would add a tenant column to every table, query and constraint):
 **Size and realism.** The board must look like a real working day, and the hard rules must fire on their own, not
 only on hand-made visits.
 
-- 7 cleaners: five full-time (`maxMinutesPerDay` 450) and two part-time (300), working hours between 7:30 and
-  16:30, Monday to Friday.
-- About 120 customers on fictional streets in real Helsinki/Espoo/Vantaa postal areas, with coordinates inside
+- 7 cleaners, Monday to Friday, with working hours between 8 and 17: five full-time (`maxMinutesPerDay` 450,
+  8–17) and two part-time (300) whose hours sit inside that window, one 8–14 and one 11–17. Hours are agreed per
+  person, and the two part-timers cover the morning and the afternoon.
+- About 105 customers on fictional streets in real Helsinki/Espoo/Vantaa postal areas, with coordinates inside
   those areas. About 80 % of the contracts are `BIWEEKLY` (joka toinen viikko), the usual rhythm of recurring home
   cleaning, and the rest `WEEKLY`. Visits last 1.5–3 hours (90–180 min; a small flat takes 1.5 h), about 2 h 15 min
-  on average. That gives about 72 visits a week: about 2 per cleaner per day, 3 on some days.
-- **Load about 70–75 %.** Visit and travel minutes come to about 10,400 a week, against 14,250 minutes of
-  capacity (`maxMinutesPerDay` over five days), so about 73 %. The slack is deliberate: at about 88 %, a reviewer
-  who reports some other cleaner absent would see almost every substitute blocked, and the ranker would look
-  broken.
-- Visits from six weeks back to four weeks ahead (about 720). The past visits are the history behind "has visited
+  on average.
+- **About two regular visits per cleaner per day:** full-timers two (a third on about 15 % of days, so the daily
+  maximum still blocks someone on its own), part-timers one (a second on some days). That gives about 65 visits a
+  week. A day's first visit starts between 8.00 and about 11.00, not always at the start of the working day, and
+  two visits always have the travel and the break between them.
+- **Room for tuuraus.** Regular customers don't fill a calendar: the free time is room for one-off cleanings (not
+  modelled here) and for tuuraus. The load is about 60 % of `maxMinutesPerDay`. Milestone 2's data showed why the
+  shape of the days matters more than the total: at 71 % load, with every day packed from the morning, only 14 %
+  of an absent cleaner's visits had a tuuraaja and 3 % had two or more options, because every morning was booked.
+  **Target:** with every cleaner absent in turn, 60–80 % of their visits have at least one tuuraaja and at least
+  25 % have two or more, so the ranking shows and "nobody" stays a real case. A test checks it (see Testing).
+  The numbers in this section are confirmed by milestone 2b.
+- Visits from six weeks back to four weeks ahead (about 650). The past visits are the history behind "has visited
   this customer before". About 5 % of them were done by a substitute, so cleaners other than the regular one have
   history too.
 - Fictional names only, obviously fake phone numbers and no email addresses. No real addresses or people.
@@ -771,7 +785,8 @@ The branches hold in the order a reviewer goes through them: giving visits 1–3
 after another, leaves each later branch as it was.
 
 Aino is full-time (450 min), and her own day must pass `ScheduleRules` too: four short visits close to each
-other, e.g. 120 + 90 + 90 + 90 = 390 min plus about 45 min of travel between them, 435 min in all.
+other, e.g. 120 + 90 + 90 + 90 = 390 min plus about 45 min of travel between them, 435 working minutes. With the
+three breaks it fills most of 8–17: the busiest day in the demo, on purpose.
 
 At least one of her visits has `AT_OFFICE` key handling, so the key information shows up in the suggestions.
 Every other cleaner has at least two visits that day. `DemoScenarioTests` checks all of this (see Testing).
@@ -881,7 +896,12 @@ README.md           in Finnish
     - the slot finder never returns today, weekends or the regular cleaner's absence days. With the `Clock` on a
       Saturday and Aino absent on Monday, it returns no Monday slot for Aino;
     - the absence range rule: an end before the start and a range over 14 days are rejected;
-    - the working-time rule: travel between visits counts towards `maxMinutesPerDay`, the trip from home doesn't;
+    - the working-time rule: travel between visits counts towards `maxMinutesPerDay`, the trip from home and the
+      break between visits don't;
+    - the break rule: two visits need the travel plus 30 minutes between them, whichever comes first in the day;
+    - **tuuraaja availability** (on the planned demo data): with every cleaner absent in turn on every weekday of
+      the next four weeks, 60–80 % of their visits have at least one tuuraaja and at least 25 % have two or more,
+      and every hard rule still blocks someone somewhere;
     - the message templates: each of the four variants, and none of them contains an `AbsenceType` name or label;
     - the ranker's blocker codes and the checks' violation codes are the same for the same input.
 - **Web layer (`@WebMvcTest`) for error handling:**
@@ -1012,6 +1032,10 @@ README.md           in Finnish
 2. **Core exception:** absence with a date range and `AbsenceType` -> flagged visits -> ranker (TDD, on the hard
    rules from milestone 1) and the action checks -> open visits panel + visit dialog with suggestions -> reassign
    with validation and 422/409 handling. `DemoScenarioTests` starts here.
+
+   **Then, before milestone 3 (2b): realistic working days.** The working hours 8–17, about two regular visits a
+   day and the break between visits, in the rules and the generator, so that an absence usually has a tuuraaja;
+   Aino's scenario day re-tuned. See `implementation_plans/milestone-2b-working-days.md`.
 3. **No-substitute path and the normal workflow:** slot finder (TDD) + reschedule options + reschedule (the same
    dialog moves any visit from the board), cancel with confirmation; the four message variants + "Kopioi viesti";
    change log view.
@@ -1059,7 +1083,11 @@ Below that, for readers who want more:
       system only shows where the key is;
     - one cleaner per visit: työparit aren't modelled;
     - an absence is at most 14 days; a longer one would change the contract's vakiosiivooja, which is out of scope;
-    - working days are Monday to Friday;
+    - working days are Monday to Friday, and working hours sit between 8 and 17;
+    - a cleaner has about two regular visits a day; the free time is room for one-off cleanings and tuuraus;
+    - two visits always have a 30-minute break between them, after the travel, and the break isn't working time;
+    - recurring visits are weekly or every other week; visits once a month and one-off cleanings aren't
+      modelled;
     - the daily maximum (`maxMinutesPerDay`) counts travel between visits as working time, but not the trip from
       home to the first visit;
     - one shared demo instead of per-visitor sandboxes.

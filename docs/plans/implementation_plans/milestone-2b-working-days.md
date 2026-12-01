@@ -1,0 +1,99 @@
+# Implementation plan: Milestone 2b – Realistic working days
+
+Status: **approved** (2026-12-01). The source of truth stays `docs/plans/main-plan.md`. This file only breaks the
+step between milestones 2 and 3 into small steps that can each be reviewed on their own. If the two ever disagree,
+the main plan wins and this file is corrected.
+
+## Goal
+
+The demo's working days follow the working facts adopted as the demo's assumptions: weekdays 8–17, about two
+regular visits a day, and a 30-minute break between two visits. Regular customers don't fill a calendar; the free
+time is room for one-off cleanings and tuuraus. When any cleaner is absent, most of their visits then get a
+tuuraaja, often more than one, so the ranking shows. Aino's scenario keeps all four branches, including "nobody".
+
+**Why:** trying the deployed milestone 2 off-script, "Yksikään siivooja ei voi tuurata tätä käyntiä." was the
+usual answer. Measured on 2026-12-01 with every cleaner absent on every weekday of the next four weeks (296
+visits): only 14 % had a tuuraaja and 3 % had two or more options. `OVERLAP` blocked 94 % of the candidate checks
+and `MAX_MINUTES_EXCEEDED` 67 %. The generator packed every day from the morning, as full as the rules allowed, so
+an open morning visit found everyone busy. The main plan's 73 % load was meant as slack, but the shape of the days
+matters more than the total.
+
+**Done when**
+
+- [ ] `./gradlew test` and `pnpm lint && pnpm typecheck && pnpm test && pnpm build` pass locally and in CI.
+- [ ] `SubstituteAvailabilityTests` passes: 60–80 % of an absent cleaner's visits have a tuuraaja, and at least
+  25 % have two or more.
+- [ ] `DemoScenarioTests` shows Aino's four branches in the reviewer's order.
+- [ ] On the deployed demo, reporting some other cleaner absent usually gives ranked suggestions.
+
+## In and out
+
+**In:** the break rule, the cleaners' working hours, the generator's day shape, Aino's scenario day re-tuned to
+them, and the tests and targets that pin all of it.
+
+**Out:** no database migration (the exclusion constraint stays the safety net for real overlaps), no frontend
+change (the timeline's 7–18 still fits 8–17), no new dependency. Visits once a month and one-off cleanings aren't
+modelled; the README lists them as known simplifications.
+
+## Decisions
+
+All approved on 2026-12-01.
+
+| # | Decision | Why |
+|---|----------|-----|
+| 1 | The demo's assumptions: working hours sit between 8 and 17 on weekdays, a cleaner has about two regular visits a day, and the free time is room for one-off cleanings and tuuraus. | A real calendar isn't filled with regular customers; the room left is what makes tuuraus possible. With only 7 cleaners, the demo is a slice of a bigger company, so the room has to be in the data. |
+| 2 | Between two visits a cleaner needs the travel time plus a **30-minute break**. It is part of `OVERLAP` ("Päällekkäin toisen käynnin kanssa (matka-aika ja tauko mukaan lukien)"), not a new code. The break isn't working time, so `maxMinutesPerDay` doesn't count it. One constant in `ScheduleRules`, which the generator uses too. | A break between visits is always reserved. Lunch isn't travel, so they add up. One code keeps the blocked list short: the supervisor needs "busy then", not which part of the gap was missing. Milestone 3's slot finder gets the break through the rules. |
+| 3 | Working hours: the five full-timers 8–17 (450 min); Fanni 8–14 and Greta 11–17 (300 min). | Hours are agreed per person, inside 8–17. The two part-timers cover the morning and the afternoon, so one of them is often free when a visit opens, and `OUTSIDE_WORKING_HOURS` still fires on its own. |
+| 4 | The generator: full-timers get two regular visits a day, a third on about 15 % of days; part-timers one, a second on some days. A day's first visit starts between 8.00 and about 11.00. After a visit comes the travel plus the break, rounded up to 15 minutes. | About two visits a day on average. The occasional third visit lets `MAX_MINUTES_EXCEEDED` fire on its own. Spread start times leave some mornings free, and the packed mornings were the main blocker. |
+| 5 | The target, pinned by a pure test: with every cleaner absent in turn on every weekday of the next four weeks, 60–80 % of their visits have at least one tuuraaja and at least 25 % have two or more, and every hard rule still blocks someone somewhere. The generator is tuned only within decisions 1–4, never by loosening the rules. If they can't reach 60 %, I stop and ask. | The core feature works off-script, the ranking shows, and "nobody" stays a real case that milestone 3's reschedule answers. Like the other demo targets, a range a test checks. |
+| 6 | Aino's scenario day is re-tuned to the break and the new hours, keeping decision 13 of milestone 2: four short visits, the four branches in the reviewer's order. | Her four visits make the busiest day in the demo on purpose, and the scenario is what a reviewer tries first. |
+
+## Step order
+
+The rule and the hours come first, with the scenario day, because the new rule breaks today's hand-written day
+(its visits are 15 minutes apart). Then the availability test and the generator. Each step is one commit that you
+review before I go on, and after every step the relevant checks pass.
+
+**Tracking:** tick a box when its item is done.
+
+---
+
+### Step 0 – Plans
+
+- [x] This file, and the main plan: the assumptions, the break rule, the targets, the tests, this step in the
+  milestones and the README's assumptions.
+
+### Step 1 – The break rule and the working hours (TDD), with the scenario day re-tuned
+
+- [ ] **Tests first** (`ScheduleRulesTests`): with the travel plus exactly 30 minutes between two visits they fit,
+  a minute less is `OVERLAP`, whichever comes first in the day; the break doesn't count towards
+  `maxMinutesPerDay`. The existing boundary tests follow the new rule.
+- [ ] `ScheduleRules`: the break constant, `OVERLAP` with travel plus the break, the message of decision 2. The
+  working minutes stay visit minutes plus travel.
+- [ ] `DemoTables`: the working hours of decision 3.
+- [ ] `DemoDataPlanner`: the next visit after the travel plus the break.
+- [ ] `ScenarioDay` re-tuned with a simulation of the rules first, as in milestone 2. `ScenarioDayTests` keep
+  checking the branches in order, and `DemoScenarioTests` the new reasons of visit 1. The rules win: if no layout
+  meets decision 6, I stop and ask.
+- [ ] If the step moves the generated data out of `DemoDataServiceTests`' ranges, the ranges move to the main
+  plan's new targets here; step 2 confirms them.
+
+### Step 2 – Tuuraaja availability: the test, then the generator
+
+- [ ] `SubstituteAvailabilityTests` (pure, no Spring) of decision 5. First run against the generator as it is,
+  and the result reported (before this milestone: 14 % and 3 %).
+- [ ] The generator of decision 4, tuned until the test passes.
+- [ ] `DemoDataServiceTests`' ranges (visits a week, load, customers) set to the measured result, and the main
+  plan's numbers corrected to it.
+
+### Step 3 – Redeploy and verify
+
+- [ ] Merge to `main` → CI publishes the image → pull and `up -d` on the server.
+- [ ] Off-script: report another cleaner's absence; most of their visits get suggestions, often ranked.
+- [ ] Aino's scenario still goes as the script says, on a phone and on desktop.
+
+---
+
+## Handed over to milestone 3
+
+- The slot finder gets the break through `ScheduleRules`, and its tests are written against the new day shape.
