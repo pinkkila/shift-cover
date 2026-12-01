@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import {
   addDays,
   formatDay,
+  formatDuration,
   formatShortDay,
   formatTime,
   isWeekend,
@@ -80,5 +81,15 @@ describe("formatting in Finnish", () => {
     ["00:00", "0.00"],
   ])("formats %s as %s", (time, formatted) => {
     expect(formatTime(time)).toBe(formatted)
+  })
+})
+
+describe("formatDuration", () => {
+  it.each([
+    ["08:30", "10:30", "2 h"],
+    ["10:45", "12:15", "1 h 30 min"],
+    ["12:00", "12:45", "45 min"],
+  ])("gives %s–%s as %s", (start, end, duration) => {
+    expect(formatDuration(start, end)).toBe(duration)
   })
 })

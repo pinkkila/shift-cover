@@ -247,21 +247,38 @@ step without one, all its boxes).
 
 ### Step 10 – Frontend: the visit dialog and reassign
 
-- [ ] Visit blocks, list rows, and the panel's rows and "Etsi tuuraaja" become buttons (at least 44 px high on the
+- [x] Visit blocks, list rows, and the panel's rows and "Etsi tuuraaja" become buttons (at least 44 px high on the
   phone) that open the visit dialog (decision 12).
-- [ ] A dialog on desktop, a full-height sheet on the phone: the customer and the time, the address, the key
+    - A panel row is one button: "Etsi tuuraaja" only looks like a button of its own, because a button can't hold
+      another and both would do the same.
+- [x] A dialog on desktop, a full-height sheet on the phone: the customer and the time, the address, the key
   handling and the pets, the notes.
-- [ ] Suggestions only where reassign is possible: an open visit or one with a tuuraaja, on a day that isn't
+    - The same Base UI dialog, placed full-height below 768 px, so it closes the same way everywhere. No `sheet`
+      component; `collapsible` (for the blocked list) added no npm package.
+    - The dialog also says whose visit it is ("Vakiosiivooja: Aino · Tuuraaja: Bea", or the Avoin/Peruttu badge),
+      because it can open from the panel, away from the cleaner's row.
+- [x] Suggestions only where reassign is possible: an open visit or one with a tuuraaja, on a day that isn't
   `past` (decision 8). Only then does the dialog call `/substitutes`, so a click on any other visit never gets a
   422 (Chrome logs every 4xx in the console, and step 11 checks that it's clean). The suggestions come with their
   reasons and "Valitse", and the blocked ones are collapsed ("Ei käytettävissä (3)") with their blockers. A visit
   with nobody eligible says so; reschedule and cancel come in milestone 3.
-- [ ] Other visits show information only: a past day adds "Mennyttä päivää ei voi muuttaa.", and a visit with its
+    - The key handling shows once above the suggestions, as what it means for a tuuraaja ("Tuuraaja hakee
+      vara-avaimen toimistolta."), not on every row.
+    - The suggestions aren't kept after the dialog closes (`gcTime: 0`), so a dialog never shows a stale list
+      first. If loading them fails, "Yritä uudelleen" refetches the board too: after a reset the visit is then
+      gone from it, and the dialog closes.
+- [x] Other visits show information only: a past day adds "Mennyttä päivää ei voi muuttaa.", and a visit with its
   regular cleaner shows nothing more until milestone 3 adds the move.
-- [ ] Reassign: the toast of decision 3, the board, the panel and the suggestions refetch.
-- [ ] Errors from the main plan: 409 → refetch and show the code's message in the dialog; 422 → the violations'
+- [x] Reassign: the toast of decision 3, the board, the panel and the suggestions refetch.
+    - The board and the panel are refetched before the dialog closes, so the visit is already on the tuuraaja's
+      row; the suggestions are fetched fresh at the next opening.
+- [x] Errors from the main plan: 409 → refetch and show the code's message in the dialog; 422 → the violations'
   messages; 404 → close, refetch and say the demo may have been reset; 500 → the toast with the `errorId`.
-- [ ] **Vitest:** the error → action mapping as a plain function (which errors refetch, close or only show a
+    - A 422 refetches too: the suggestions come from the same rules, so a broken rule means the screen was out of
+      date. A network error or a 400 only shows its message.
+    - Closing is idempotent while a Back is on its way: a 404 closes the dialog, and the refetched board then
+      drops the visit too (decision 12), so a second `history.back()` could otherwise leave the demo.
+- [x] **Vitest:** the error → action mapping as a plain function (which errors refetch, close or only show a
   message), and when the dialog asks for suggestions (status, tuuraaja, `past`).
 
 ### Step 11 – Redeploy and verify milestone 2

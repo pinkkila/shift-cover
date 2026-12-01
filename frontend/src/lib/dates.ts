@@ -92,6 +92,25 @@ export function formatTime(hhmm: string): string {
   )
 }
 
+/** "2 h", "1 h 30 min" or "45 min": how long a visit from `start` to `end` ("HH:mm", the same day) takes. */
+export function formatDuration(start: string, end: string): string {
+  const minutes = minuteOfDay(end) - minuteOfDay(start)
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  if (hours === 0) {
+    return `${rest} min`
+  }
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`
+}
+
+function minuteOfDay(hhmm: string): number {
+  const match = HH_MM.exec(hhmm)
+  if (!match) {
+    throw new Error(`Not an HH:mm time: ${hhmm}`)
+  }
+  return Number(match[1]) * 60 + Number(match[2])
+}
+
 /** For values that have already been validated, so an invalid one is a bug. */
 function requireIsoDate(isoDate: string): Date {
   const date = parseIsoDate(isoDate)

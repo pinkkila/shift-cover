@@ -45,7 +45,7 @@ endpoint, same rules), so the normal workflow costs almost nothing extra.
   the sections below).
 - No double booking: a Postgres exclusion constraint makes overlapping visits for the same cleaner impossible,
   even when two supervisors act at the same moment (see Validation, layer 3).
-- Optimistic locking: if two supervisors act at once, show a 409 "Tilanne muuttui, päivitä ehdotukset" message.
+- Optimistic locking: if two supervisors act at once, show a 409 "Tilanne muuttui, ehdotukset päivitettiin" message.
 - Playwright E2E tests for the two main flows, run locally at desktop and phone width.
 - Deployed HTTPS link and a `docker compose up` local start.
 
@@ -555,8 +555,8 @@ record CancelVisitRequest(
     - `errors[]` -> `form.setError(field, …)` so each message appears next to its field;
     - `code` -> a Finnish UI message from one mapping file (`errors.ts`);
     - 409 `VERSION_CONFLICT` or `SCHEDULE_CONFLICT` -> refetch the day board, the open visits and the suggestions,
-      and show the code's message ("Tilanne muuttui, päivitä ehdotukset" / "Siivoojalle ehdittiin juuri varata
-      toinen käynti samaan aikaan. Päivitä ehdotukset.");
+      and show the code's message ("Tilanne muuttui, ehdotukset päivitettiin" / "Siivoojalle ehdittiin juuri
+      varata toinen käynti samaan aikaan. Ehdotukset päivitettiin.");
     - 404 `NOT_FOUND` on a visit action -> refetch and say that the demo may have been reset;
     - 500 -> a toast with the `errorId`.
 - **XSS:** React escapes text by default, so the rules are:

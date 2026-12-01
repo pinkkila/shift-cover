@@ -9,6 +9,13 @@ import type { HistoryStep, UrlState } from "@/lib/url-state"
 
 const listeners = new Set<() => void>()
 
+/**
+ * A Back is on its way: until its popstate, the URL still shows the dialog. Closing again in that moment would go
+ * back twice and could leave the demo, e.g. when a failed action closes the dialog and the refetched board then
+ * no longer has the visit (decision 12), or when React's StrictMode runs an effect twice.
+ */
+let backPending = false
+
 function subscribe(listener: () => void): () => void {
   listeners.add(listener)
   window.addEventListener("popstate", listener)
@@ -33,6 +40,14 @@ function apply(steps: HistoryStep[]): void {
         break
       case "back":
         // The URL changes later, with a popstate event, which re-renders the readers.
+        backPending = true
+        window.addEventListener(
+          "popstate",
+          () => {
+            backPending = false
+          },
+          { once: true }
+        )
         window.history.back()
         break
     }
@@ -51,7 +66,9 @@ const actions = {
     apply([urlState.openAbsenceDialog(location.href)])
   },
   closeDialog() {
-    apply([urlState.closeDialog(location.href, history.state)])
+    if (!backPending) {
+      apply([urlState.closeDialog(location.href, history.state)])
+    }
   },
 }
 

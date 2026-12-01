@@ -1,19 +1,25 @@
 import { cn } from "cn"
 
-import type { DayBoard } from "@/api/schemas"
+import type { DayBoard, Visit } from "@/api/schemas"
 import { ABSENT_BADGE, visitBadge } from "@/board/badges"
 import { HOURS, SLOT_COUNT, timelineColumns } from "@/board/timeline-layout"
 import { Badge } from "@/components/ui/badge"
 import { formatTime } from "@/lib/dates"
 
 type BoardCleaner = DayBoard["cleaners"][number]
-type BoardVisit = BoardCleaner["visits"][number]
+type OpenVisit = (visit: Visit) => void
 
 /** A thin line at every full hour, behind the visits. */
 const HOUR_LINES = `repeating-linear-gradient(to right, var(--color-border) 0 1px, transparent 1px calc(100% / ${HOURS.length}))`
 
-/** The desktop board (768 px and wider): a row per cleaner on a 7:00-18:00 timeline. */
-export function Timeline({ board }: { board: DayBoard }) {
+/** The desktop board (768 px and wider): a row per cleaner on a 7:00-18:00 timeline. A visit opens its dialog. */
+export function Timeline({
+  board,
+  onOpenVisit,
+}: {
+  board: DayBoard
+  onOpenVisit: OpenVisit
+}) {
   return (
     <div className="hidden overflow-hidden rounded-lg border md:block">
       <div className="grid grid-cols-[8rem_1fr] bg-muted/50 text-xs text-muted-foreground">
@@ -30,13 +36,23 @@ export function Timeline({ board }: { board: DayBoard }) {
         </div>
       </div>
       {board.cleaners.map((cleaner) => (
-        <TimelineRow key={cleaner.id} cleaner={cleaner} />
+        <TimelineRow
+          key={cleaner.id}
+          cleaner={cleaner}
+          onOpenVisit={onOpenVisit}
+        />
       ))}
     </div>
   )
 }
 
-function TimelineRow({ cleaner }: { cleaner: BoardCleaner }) {
+function TimelineRow({
+  cleaner,
+  onOpenVisit,
+}: {
+  cleaner: BoardCleaner
+  onOpenVisit: OpenVisit
+}) {
   return (
     <div className="grid grid-cols-[8rem_1fr] border-t">
       <div className="flex items-center gap-2 px-3 py-2 text-sm font-medium">
@@ -53,38 +69,43 @@ function TimelineRow({ cleaner }: { cleaner: BoardCleaner }) {
         }}
       >
         {cleaner.visits.map((visit) => (
-          <VisitBlock key={visit.id} visit={visit} />
+          <VisitBlock key={visit.id} visit={visit} onOpen={onOpenVisit} />
         ))}
       </div>
     </div>
   )
 }
 
-function VisitBlock({ visit }: { visit: BoardVisit }) {
+function VisitBlock({ visit, onOpen }: { visit: Visit; onOpen: OpenVisit }) {
   const columns = timelineColumns(visit.startTime, visit.endTime)
   if (!columns) {
     return null
   }
   const badge = visitBadge(visit)
   const time = `${formatTime(visit.startTime)}–${formatTime(visit.endTime)}`
+  // A button holds only phrasing content, so the lines are spans.
   return (
-    <div
+    <button
+      type="button"
+      onClick={() => onOpen(visit)}
       className={cn(
-        "row-start-1 mx-px min-w-0 overflow-hidden rounded-md border bg-card px-1.5 py-1 text-xs shadow-xs",
+        "row-start-1 mx-px min-w-0 cursor-pointer overflow-hidden rounded-md border bg-card px-1.5 py-1 text-left text-xs shadow-xs outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50",
         visit.status === "CANCELLED" && "opacity-50"
       )}
       style={{ gridColumn: `${columns.start} / ${columns.end}` }}
       title={`${time} ${visit.customer.firstName} ${visit.customer.lastName}`}
     >
-      <div className="flex items-center gap-1">
+      <span className="flex items-center gap-1">
         <span className="truncate tabular-nums">{time}</span>
         {badge && (
           <Badge variant={badge.variant} className="h-4 px-1.5 text-[0.65rem]">
             {badge.label}
           </Badge>
         )}
-      </div>
-      <div className="truncate font-medium">{visit.customer.lastName}</div>
-    </div>
+      </span>
+      <span className="block truncate font-medium">
+        {visit.customer.lastName}
+      </span>
+    </button>
   )
 }

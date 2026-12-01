@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { petsLabel } from "@/lib/labels"
+import { keyHandlingLabel, keyHint, petsLabel } from "@/lib/labels"
 
 describe("petsLabel", () => {
   it.each([
@@ -14,4 +14,22 @@ describe("petsLabel", () => {
   it("says nothing for a home without pets", () => {
     expect(petsLabel([])).toBeNull()
   })
+})
+
+describe("key handling", () => {
+  it.each([
+    [
+      "AT_OFFICE",
+      "Avain toimistolla",
+      "Tuuraaja hakee vara-avaimen toimistolta.",
+    ],
+    ["CUSTOMER_HOME", "Asiakas kotona", "Asiakas avaa oven tuuraajalle."],
+    ["KEY_BOX", "Avainboksi", "Tuuraaja saa avainboksin koodin erikseen."],
+  ] as const)(
+    "names %s and what it means for a tuuraaja",
+    (type, label, hint) => {
+      expect(keyHandlingLabel(type)).toBe(label)
+      expect(keyHint(type)).toBe(hint)
+    }
+  )
 })

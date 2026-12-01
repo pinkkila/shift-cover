@@ -92,10 +92,39 @@ export const ScenarioSchema = z.object({
   date: isoDate,
 })
 
+/**
+ * The suggestions for a visit (`GET /api/visits/{id}/substitutes`): the eligible cleaners best first, each with
+ * their reasons, and the blocked ones with the rules that block them. The score stays on the server.
+ */
+export const SubstitutesSchema = z.object({
+  eligible: z.array(
+    z.object({
+      cleaner: CleanerNameSchema,
+      reasons: z.array(z.object({ code: z.string(), text: z.string() })),
+    })
+  ),
+  blocked: z.array(
+    z.object({
+      cleaner: CleanerNameSchema,
+      blockers: z.array(z.object({ code: z.string(), message: z.string() })),
+    })
+  ),
+})
+
+/** The 200 of `POST /api/visits/{id}/reassign`: the visit as it is now. */
+export const ReassignResponseSchema = z.object({
+  id: z.number().int(),
+  version: z.number().int().nonnegative(),
+  status: VisitSchema.shape.status,
+  assignedCleaner: CleanerNameSchema,
+})
+
 export type ProblemDetail = z.infer<typeof ProblemDetailSchema>
 export type Visit = z.infer<typeof VisitSchema>
 export type Pet = Visit["customer"]["pets"][number]
+export type KeyHandling = Visit["customer"]["keyHandling"]
 export type DayBoard = z.infer<typeof DayBoardSchema>
 export type OpenVisits = z.infer<typeof OpenVisitsSchema>
 export type ReportAbsenceResponse = z.infer<typeof ReportAbsenceResponseSchema>
 export type Scenario = z.infer<typeof ScenarioSchema>
+export type Substitutes = z.infer<typeof SubstitutesSchema>

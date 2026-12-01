@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest"
 
-import { DayBoardSchema, OpenVisitsSchema } from "@/api/schemas"
+import {
+  DayBoardSchema,
+  OpenVisitsSchema,
+  ReassignResponseSchema,
+  SubstitutesSchema,
+} from "@/api/schemas"
 
 /** A visit as the server sent it from the demo data (GET /api/day on the scenario date). */
 const VISIT = {
@@ -48,6 +53,50 @@ describe("the visit shape", () => {
   ])("rejects %s", (_, change) => {
     expect(
       OpenVisitsSchema.safeParse({ visits: [{ ...VISIT, ...change }] }).success
+    ).toBe(false)
+  })
+})
+
+describe("the suggestions and the reassign answer", () => {
+  it("read what the server sends for the scenario's visit 1", () => {
+    const substitutes = {
+      eligible: [
+        {
+          cleaner: { id: 37, firstName: "Bea" },
+          reasons: [
+            { code: "VISITED_BEFORE", text: "Käynyt asiakkaalla 2 kertaa" },
+            { code: "DISTANCE", text: "2,8 km kotoa" },
+            { code: "DAY_LOAD", text: "2 muuta käyntiä samana päivänä" },
+          ],
+        },
+      ],
+      blocked: [
+        {
+          cleaner: { id: 40, firstName: "Eero" },
+          blockers: [
+            { code: "OVERLAP", message: "Päällekkäin toisen käynnin kanssa" },
+            { code: "PET_RESTRICTION", message: "Ei koirakohteita" },
+          ],
+        },
+      ],
+    }
+    const reassigned = {
+      id: 3864,
+      version: 2,
+      status: "SCHEDULED",
+      assignedCleaner: { id: 37, firstName: "Bea" },
+    }
+
+    expect(SubstitutesSchema.parse(substitutes)).toEqual(substitutes)
+    expect(ReassignResponseSchema.parse(reassigned)).toEqual(reassigned)
+  })
+
+  it("rejects a suggestion without its reasons", () => {
+    expect(
+      SubstitutesSchema.safeParse({
+        eligible: [{ cleaner: { id: 37, firstName: "Bea" } }],
+        blocked: [],
+      }).success
     ).toBe(false)
   })
 })

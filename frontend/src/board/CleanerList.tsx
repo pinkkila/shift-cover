@@ -1,12 +1,18 @@
 import { cn } from "cn"
 
-import type { DayBoard } from "@/api/schemas"
+import type { DayBoard, Visit } from "@/api/schemas"
 import { ABSENT_BADGE, visitBadge } from "@/board/badges"
 import { Badge } from "@/components/ui/badge"
 import { formatTime } from "@/lib/dates"
 
-/** The phone board (narrower than 768 px): one compact list per cleaner. */
-export function CleanerList({ board }: { board: DayBoard }) {
+/** The phone board (narrower than 768 px): one compact list per cleaner. A visit opens its dialog. */
+export function CleanerList({
+  board,
+  onOpenVisit,
+}: {
+  board: DayBoard
+  onOpenVisit: (visit: Visit) => void
+}) {
   return (
     <ul className="divide-y rounded-lg border md:hidden">
       {board.cleaners.map((cleaner) => (
@@ -20,26 +26,33 @@ export function CleanerList({ board }: { board: DayBoard }) {
           {cleaner.visits.length === 0 ? (
             <p className="mt-1 text-sm text-muted-foreground">Ei käyntejä.</p>
           ) : (
-            <ul className="mt-1 space-y-1">
+            // The negative margin lets a row's hover colour reach past the text, which stays in line with the name.
+            <ul className="-mx-1.5 mt-1 flex flex-col">
               {cleaner.visits.map((visit) => {
                 const badge = visitBadge(visit)
                 return (
-                  <li
-                    key={visit.id}
-                    className={cn(
-                      "flex items-center gap-3 text-sm",
-                      visit.status === "CANCELLED" && "opacity-50"
-                    )}
-                  >
-                    <span className="w-24 shrink-0 tabular-nums">
-                      {formatTime(visit.startTime)}–{formatTime(visit.endTime)}
-                    </span>
-                    <span className="truncate">{visit.customer.lastName}</span>
-                    {badge && (
-                      <Badge variant={badge.variant} className="ml-auto">
-                        {badge.label}
-                      </Badge>
-                    )}
+                  <li key={visit.id}>
+                    <button
+                      type="button"
+                      onClick={() => onOpenVisit(visit)}
+                      className={cn(
+                        "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-md px-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50",
+                        visit.status === "CANCELLED" && "opacity-50"
+                      )}
+                    >
+                      <span className="w-24 shrink-0 tabular-nums">
+                        {formatTime(visit.startTime)}–
+                        {formatTime(visit.endTime)}
+                      </span>
+                      <span className="truncate">
+                        {visit.customer.lastName}
+                      </span>
+                      {badge && (
+                        <Badge variant={badge.variant} className="ml-auto">
+                          {badge.label}
+                        </Badge>
+                      )}
+                    </button>
                   </li>
                 )
               })}

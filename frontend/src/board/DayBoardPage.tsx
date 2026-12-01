@@ -1,5 +1,6 @@
 import { AbsenceDialog } from "@/absence/AbsenceDialog"
 import { useDayBoard, useScenario } from "@/api/queries"
+import type { Visit } from "@/api/schemas"
 import { BoardSkeleton, ErrorBox, Notice } from "@/board/BoardStates"
 import { CleanerList } from "@/board/CleanerList"
 import { DateNav } from "@/board/DateNav"
@@ -8,10 +9,12 @@ import { Timeline } from "@/board/Timeline"
 import { Button } from "@/components/ui/button"
 import { isWeekend } from "@/lib/dates"
 import { useUrlState } from "@/lib/use-url-state"
+import { VisitDialog } from "@/visit/VisitDialog"
 
 /**
  * The day board and the Avoimet käynnit panel. The board opens on `?date=` or, without one, on the scenario date
  * from the server, so "today" never comes from the device clock. The date lives in the URL, so a reload keeps it.
+ * A visit on the board or in the panel opens the visit dialog on the visit's day (decision 12).
  */
 export function DayBoardPage() {
   const scenario = useScenario()
@@ -26,6 +29,8 @@ export function DayBoardPage() {
     )
   }
 
+  const openVisit = (visit: Visit) => url.openVisit(visit.id, visit.date)
+
   // The panel comes first in the page, so on a phone the most urgent work is at the top. From 1024 px it moves to
   // a column of its own; narrower, the timeline needs the whole width.
   return (
@@ -37,17 +42,27 @@ export function DayBoardPage() {
         </Button>
       </div>
       <AbsenceDialog boardDate={date} />
+      <VisitDialog date={date} />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
-        <OpenVisitsPanel className="lg:col-start-2 lg:row-start-1" />
+        <OpenVisitsPanel
+          onOpenVisit={openVisit}
+          className="lg:col-start-2 lg:row-start-1"
+        />
         <div className="min-w-0 lg:col-start-1 lg:row-start-1">
-          <BoardForDate date={date} />
+          <BoardForDate date={date} onOpenVisit={openVisit} />
         </div>
       </div>
     </div>
   )
 }
 
-function BoardForDate({ date }: { date: string }) {
+function BoardForDate({
+  date,
+  onOpenVisit,
+}: {
+  date: string
+  onOpenVisit: (visit: Visit) => void
+}) {
   const weekend = isWeekend(date)
   // Nothing to fetch on a weekend: there are never visits.
   const board = useDayBoard(weekend ? undefined : date)
@@ -66,8 +81,8 @@ function BoardForDate({ date }: { date: string }) {
   }
   return (
     <>
-      <Timeline board={board.data} />
-      <CleanerList board={board.data} />
+      <Timeline board={board.data} onOpenVisit={onOpenVisit} />
+      <CleanerList board={board.data} onOpenVisit={onOpenVisit} />
     </>
   )
 }

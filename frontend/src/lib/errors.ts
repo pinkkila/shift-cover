@@ -33,10 +33,11 @@ const MESSAGES: Record<ErrorCode, string> = {
     "Toimintoa ei voitu tehdä. Päivitä sivu ja yritä uudelleen.",
   UNSUPPORTED_MEDIA_TYPE:
     "Toimintoa ei voitu tehdä. Päivitä sivu ja yritä uudelleen.",
-  VERSION_CONFLICT: "Tilanne muuttui, päivitä ehdotukset.",
+  // Shown in the visit dialog, which has already refetched the board and the suggestions.
+  VERSION_CONFLICT: "Tilanne muuttui, ehdotukset päivitettiin.",
   ABSENCE_EXISTS: "Siivoojalle on jo ilmoitettu poissaolo näille päiville.",
   SCHEDULE_CONFLICT:
-    "Siivoojalle ehdittiin juuri varata toinen käynti samaan aikaan. Päivitä ehdotukset.",
+    "Siivoojalle ehdittiin juuri varata toinen käynti samaan aikaan. Ehdotukset päivitettiin.",
   DATA_CONFLICT:
     "Tiedot muuttuivat samaan aikaan. Päivitä sivu ja yritä uudelleen.",
   RULE_VIOLATION: "Muutos ei ole mahdollinen.",
