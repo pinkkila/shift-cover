@@ -169,7 +169,7 @@ Tuuraajat                                      (open and Tuuraaja visits)
  2. Dani    3,8 km edellisestä kohteesta · 1 muu käynti tänään           [Valitse]
  > Ei käytettävissä (3): Eero – Ei koirakohteita · Fanni – Poissa · ...
 
-Siirrä toiseen aikaan
+> Siirrä toiseen aikaan             (one collapsed row under Tuuraajat; open on its own otherwise)
  [ti 1.12. 8.30] [ti 1.12. 12.00] [ke 2.12. 8.30]    tai  [pvm] [klo] [Siirrä]
 
 Peru käynti
@@ -177,6 +177,10 @@ Peru käynti
 
 - The sections, on a day that isn't past: Tuuraajat for an open visit or one with a tuuraaja, Siirrä toiseen
   aikaan for any visit that isn't cancelled, and Peru käynti for an open visit only.
+- When the dialog has Tuuraajat, they lead: the visit's details sit in a muted box, the suggestions in a framed list,
+  and only the top suggestion's "Valitse" is a primary button. Siirrä toiseen aikaan is then one collapsed row, one
+  tap away, and it opens by itself when nobody can substitute. Without Tuuraajat it is open, since moving is then
+  the visit's action.
 - Substitutes are shown as reasons, never as a numeric score. Blocked candidates are collapsed but one tap away.
 - The suggested times are buttons; a time of one's own uses native date and time inputs. A move always puts the
   visit back on its vakiosiivooja, so for an open visit or one with a tuuraaja one line says so, without inflecting

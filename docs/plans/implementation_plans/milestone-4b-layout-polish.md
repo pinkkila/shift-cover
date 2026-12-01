@@ -47,8 +47,8 @@ line (decision 5).
 
 ## Decisions
 
-Decisions 1–7 approved on 2026-12-01, decision 8 on 2026-12-02 in step 5, and decision 6's colour picked on
-2026-12-02 in step 8.
+Decisions 1–7 approved on 2026-12-01, decision 8 on 2026-12-02 in step 5, decision 6's colour picked on
+2026-12-02 in step 8, and decision 9 on 2026-12-02 after the first redeploy.
 
 | # | Decision | Why |
 |---|----------|-----|
@@ -60,12 +60,14 @@ Decisions 1–7 approved on 2026-12-01, decision 8 on 2026-12-02 in step 5, and 
 | 6 | **One accent colour** for primary buttons, links, the active view and the focus ring; red stays for errors. It is picked in step 8 from screenshots of two or three calm options, never a real company's colours. **Picked in step 8:** petrol, `oklch(0.5 0.09 200)` (white text 5.5:1), over blue and indigo. | The grey default reads as an unstyled template. One colour is enough to give the demo its own look without competing with the status colours. |
 | 7 | **`index.css` keeps only what is used:** the sidebar, chart and `.dark` tokens go, but `@custom-variant dark` stays. | Without that line, Tailwind's `dark:` classes would follow the operating system's dark mode, and the shadcn components, which use them, would turn partly dark on a light page. |
 | 8 | **The timeline runs 8–17, not 7–18** (a change to the main plan). | Found in step 5: with the badge on its own line, a 90-minute visit's time was still cut by up to 10 px at 1024 px (a 74 px block). Every cleaner's hours sit within 8–17 and `ScheduleRules` rejects a visit outside them (`OUTSIDE_WORKING_HOURS`), so 7–8 and 17–18 were always empty, about 18 % of the width. Without them each hour is about 22 % wider, enough for the time at every width. |
+| 9 | **Tuuraajat first in the visit dialog** (a change to the main plan). The visit's details sit in a muted box, the suggestions in a framed list, and only the top suggestion's "Valitse" is a primary button; the others are outline. Each heading sits tight with its helper line, with more space between the zones than inside them. When the dialog has Tuuraajat, Siirrä toiseen aikaan is one collapsed row, one tap away, and it opens by itself when nobody can substitute. Without Tuuraajat it is open as before. | Your review of the redeployed demo: the sections ran together (the same spacing, the same thin line between every part, the helper lines in the same grey as the reasons), and in an open visit's dialog Siirrä took 45 % of the height and 9 of the 13 controls, Tuuraajat 37 % and 3. For an open visit the task is the tuuraaja and moving is the fallback, so the fallback shouldn't look like the task. When nobody can substitute, moving is the answer, so it opens. For an ordinary visit moving is the only action (the normal workflow), so nothing changes there. One primary "Valitse" lets the ranking point at one action. |
 
 ## Step order
 
 The touch height comes first, because every later step touches the same controls. Then the small fixes, the dialogs
 (layout, then focus), the board, the narrow layouts, the headings and the past day, and the colour last, on the
-finished layout. Each step is one commit that you review before I go on. After every step the frontend checks pass
+finished layout. Step 10 came from your review of the redeployed demo (decision 9), and step 11 redeploys it. Each
+step is one commit that you review before I go on. After every step the frontend checks pass
 and its screenshots are compared before and after; `pnpm test:e2e` runs after steps 3–5 and at the end.
 
 **Tracking:** tick a box when its item is done.
@@ -127,6 +129,23 @@ and its screenshots are compared before and after; `pnpm test:e2e` runs after st
 - [x] The unused tokens removed (decision 7).
 
 ### Step 9 – Redeploy and verify
+
+- [x] Merge to `main` → CI publishes the image → pull and `up -d` on the server.
+- [ ] Both flows on a real phone and on desktop, and the console clean.
+
+### Step 10 – Tuuraajat first in the visit dialog
+
+- [x] The main plan's visit dialog: the sketch and the rule (decision 9).
+- [ ] The visit's details in a muted box; each heading tight with its helper line, and more space between the zones
+  than inside them.
+- [ ] Tuuraajat in a framed list, with only the top suggestion's "Valitse" primary.
+- [ ] Siirrä toiseen aikaan as one collapsed row when the dialog has Tuuraajat, opening by itself when nobody can
+  substitute; open as before without Tuuraajat.
+- [ ] **Done when:** in an open visit's dialog, on a phone and on desktop, Tuuraajat clearly outweighs Siirrä
+  (measured); the scenario's visit that nobody can take opens Siirrä by itself; an ordinary visit's dialog still
+  shows the move at once; and `pnpm test:e2e` passes.
+
+### Step 11 – Redeploy and verify
 
 - [ ] Merge to `main` → CI publishes the image → pull and `up -d` on the server.
 - [ ] Both flows on a real phone and on desktop, and the console clean.
