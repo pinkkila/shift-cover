@@ -39,6 +39,12 @@ public record Visit(
                 durationMinutes, status, version);
     }
 
+    /** The visit at a new date and time, back on its vakiosiivooja: a move always restores the vakiosiivooja. */
+    public Visit rescheduledTo(LocalDate newDate, LocalTime newStart) {
+        return new Visit(id, contractId, customerId, regularCleanerId, regularCleanerId, newDate, newStart,
+                durationMinutes, VisitStatus.SCHEDULED, version);
+    }
+
     public Visit withStatus(VisitStatus newStatus) {
         return new Visit(id, contractId, customerId, assignedCleanerId, regularCleanerId, visitDate, startTime,
                 durationMinutes, newStatus, version);

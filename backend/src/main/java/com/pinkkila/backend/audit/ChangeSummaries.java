@@ -41,6 +41,13 @@ public final class ChangeSummaries {
         return previousTuuraaja == null ? summary + "." : summary + " (aiemmin " + previousTuuraaja + ").";
     }
 
+    /** E.g. "Virtanen ma 30.11. klo 12.45: siirretty ti 1.12. klo 8.00." The board shows who has the visit now. */
+    public static String visitRescheduled(String customerLastName, LocalDate fromDate, LocalTime fromStart,
+                                          LocalDate toDate, LocalTime toStart) {
+        return customerLastName + " " + weekdayAndDay(fromDate) + " klo " + time(fromStart) + ": siirretty "
+                + weekdayAndDay(toDate) + " klo " + time(toStart) + ".";
+    }
+
     private static String flagged(int visits) {
         return switch (visits) {
             case 0 -> "Ei käyntejä poissaolon aikana.";

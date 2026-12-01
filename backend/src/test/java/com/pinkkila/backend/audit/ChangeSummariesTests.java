@@ -41,6 +41,13 @@ class ChangeSummariesTests {
     }
 
     @Test
+    void aMoveNamesTheCustomerAndTheOldAndTheNewTime() {
+        assertThat(ChangeSummaries.visitRescheduled("Virtanen", MONDAY, LocalTime.of(12, 45),
+                MONDAY.plusDays(1), LocalTime.of(8, 0)))
+                .isEqualTo("Virtanen ma 30.11. klo 12.45: siirretty ti 1.12. klo 8.00.");
+    }
+
+    @Test
     void aChangedTuuraajaSaysWhoHadTheVisitBefore() {
         assertThat(ChangeSummaries.visitReassigned("Laine", MONDAY.plusDays(1), LocalTime.of(14, 5), "Dani", "Bea"))
                 .isEqualTo("Laine ti 1.12. klo 14.05: tuuraajaksi Dani (aiemmin Bea).");

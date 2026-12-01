@@ -30,8 +30,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The demo script through the API, the way a reviewer goes through it: report Aino's absence on the scenario date,
- * then open her four visits in time order and give each one that has a tuuraaja to its top suggestion. Every branch
- * must still be there when the reviewer gets to it. Each test writes the demo data with a reset inside its
+ * then open her four visits in time order and give each one that has a tuuraaja to its top suggestion, and move the
+ * one nobody can take to her first free time. Every branch must still be there when the reviewer gets to it. Each test writes the demo data with a reset inside its
  * transaction, which is rolled back.
  */
 @SpringBootTest
@@ -106,7 +106,7 @@ class DemoScenarioTests {
         assertThat(blockers(visit2, "Eero")).containsExactly("PET_RESTRICTION");
         reassign(ids.get(1), versions.get(1), cleanerIds.get("Dani"));
 
-        // Visit 3: nobody can take it, so it has to be moved (milestone 3), and it stays open.
+        // Visit 3: nobody can take it, so it has to be moved; it stays open until then.
         MvcTestResult visit3 = substitutes(ids.get(2));
         assertThat(visit3).bodyJson().extractingPath("$.eligible").asArray().isEmpty();
         assertThat(visit3).bodyJson().extractingPath("$.blocked[*].cleaner.firstName").asArray()
@@ -121,6 +121,23 @@ class DemoScenarioTests {
 
         assertThat(mvc.get().uri("/api/open-visits").exchange()).bodyJson().extractingPath("$.visits[*].id")
                 .asArray().containsExactly(ids.get(2));
+
+        // Visit 3, moved: Aino's free times, never on the scenario date, when she is away; the first one is taken.
+        MvcTestResult options = mvc.get().uri("/api/visits/{id}/reschedule-options", ids.get(2)).exchange();
+        assertThat(options).hasStatusOk();
+        List<String> slotDates = JsonPath.read(body(options), "$.slots[*].date");
+        assertThat(slotDates).hasSize(6).doesNotContain(date);
+        Map<String, String> first = JsonPath.read(body(options), "$.slots[0]");
+        MvcTestResult moved = mvc.post().uri("/api/visits/{id}/reschedule", ids.get(2))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"date\": \"%s\", \"startTime\": \"%s\", \"version\": %d}"
+                        .formatted(first.get("date"), first.get("startTime"), versions.get(2)))
+                .exchange();
+        assertThat(moved).hasStatusOk();
+        assertThat(moved).bodyJson().extractingPath("$.assignedCleaner.id").isEqualTo(cleanerIds.get("Aino"));
+
+        assertThat(mvc.get().uri("/api/open-visits").exchange()).bodyJson().extractingPath("$.visits")
+                .asArray().isEmpty();
     }
 
     @Test

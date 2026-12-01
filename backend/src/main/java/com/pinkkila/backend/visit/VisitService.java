@@ -10,6 +10,8 @@ import com.pinkkila.backend.scheduling.Candidate;
 import com.pinkkila.backend.scheduling.CandidateEvaluation;
 import com.pinkkila.backend.scheduling.CleanerSummary;
 import com.pinkkila.backend.scheduling.ScheduleRules;
+import com.pinkkila.backend.scheduling.SlotFinder;
+import com.pinkkila.backend.scheduling.SlotFinder.Slot;
 import com.pinkkila.backend.scheduling.SubstituteRanker;
 import com.pinkkila.backend.scheduling.Violation;
 import com.pinkkila.backend.shared.DatabaseConstraints;
@@ -26,11 +28,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-/** The actions on one visit: suggestions and reassign. Reschedule and cancel come in milestone 3. */
+/** The actions on one visit: a tuuraaja (suggestions and reassign) and a new time (free times and reschedule). */
 @Service
 class VisitService {
 
@@ -46,9 +49,13 @@ class VisitService {
     private final ScheduleQuery scheduleQuery;
     private final ScheduleRules scheduleRules;
     private final SubstituteRanker ranker;
+    private final SlotFinder slotFinder;
     private final Clock clock;
 
-    /** The ranker is built on the same rules the reassign checks, so a suggestion is never refused for a rule. */
+    /**
+     * The ranker and the slot finder are built on the same rules that reassign and reschedule check, so a suggestion
+     * is never refused for a rule.
+     */
     VisitService(VisitRepository visits, CustomerRepository customers, ChangeEventRepository changeEvents,
                  ScheduleQuery scheduleQuery, ScheduleRules scheduleRules, Clock clock) {
         this.visits = visits;
@@ -57,6 +64,7 @@ class VisitService {
         this.scheduleQuery = scheduleQuery;
         this.scheduleRules = scheduleRules;
         this.ranker = new SubstituteRanker(scheduleRules);
+        this.slotFinder = new SlotFinder(scheduleRules);
         this.clock = clock;
     }
 
@@ -113,13 +121,66 @@ class VisitService {
                 CustomerMessages.reassigned(customer.firstName(), visit, target.cleaner().firstName()));
     }
 
+    /**
+     * Free times to move the visit to, for its vakiosiivooja: from the next weekday after today, over at most
+     * {@code days} days. For any visit that isn't cancelled or on a past day (422 otherwise). Read in one
+     * transaction, so the days are one consistent picture.
+     */
+    @Transactional(readOnly = true)
+    public List<Slot> rescheduleOptions(long visitId, int days) {
+        Visit visit = findVisit(visitId);
+        LocalDate today = LocalDate.now(clock);
+        RuleViolationException.throwIfAny(VisitChecks.rescheduleOptions(visit, today));
+        LocalDate from = SlotFinder.firstDay(today);
+        MoveInput input = scheduleQuery.forMove(visit, from, from.plusDays(days - 1));
+        return slotFinder.find(input.visit(), input.regularCleaner().profile(), input.calendar(), from, days);
+    }
+
+    /**
+     * Moves the visit to {@code newDate} at {@code newStart}, back on its vakiosiivooja. Also the normal "siirrä
+     * käynti" from the board. The visit and its change event are written in one transaction.
+     *
+     * @param version the version of the visit the supervisor saw: a mismatch means their screen is stale (409)
+     */
+    @Transactional
+    public VisitChange reschedule(long visitId, LocalDate newDate, LocalTime newStart, int version) {
+        Visit visit = findVisit(visitId);
+        if (!Objects.equals(visit.version(), version)) {
+            throw new VersionConflictException(visitId);
+        }
+        LocalDate today = LocalDate.now(clock);
+        MoveInput input = scheduleQuery.forMove(visit, newDate, newDate);
+        Candidate regularCleaner = input.regularCleaner();
+
+        // The checks and the vakiosiivooja's rules in one answer, so the supervisor sees every reason at once.
+        List<Violation> violations = new ArrayList<>(VisitChecks.reschedule(visit, newDate, newStart, today));
+        violations.addAll(scheduleRules.check(regularCleaner.profile(),
+                input.visit().planned().movedTo(newDate, newStart),
+                input.calendar().otherVisitsOn(newDate, visitId), input.calendar().absences()));
+        RuleViolationException.throwIfAny(violations);
+
+        long cleanerId = regularCleaner.cleaner().id();
+        Visit saved = save(visit.rescheduledTo(newDate, newStart), cleanerId);
+        Customer customer = customers.findById(visit.customerId().getId()).orElseThrow();
+        changeEvents.save(new ChangeEvent(null, AggregateReference.to(visitId), null,
+                ChangeEventType.VISIT_RESCHEDULED, ChangeEvent.DEMO_ACTOR,
+                ChangeSummaries.visitRescheduled(customer.lastName(), visit.visitDate(), visit.startTime(),
+                        newDate, newStart),
+                clock.instant()));
+
+        log.info("visit.rescheduled visitId={} cleanerId={}", visitId, cleanerId);
+        // The message's variant depends on the visit as it was: open because of an absence, or scheduled.
+        return new VisitChange(saved, regularCleaner.cleaner(), customer,
+                CustomerMessages.moved(customer.firstName(), visit, newDate, newStart));
+    }
+
     private Visit findVisit(long visitId) {
         return visits.findById(visitId).orElseThrow(() -> new NotFoundException("Visit", visitId));
     }
 
     /**
-     * Saves the reassigned visit. If the exclusion constraint refuses it, another change booked the cleaner after
-     * this request's check: a race the service can't see, so it is logged as a warning before the 409.
+     * Saves the changed visit. If the exclusion constraint refuses it, another change booked the cleaner after this
+     * request's check: a race the service can't see, so it is logged as a warning before the 409.
      */
     private Visit save(Visit visit, long cleanerId) {
         try {

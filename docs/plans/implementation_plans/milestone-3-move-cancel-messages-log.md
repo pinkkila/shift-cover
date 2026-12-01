@@ -137,21 +137,21 @@ without one, all its boxes).
 
 ### Step 5 – Moving a visit: reschedule options and reschedule
 
-- [ ] `ScheduleQuery`: the input for one cleaner over a date range, with a fixed number of queries whatever the number
+- [x] `ScheduleQuery`: the input for one cleaner over a date range, with a fixed number of queries whatever the number
   of days: the visit's customer, the vakiosiivooja, their non-cancelled visits in the range with their locations, and
   their absences overlapping it. The move uses it for the one new date.
-- [ ] `GET /api/visits/{id}/reschedule-options?days=1..28` (default 28): 404, 422 (decision 5) or
+- [x] `GET /api/visits/{id}/reschedule-options?days=1..28` (default 28): 404, 422 (decision 5) or
   `{ slots: [{ date, startTime }] }`. A `days` outside 1–28 is a 400 through method validation.
-- [ ] `RescheduleRequest {date, startTime, version}` with the main plan's Finnish messages. `VisitService.reschedule`,
+- [x] `RescheduleRequest {date, startTime, version}` with the main plan's Finnish messages. `VisitService.reschedule`,
   in one transaction:
     - visit exists (404) → the client's version (409) → the checks and the rules (one 422);
     - save on the vakiosiivooja as `SCHEDULED`, with the exclusion constraint's WARN and 409 as in reassign;
     - the VISIT_RESCHEDULED change event (decision 8) and the log line;
     - the answer with the move's message variant.
-- [ ] `DemoScenarioTests`: after visits 1, 2 and 4, visit 3 gets slots, none of them on the scenario date, and is
+- [x] `DemoScenarioTests`: after visits 1, 2 and 4, visit 3 gets slots, none of them on the scenario date, and is
   moved to the first one; then no open visits are left. In the Saturday run, no slot falls on the Monday, when Aino is
   absent.
-- [ ] **Tests** (`@SpringBootTest` + MockMvc on a hand-made day):
+- [x] **Tests** (`@SpringBootTest` + MockMvc on a hand-made day):
     - moving a scheduled visit writes the visit and its event together, and the answer has the customer-request
       message;
     - moving an open visit puts it back on its vakiosiivooja as `SCHEDULED`, with the absence variant; a visit with
@@ -238,5 +238,7 @@ without one, all its boxes).
 - [x] The switch from the visit dialog to the message dialog with Base UI: where the focus goes, and that the
   `popstate` handling still holds while one closes and the other opens.
 - [ ] Decision 11's steps for a move to another day, with Base UI's close animation and with Back on iOS and Android.
-- [ ] That the reschedule options take a fixed number of queries, and how long they take on the full seed with
-  `bootRun`.
+- [x] That the reschedule options take a fixed number of queries, and how long they take on the full seed with
+  `bootRun`. Checked on 2026-12-01 for Aino's visit 3 on a 531-visit seed: five queries (the visit, then the
+  customer, the vakiosiivooja, their visits and their absences), about 8 ms. The six times reached 14.12., because
+  several of Aino's days had room only in the morning or not at all: a 10-day search would have found five.

@@ -35,16 +35,16 @@ import static org.mockito.BDDMockito.given;
 
 /**
  * The database's safety net on its own: with the scheduling rules replaced by a stub that allows everything, the
- * service's check lets a double booking through, and only the exclusion constraint stops it. This is the
- * deterministic version of two supervisors booking the same cleaner at the same moment. The demo data is still
- * generated with the real rules: the planners never use this bean.
+ * service's check lets a double booking through, by reassign or by a move, and only the exclusion constraint stops
+ * it. This is the deterministic version of two supervisors booking the same cleaner at the same moment. The demo
+ * data is still generated with the real rules: the planners never use this bean.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, MutableClockConfiguration.class})
 @Transactional
 @ExtendWith(OutputCaptureExtension.class)
-class ReassignSafetyNetTests {
+class VisitSafetyNetTests {
 
     private static final LocalDate TUESDAY = LocalDate.of(2026, 12, 1);
 
@@ -65,7 +65,7 @@ class ReassignSafetyNetTests {
     private VisitRepository visits;
 
     @Test
-    void aDoubleBookingThatGetsPastTheRulesIsStoppedByTheDatabase(CapturedOutput output) {
+    void aReassignThatGetsPastTheRulesIsStoppedByTheDatabase(CapturedOutput output) {
         clock.set(TUESDAY.atTime(16, 0));
         given(scheduleRules.check(any(), any(), any(), any())).willReturn(List.of());
         Cleaner iida = cleaners.save(TestData.cleanerNamed("Iida"));
@@ -84,6 +84,28 @@ class ReassignSafetyNetTests {
         assertThat(result).hasStatus(HttpStatus.CONFLICT).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
         assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("SCHEDULE_CONFLICT");
         assertThat(output).contains("schedule.conflict.db visitId=%d cleanerId=%d".formatted(open.id(), kalle.id()))
+                .containsPattern(" WARN \\[[A-Za-z0-9-]+] .*schedule\\.conflict\\.db");
+    }
+
+    @Test
+    void aMoveThatGetsPastTheRulesIsStoppedByTheDatabase(CapturedOutput output) {
+        clock.set(TUESDAY.atTime(16, 0));
+        given(scheduleRules.check(any(), any(), any(), any())).willReturn(List.of());
+        Cleaner iida = cleaners.save(TestData.cleanerNamed("Iida"));
+        Contract contract = contracts.save(TestData.contract(customers.save(TestData.customer()), iida));
+        // Iida is already booked on Thursday 10:00-12:00, and moving her Wednesday visit to 10:30 would overlap it.
+        visits.save(TestData.visit(contract, iida, TUESDAY.plusDays(2), LocalTime.of(10, 0), 120));
+        Visit wednesdays = visits.save(TestData.visit(contract, iida, TUESDAY.plusDays(1), LocalTime.of(10, 0), 60));
+
+        MvcTestResult result = mvc.post().uri("/api/visits/{id}/reschedule", wednesdays.id())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"date\": \"2026-12-03\", \"startTime\": \"10:30\", \"version\": 0}")
+                .exchange();
+
+        assertThat(result).hasStatus(HttpStatus.CONFLICT).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("SCHEDULE_CONFLICT");
+        assertThat(output)
+                .contains("schedule.conflict.db visitId=%d cleanerId=%d".formatted(wednesdays.id(), iida.id()))
                 .containsPattern(" WARN \\[[A-Za-z0-9-]+] .*schedule\\.conflict\\.db");
     }
 

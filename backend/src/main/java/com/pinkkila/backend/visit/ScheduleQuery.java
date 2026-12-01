@@ -4,6 +4,7 @@ import com.pinkkila.backend.cleaner.RestrictionType;
 import com.pinkkila.backend.customer.PetType;
 import com.pinkkila.backend.scheduling.AbsencePeriod;
 import com.pinkkila.backend.scheduling.Candidate;
+import com.pinkkila.backend.scheduling.CleanerCalendar;
 import com.pinkkila.backend.scheduling.CleanerProfile;
 import com.pinkkila.backend.scheduling.CleanerSummary;
 import com.pinkkila.backend.scheduling.DayContext;
@@ -26,9 +27,9 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Loads the input of the ranker and the rules for one visit, always with the same five queries, however many
- * cleaners and visits there are: the customer, the cleaners, the day's visits, the day's absences and the past
- * visits at the customer. The repositories would load each cleaner's restrictions with a query of its own.
+ * Loads the input of the ranker, the slot finder and the rules for one visit, always with the same number of queries
+ * however many cleaners, visits and days there are. The repositories would load each cleaner's restrictions with a
+ * query of its own.
  */
 @Repository
 class ScheduleQuery {
@@ -48,6 +49,14 @@ class ScheduleQuery {
             ORDER BY c.first_name, c.id
             """;
 
+    private static final String CLEANER = """
+            SELECT c.id, c.first_name, c.home_lat, c.home_lon, c.work_start, c.work_end, c.max_minutes_per_day,
+                   ARRAY(SELECT r.type FROM cleaner_restriction r WHERE r.cleaner_id = c.id ORDER BY r.type)
+                       AS restrictions
+            FROM cleaner c
+            WHERE c.id = :cleanerId
+            """;
+
     // Open visits count too: they still hold their absent cleaner's time.
     private static final String DAY_VISITS = """
             SELECT v.id, v.assigned_cleaner_id, v.start_time, v.duration_minutes, cu.lat, cu.lon,
@@ -61,6 +70,23 @@ class ScheduleQuery {
             SELECT cleaner_id, start_date, end_date
             FROM absence
             WHERE :date BETWEEN start_date AND end_date
+            """;
+
+    // One cleaner's days. Open visits count here too, as on the ranker's day.
+    private static final String CLEANER_VISITS = """
+            SELECT v.id, v.visit_date, v.start_time, v.duration_minutes, cu.lat, cu.lon,
+                   ARRAY(SELECT p.type FROM customer_pet p WHERE p.customer_id = cu.id ORDER BY p.type) AS pets
+            FROM visit v
+            JOIN customer cu ON cu.id = v.customer_id
+            WHERE v.assigned_cleaner_id = :cleanerId AND v.visit_date BETWEEN :from AND :to
+              AND v.status <> 'CANCELLED'
+            """;
+
+    // Every absence that covers at least one of the days.
+    private static final String CLEANER_ABSENCES = """
+            SELECT start_date, end_date
+            FROM absence
+            WHERE cleaner_id = :cleanerId AND start_date <= :to AND end_date >= :from
             """;
 
     // Done visits only: before today, and not cancelled.
@@ -84,16 +110,17 @@ class ScheduleQuery {
         this.jdbcClient = jdbcClient;
     }
 
-    /** @param today from the injected Clock: the history counts the visits before it */
+    /**
+     * The input of the ranker and of reassign's rules check, with five queries: the customer, the cleaners, the
+     * day's visits, the day's absences and the past visits at the customer.
+     *
+     * @param today from the injected Clock: the history counts the visits before it
+     */
     ScheduleInput forVisit(Visit visit, LocalDate today) {
         long customerId = visit.customerId().getId();
         LocalDate date = visit.visitDate();
-        PlannedVisit planned = jdbcClient.sql(CUSTOMER).param("customerId", customerId)
-                .query((rs, rowNum) -> new PlannedVisit(date, visit.startTime(), visit.durationMinutes(),
-                        location(rs), enums(rs.getArray("pets"), PetType.class)))
-                .single();
         VisitToFill toFill = new VisitToFill(visit.id(), visit.assignedCleanerId().getId(),
-                visit.regularCleanerId().getId(), planned);
+                visit.regularCleanerId().getId(), planned(visit));
 
         List<Candidate> cleaners = jdbcClient.sql(CLEANERS).query(ScheduleQuery::candidate).list();
         Map<Long, List<DayVisit>> visitsByCleaner = jdbcClient.sql(DAY_VISITS).param("date", date)
@@ -116,6 +143,40 @@ class ScheduleQuery {
                 .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
 
         return new ScheduleInput(toFill, cleaners, new DayContext(visitsByCleaner, absencesByCleaner, pastVisits));
+    }
+
+    /**
+     * The input of the slot finder and of a move's rules check, for the visit's vakiosiivooja, who has the visit
+     * after a move. Four queries, however many days: the customer, the vakiosiivooja, and their visits and absences
+     * from {@code from} to {@code to}, both inclusive.
+     */
+    MoveInput forMove(Visit visit, LocalDate from, LocalDate to) {
+        long cleanerId = visit.regularCleanerId().getId();
+        DayVisit moved = new DayVisit(visit.id(), planned(visit));
+        Candidate regularCleaner = jdbcClient.sql(CLEANER).param("cleanerId", cleanerId)
+                .query(ScheduleQuery::candidate)
+                .single();
+        Map<LocalDate, List<DayVisit>> visitsByDate = jdbcClient.sql(CLEANER_VISITS)
+                .param("cleanerId", cleanerId).param("from", from).param("to", to)
+                .query((rs, rowNum) -> new DayVisit(rs.getLong("id"), new PlannedVisit(
+                        rs.getObject("visit_date", LocalDate.class), rs.getObject("start_time", LocalTime.class),
+                        rs.getInt("duration_minutes"), location(rs), enums(rs.getArray("pets"), PetType.class))))
+                .list().stream()
+                .collect(Collectors.groupingBy(dayVisit -> dayVisit.planned().date()));
+        List<AbsencePeriod> absences = jdbcClient.sql(CLEANER_ABSENCES)
+                .param("cleanerId", cleanerId).param("from", from).param("to", to)
+                .query((rs, rowNum) -> new AbsencePeriod(
+                        rs.getObject("start_date", LocalDate.class), rs.getObject("end_date", LocalDate.class)))
+                .list();
+        return new MoveInput(moved, regularCleaner, new CleanerCalendar(visitsByDate, absences));
+    }
+
+    /** The visit as the rules see it, at its current date and time, with its customer's location and pets. */
+    private PlannedVisit planned(Visit visit) {
+        return jdbcClient.sql(CUSTOMER).param("customerId", visit.customerId().getId())
+                .query((rs, rowNum) -> new PlannedVisit(visit.visitDate(), visit.startTime(), visit.durationMinutes(),
+                        location(rs), enums(rs.getArray("pets"), PetType.class)))
+                .single();
     }
 
     private static Candidate candidate(ResultSet rs, int rowNum) throws SQLException {
