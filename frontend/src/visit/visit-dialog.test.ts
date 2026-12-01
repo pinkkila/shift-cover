@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest"
 
 import { ApiError } from "@/api/client"
 import { errorMessage } from "@/lib/errors"
-import { canReassign, visitErrorAction } from "@/visit/visit-dialog"
+import {
+  canMove,
+  canReassign,
+  movesBackToVakiosiivooja,
+  slotLabel,
+  visitErrorAction,
+} from "@/visit/visit-dialog"
 
 describe("canReassign", () => {
   it.each([
@@ -27,6 +33,48 @@ describe("canReassign", () => {
       expect(canReassign({ status, substitute }, true)).toBe(false)
     }
   )
+})
+
+describe("canMove", () => {
+  it.each([
+    ["an open visit", "NEEDS_REASSIGNMENT", true],
+    [
+      "a scheduled visit, with its vakiosiivooja or a tuuraaja",
+      "SCHEDULED",
+      true,
+    ],
+    ["a cancelled visit", "CANCELLED", false],
+  ] as const)("asks for free times for %s: %s", (_, status, expected) => {
+    expect(canMove({ status }, false)).toBe(expected)
+  })
+
+  it("never on a past day", () => {
+    expect(canMove({ status: "SCHEDULED" }, true)).toBe(false)
+  })
+})
+
+describe("movesBackToVakiosiivooja", () => {
+  it.each([
+    ["an open visit", "NEEDS_REASSIGNMENT", false, true],
+    ["a visit with a tuuraaja", "SCHEDULED", true, true],
+    ["a visit with its vakiosiivooja", "SCHEDULED", false, false],
+  ] as const)(
+    "says who has the visit after a move for %s: %s",
+    (_, status, substitute, expected) => {
+      expect(movesBackToVakiosiivooja({ status, substitute })).toBe(expected)
+    }
+  )
+})
+
+describe("slotLabel", () => {
+  it("shows the weekday, the date and the time in Finnish", () => {
+    expect(slotLabel({ date: "2026-12-01", startTime: "08:00" })).toBe(
+      "ti 1.12. 8.00"
+    )
+    expect(slotLabel({ date: "2026-12-07", startTime: "12:30" })).toBe(
+      "ma 7.12. 12.30"
+    )
+  })
 })
 
 describe("visitErrorAction", () => {

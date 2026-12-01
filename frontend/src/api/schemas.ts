@@ -111,6 +111,11 @@ export const SubstitutesSchema = z.object({
   ),
 })
 
+/** Free times for the visit's vakiosiivooja (`GET /api/visits/{id}/reschedule-options`), in time order. */
+export const RescheduleOptionsSchema = z.object({
+  slots: z.array(z.object({ date: isoDate, startTime: hhmm })),
+})
+
 /**
  * The answer of a change to a visit: the visit as it is now, and the message drafted for its customer, with whom to
  * send it to. The phone number comes only here, never with the board.
@@ -138,5 +143,6 @@ export type OpenVisits = z.infer<typeof OpenVisitsSchema>
 export type ReportAbsenceResponse = z.infer<typeof ReportAbsenceResponseSchema>
 export type Scenario = z.infer<typeof ScenarioSchema>
 export type Substitutes = z.infer<typeof SubstitutesSchema>
+export type Slot = z.infer<typeof RescheduleOptionsSchema>["slots"][number]
 export type VisitChange = z.infer<typeof VisitChangeSchema>
 export type CustomerMessage = VisitChange["customerMessage"]

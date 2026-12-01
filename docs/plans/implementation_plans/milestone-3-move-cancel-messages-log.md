@@ -166,14 +166,14 @@ without one, all its boxes).
 
 ### Step 6 – Frontend: moving a visit
 
-- [ ] Schemas and hooks: `useRescheduleOptions(visitId)` (`gcTime: 0`) and `useReschedule()`.
-- [ ] The move section of decision 12: the suggested times as buttons, the form for a time of one's own, and the
+- [x] Schemas and hooks: `useRescheduleOptions(visitId)` (`gcTime: 0`) and `useReschedule()`.
+- [x] The move section of decision 12: the suggested times as buttons, the form for a time of one's own, and the
   vakiosiivooja line. Without suggestions it says "Ei vapaita aikoja seuraavan neljän viikon aikana." Any visit that
   isn't past or cancelled can be moved, which makes this the normal workflow too.
-- [ ] A move ends in the message dialog. After a move to another day, "Valmis" shows that day (decision 11).
-- [ ] Errors as for reassign (milestone 2's mapping): a 409 or 422 refetches the board, the panel, the suggestions
+- [x] A move ends in the message dialog. After a move to another day, "Valmis" shows that day (decision 11).
+- [x] Errors as for reassign (milestone 2's mapping): a 409 or 422 refetches the board, the panel, the suggestions
   and the times; a 400's field errors go next to the date and the time.
-- [ ] **Vitest:** which sections the dialog shows (by status, tuuraaja and `past`), the form schema, and the time
+- [x] **Vitest:** which sections the dialog shows (by status, tuuraaja and `past`), the form schema, and the time
   buttons' labels.
 - [ ] **Done when:** in the browser at both widths, the scenario's visit 3 moves to a suggested time, and a scheduled
   visit moves both to a suggested time and to one typed in.

@@ -1,5 +1,6 @@
 import { ApiError } from "@/api/client"
-import type { Visit } from "@/api/schemas"
+import type { Slot, Visit } from "@/api/schemas"
+import { formatShortDay, formatTime } from "@/lib/dates"
 import { errorMessage } from "@/lib/errors"
 
 // The visit dialog's rules, as plain functions so they are tested without a browser.
@@ -19,6 +20,29 @@ export function canReassign(
     visit.status === "NEEDS_REASSIGNMENT" ||
     (visit.status === "SCHEDULED" && visit.substitute)
   )
+}
+
+/**
+ * Any visit that isn't cancelled can be moved, on a day that isn't past: open, with a tuuraaja or with its
+ * vakiosiivooja. Only then does the dialog ask for free times.
+ */
+export function canMove(visit: Pick<Visit, "status">, past: boolean): boolean {
+  return !past && visit.status !== "CANCELLED"
+}
+
+/**
+ * A move always puts the visit back on its vakiosiivooja. The dialog says so when the visit is open or has a
+ * tuuraaja, because then the move also changes who comes.
+ */
+export function movesBackToVakiosiivooja(
+  visit: Pick<Visit, "status" | "substitute">
+): boolean {
+  return visit.status === "NEEDS_REASSIGNMENT" || visit.substitute
+}
+
+/** A suggested time's button: "ti 1.12. 8.00". */
+export function slotLabel(slot: Slot): string {
+  return `${formatShortDay(slot.date)} ${formatTime(slot.startTime)}`
 }
 
 /** What the dialog does when an action on the visit fails. */

@@ -1,15 +1,25 @@
+import { zodResolver } from "@hookform/resolvers/zod"
 import { useQueryClient } from "@tanstack/react-query"
 import { cn } from "cn"
 import { ChevronRightIcon } from "lucide-react"
 import { useEffect, useState } from "react"
+import { Controller, useForm } from "react-hook-form"
 
 import {
   refreshVisits,
   useDayBoard,
   useReassign,
+  useReschedule,
+  useRescheduleOptions,
   useSubstitutes,
 } from "@/api/queries"
-import type { DayBoard, Substitutes, Visit, VisitChange } from "@/api/schemas"
+import type {
+  DayBoard,
+  Slot,
+  Substitutes,
+  Visit,
+  VisitChange,
+} from "@/api/schemas"
 import { ErrorBox } from "@/board/BoardStates"
 import { visitBadge } from "@/board/badges"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -29,6 +39,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
 import { toast } from "@/components/ui/toast"
@@ -40,14 +57,33 @@ import {
 } from "@/lib/dates"
 import { keyHandlingLabel, keyHint, petsLabel } from "@/lib/labels"
 import { useUrlState } from "@/lib/use-url-state"
+import {
+  type MoveFieldError,
+  MoveFormSchema,
+  type MoveFormInput,
+  moveFieldErrors,
+} from "@/visit/move-form"
 import { SHEET_ON_PHONE, TOUCH } from "@/visit/sheet"
 import {
+  canMove,
   canReassign,
+  movesBackToVakiosiivooja,
+  slotLabel,
   type VisitErrorAction,
   visitErrorAction,
 } from "@/visit/visit-dialog"
 
 type CleanerName = Visit["assignedCleaner"]
+
+/**
+ * A failed action's message. It shows in the section whose action failed, so on a phone it is next to the button
+ * that was pressed, not at the top of a tall sheet.
+ */
+type Problem = {
+  section: "substitutes" | "move"
+  message: string
+  details: string[]
+}
 
 /**
  * The visit dialog, open while the URL has `?visit=`. The visit is read by its ID from the board's query data
@@ -133,13 +169,22 @@ function VisitDetails({
 }) {
   const queryClient = useQueryClient()
   const reassign = useReassign()
-  const [problem, setProblem] = useState<{
-    message: string
-    details: string[]
-  } | null>(null)
+  const reschedule = useReschedule()
+  const [problem, setProblem] = useState<Problem | null>(null)
+  // One change at a time: a second one would only get a 409.
+  const busy = reassign.isPending || reschedule.isPending
   const { customer } = visit
   // "ma 30.11. klo 8.30–10.30 (2 h)"
   const when = `${formatShortDay(visit.date)} klo ${formatTime(visit.startTime)}–${formatTime(visit.endTime)} (${formatDuration(visit.startTime, visit.endTime)})`
+
+  /**
+   * The message first, then the refetch: the refetched board may no longer have the visit, and the dialog would
+   * close itself under the message (decision 11 of milestone 3).
+   */
+  function saved(change: VisitChange) {
+    onChanged(change)
+    void refreshVisits(queryClient)
+  }
 
   async function choose(cleaner: CleanerName) {
     setProblem(null)
@@ -151,16 +196,34 @@ function VisitDetails({
         version: visit.version,
       })
     } catch (error) {
-      handle(visitErrorAction(error))
+      handle(visitErrorAction(error), "substitutes")
       return
     }
-    // The message first, then the refetch: the refetched board may no longer have the visit (decision 11 of
-    // milestone 3).
-    onChanged(change)
-    void refreshVisits(queryClient)
+    saved(change)
   }
 
-  function handle(action: VisitErrorAction) {
+  /** Moves the visit. Resolves with a 400's field errors, which the form shows next to its fields. */
+  async function move(slot: Slot): Promise<MoveFieldError[]> {
+    setProblem(null)
+    let change: VisitChange
+    try {
+      change = await reschedule.mutateAsync({
+        visitId: visit.id,
+        ...slot,
+        version: visit.version,
+      })
+    } catch (error) {
+      const fields = moveFieldErrors(error)
+      if (fields.length === 0) {
+        handle(visitErrorAction(error), "move")
+      }
+      return fields
+    }
+    saved(change)
+    return []
+  }
+
+  function handle(action: VisitErrorAction, section: Problem["section"]) {
     switch (action.kind) {
       case "none":
         return
@@ -170,7 +233,11 @@ function VisitDetails({
         void refreshVisits(queryClient)
         return
       case "show":
-        setProblem({ message: action.message, details: action.details })
+        setProblem({
+          section,
+          message: action.message,
+          details: action.details,
+        })
         if (action.refetch) {
           void refreshVisits(queryClient)
         }
@@ -189,27 +256,29 @@ function VisitDetails({
       {past && (
         <p className="text-muted-foreground">Mennyttä päivää ei voi muuttaa.</p>
       )}
-      {problem && (
-        <Alert variant="destructive">
-          <AlertTitle>{problem.message}</AlertTitle>
-          {problem.details.length > 0 && (
-            <AlertDescription>
-              <ul>
-                {problem.details.map((detail) => (
-                  <li key={detail}>{detail}</li>
-                ))}
-              </ul>
-            </AlertDescription>
-          )}
-        </Alert>
+      {!past && visit.status === "CANCELLED" && (
+        <p className="text-muted-foreground">
+          Peruttua käyntiä ei voi muuttaa.
+        </p>
       )}
       {canReassign(visit, past) && (
         <Suggestions
           visit={visit}
+          busy={busy}
           choosingId={
             reassign.isPending ? reassign.variables?.cleanerId : undefined
           }
+          problem={problem?.section === "substitutes" ? problem : null}
           onChoose={choose}
+        />
+      )}
+      {canMove(visit, past) && (
+        <MoveSection
+          visit={visit}
+          busy={busy}
+          movingTo={reschedule.isPending ? reschedule.variables : undefined}
+          problem={problem?.section === "move" ? problem : null}
+          onMove={move}
         />
       )}
       <DialogFooter>
@@ -253,11 +322,15 @@ function VisitFacts({ visit }: { visit: Visit }) {
 /** The ranked suggestions with their reasons, and the blocked cleaners collapsed with theirs. */
 function Suggestions({
   visit,
+  busy,
   choosingId,
+  problem,
   onChoose,
 }: {
   visit: Visit
+  busy: boolean
   choosingId: number | undefined
+  problem: Problem | null
   onChoose: (cleaner: CleanerName) => void
 }) {
   const queryClient = useQueryClient()
@@ -271,6 +344,7 @@ function Suggestions({
       <h3 id="substitutes-heading" className="font-medium">
         Tuuraajat
       </h3>
+      {problem && <ProblemAlert problem={problem} />}
       <p className="text-muted-foreground">
         {keyHint(visit.customer.keyHandling)}
       </p>
@@ -289,6 +363,7 @@ function Suggestions({
         <>
           <Eligible
             eligible={substitutes.data.eligible}
+            busy={busy}
             choosingId={choosingId}
             onChoose={onChoose}
           />
@@ -303,10 +378,12 @@ function Suggestions({
 
 function Eligible({
   eligible,
+  busy,
   choosingId,
   onChoose,
 }: {
   eligible: Substitutes["eligible"]
+  busy: boolean
   choosingId: number | undefined
   onChoose: (cleaner: CleanerName) => void
 }) {
@@ -327,7 +404,7 @@ function Eligible({
           </div>
           <Button
             className={TOUCH}
-            disabled={choosingId !== undefined}
+            disabled={busy}
             onClick={() => onChoose(cleaner)}
             aria-label={`Valitse ${cleaner.firstName}`}
           >
@@ -363,5 +440,167 @@ function Blocked({ blocked }: { blocked: Substitutes["blocked"] }) {
         </ul>
       </CollapsibleContent>
     </Collapsible>
+  )
+}
+
+/**
+ * Siirrä toiseen aikaan: the vakiosiivooja's free times as buttons, and a time of the supervisor's own. Any visit
+ * that isn't cancelled, on a day that isn't past, so this is also the normal workflow when a customer asks for
+ * another time.
+ */
+function MoveSection({
+  visit,
+  busy,
+  movingTo,
+  problem,
+  onMove,
+}: {
+  visit: Visit
+  busy: boolean
+  movingTo: Slot | undefined
+  problem: Problem | null
+  onMove: (slot: Slot) => Promise<MoveFieldError[]>
+}) {
+  const queryClient = useQueryClient()
+  const options = useRescheduleOptions(visit.id)
+  return (
+    <section aria-labelledby="move-heading" className="flex flex-col gap-2">
+      <Separator />
+      <h3 id="move-heading" className="font-medium">
+        Siirrä toiseen aikaan
+      </h3>
+      {problem && <ProblemAlert problem={problem} />}
+      {movesBackToVakiosiivooja(visit) && (
+        // The name isn't inflected: "vakiosiivooja Aino", never "Ainolle".
+        <p className="text-muted-foreground">
+          Uuteen aikaan käynnin hoitaa vakiosiivooja{" "}
+          {visit.regularCleaner.firstName}.
+        </p>
+      )}
+      {options.isPending ? (
+        <div className="flex flex-wrap gap-2" aria-busy="true">
+          <Skeleton className="h-11 w-28 md:h-8" />
+          <Skeleton className="h-11 w-28 md:h-8" />
+          <Skeleton className="h-11 w-28 md:h-8" />
+        </div>
+      ) : options.isError ? (
+        // Retrying refetches the board too: after a reset the visit is gone from it, and the dialog closes.
+        <ErrorBox
+          error={options.error}
+          onRetry={() => void refreshVisits(queryClient)}
+        />
+      ) : options.data.slots.length === 0 ? (
+        <p>Ei vapaita aikoja seuraavan neljän viikon aikana.</p>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          {options.data.slots.map((slot) => (
+            <Button
+              key={`${slot.date} ${slot.startTime}`}
+              variant="outline"
+              className={TOUCH}
+              disabled={busy}
+              onClick={() => void onMove(slot)}
+              aria-label={`Siirrä ${slotLabel(slot)}`}
+            >
+              {movingTo?.date === slot.date &&
+              movingTo.startTime === slot.startTime
+                ? "Siirretään…"
+                : slotLabel(slot)}
+            </Button>
+          ))}
+        </div>
+      )}
+      <MoveForm busy={busy} onMove={onMove} />
+    </section>
+  )
+}
+
+/** A time of the supervisor's own: native inputs, so a phone opens its own pickers. */
+function MoveForm({
+  busy,
+  onMove,
+}: {
+  busy: boolean
+  onMove: (slot: Slot) => Promise<MoveFieldError[]>
+}) {
+  const form = useForm<MoveFormInput, unknown, Slot>({
+    resolver: zodResolver(MoveFormSchema),
+    defaultValues: { date: "", startTime: "" },
+  })
+
+  async function submit(slot: Slot) {
+    const fieldErrors = await onMove(slot)
+    fieldErrors.forEach(({ name, message }) => form.setError(name, { message }))
+  }
+
+  return (
+    <form
+      noValidate
+      onSubmit={form.handleSubmit(submit)}
+      className="flex flex-col gap-3 pt-2"
+    >
+      <p className="text-muted-foreground">Tai valitse päivä ja aika itse:</p>
+      <FieldGroup className="grid grid-cols-2 gap-3">
+        <Controller
+          name="date"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="move-date">Päivämäärä</FieldLabel>
+              <Input
+                {...field}
+                id="move-date"
+                type="date"
+                aria-invalid={fieldState.invalid}
+                className={TOUCH}
+              />
+              <FieldError errors={[fieldState.error]} />
+            </Field>
+          )}
+        />
+        <Controller
+          name="startTime"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="move-start">Aloitusaika</FieldLabel>
+              <Input
+                {...field}
+                id="move-start"
+                type="time"
+                aria-invalid={fieldState.invalid}
+                className={TOUCH}
+              />
+              <FieldError errors={[fieldState.error]} />
+            </Field>
+          )}
+        />
+      </FieldGroup>
+      <Button
+        type="submit"
+        variant="outline"
+        disabled={busy}
+        className={cn(TOUCH, "md:self-start")}
+      >
+        {form.formState.isSubmitting ? "Siirretään…" : "Siirrä"}
+      </Button>
+    </form>
+  )
+}
+
+function ProblemAlert({ problem }: { problem: Problem }) {
+  return (
+    <Alert variant="destructive">
+      <AlertTitle>{problem.message}</AlertTitle>
+      {problem.details.length > 0 && (
+        <AlertDescription>
+          <ul>
+            {problem.details.map((detail) => (
+              <li key={detail}>{detail}</li>
+            ))}
+          </ul>
+        </AlertDescription>
+      )}
+    </Alert>
   )
 }

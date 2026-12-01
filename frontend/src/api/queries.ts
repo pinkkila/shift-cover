@@ -10,6 +10,7 @@ import { apiFetch } from "@/api/client"
 import {
   DayBoardSchema,
   OpenVisitsSchema,
+  RescheduleOptionsSchema,
   ReportAbsenceResponseSchema,
   ScenarioSchema,
   SubstitutesSchema,
@@ -118,13 +119,54 @@ export function useReassign() {
 }
 
 /**
- * After a change, or when an action showed that the screen was out of date: the board, the panel and the
- * suggestions.
+ * Free times to move a visit to, for its vakiosiivooja; asked only for a visit that can be moved (`canMove`). Never
+ * kept after the dialog closes (`gcTime: 0`), like the suggestions.
+ */
+export function useRescheduleOptions(visitId: number) {
+  return useQuery({
+    queryKey: ["reschedule-options", visitId],
+    queryFn: ({ signal }) =>
+      apiFetch(
+        `/api/visits/${visitId}/reschedule-options`,
+        RescheduleOptionsSchema,
+        { signal }
+      ),
+    gcTime: 0,
+  })
+}
+
+export type RescheduleRequest = {
+  visitId: number
+  date: string
+  startTime: string
+  /** The version the supervisor saw, so a change made in between gives a 409. */
+  version: number
+}
+
+/**
+ * Moves the visit to a new time, back on its vakiosiivooja, and resolves with the visit and the customer's message.
+ * Like `useReassign`, it refetches nothing itself: the caller shows the message first (decision 11 of milestone 3).
+ */
+export function useReschedule() {
+  return useMutation({
+    mutationFn: ({ visitId, date, startTime, version }: RescheduleRequest) =>
+      apiFetch(`/api/visits/${visitId}/reschedule`, VisitChangeSchema, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ date, startTime, version }),
+      }),
+  })
+}
+
+/**
+ * After a change, or when an action showed that the screen was out of date: the board, the panel, the suggestions
+ * and the free times.
  */
 export function refreshVisits(queryClient: QueryClient) {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: ["day"] }),
     queryClient.invalidateQueries({ queryKey: ["open-visits"] }),
     queryClient.invalidateQueries({ queryKey: ["substitutes"] }),
+    queryClient.invalidateQueries({ queryKey: ["reschedule-options"] }),
   ])
 }
