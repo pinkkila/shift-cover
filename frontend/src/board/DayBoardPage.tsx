@@ -74,11 +74,14 @@ function BoardForDate({
   if (weekend) {
     return <Notice>Viikonloppuna ei ole käyntejä.</Notice>
   }
-  if (board.isPending) {
-    return <BoardSkeleton />
-  }
-  if (board.isError) {
-    return <ErrorBox error={board.error} onRetry={() => board.refetch()} />
+  // A failed refetch (e.g. on focus while the server restarts) keeps the board it had; the error shows only when
+  // there is nothing to show. Any action on it gets its own answer.
+  if (board.data === undefined) {
+    return board.isError ? (
+      <ErrorBox error={board.error} onRetry={() => board.refetch()} />
+    ) : (
+      <BoardSkeleton />
+    )
   }
   if (board.data.cleaners.every((cleaner) => cleaner.visits.length === 0)) {
     return <Notice>Ei käyntejä tälle päivälle.</Notice>

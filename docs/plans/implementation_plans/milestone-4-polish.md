@@ -133,16 +133,25 @@ without one, all its boxes).
 
 ### Step 4 – The board's rows, the states and the bundle
 
-- [ ] "Ei sovittuja käyntejä." on every row without visits, in both layouts (decision 4).
-- [ ] The rows as named groups (decision 9).
-- [ ] The states, gone through at 375 px and at desktop width, and fixed where something is missing: the board
-  (loading, error, an empty day, a weekend), the panel, Muutosloki, the hint, the visit dialog's sections (loading,
-  error, nobody free, no free times), and both forms' field errors, from the form's own rules and from the server's
-  `errors[]`.
-- [ ] `chunkSizeWarningLimit` with its comment (decision 3), measured again after steps 2 and 3. Milestone 2's open
-  check is ticked.
+- [x] "Ei sovittuja käyntejä." on every row without visits, in both layouts (decision 4).
+- [x] The rows as named groups (decision 9). In the phone list the group is inside the list item, so the list stays a
+  list.
+- [x] The states, gone through in the code, and fixed where something was missing: the board (loading, error, an
+  empty day, a weekend), the panel, Muutosloki, the hint, the visit dialog's sections (loading, error, nobody free, no
+  free times), and both forms' field errors, from the form's own rules and from the server's `errors[]`.
+    - Found: a failed refetch, e.g. on focus while the server restarts, replaced a working board, panel, log or
+      hint with an error. TanStack Query keeps the last data when a refetch fails, so they now show what they have
+      and show the error only when there is nothing to show. The visit dialog's suggestions and free times keep
+      showing the error, because the supervisor is about to act on them.
+    - Everything else was already there.
+- [x] The hint as shadcn's `Alert` (the shadcn rule for callouts), with `role="note"` instead of the component's
+  `role="alert"`, which would make a screen reader announce the hint every time it changes. Approved on 2026-12-01
+  after step 3.
+- [x] `chunkSizeWarningLimit` with its comment (decision 3), measured again after steps 2–4: 563 kB (176 kB gzipped),
+  of which about 63 kB is our own code, so the warning fires again after about 35 kB more. Milestone 2's open check
+  is ticked.
 - [ ] **Done when:** `pnpm build` prints no warning, and a part-timer's day without regular customers shows "Ei
-  sovittuja käyntejä." in both layouts.
+  sovittuja käyntejä." in both layouts. The build is clean; the rest, and the states at 375 px, are for the browser.
 
 ### Step 5 – Playwright: the setup and the two flows
 

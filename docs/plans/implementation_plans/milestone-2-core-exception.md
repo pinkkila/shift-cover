@@ -318,6 +318,7 @@ step without one, all its boxes).
   on 2026-12-01 with `bootRun`: one query, about 3 ms and 7 KB for the scenario day of a 757-visit seed.
 - [x] If the scoring of decision 6 and the scenario's branches ever clash, the scenario layout changes, never the
   rules. Step 9 tuned only the layout; the rules and the scoring are unchanged.
-- [ ] Since step 5, `pnpm build` warns that the bundle is over 500 kB (530 kB, 167 kB gzipped). Look at it again in
+- [x] Since step 5, `pnpm build` warns that the bundle is over 500 kB (530 kB, 167 kB gzipped). Look at it again in
   milestone 4, when the visit dialog exists too: load the dialogs lazily (`React.lazy`) so the board loads first,
-  raise the warning limit, or leave it if the size doesn't matter for the demo.
+  raise the warning limit, or leave it if the size doesn't matter for the demo. Closed in milestone 4 (decision 3):
+  a limit of 600 kB, chosen from a measurement.

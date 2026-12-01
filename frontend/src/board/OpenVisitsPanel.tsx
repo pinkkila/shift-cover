@@ -32,18 +32,21 @@ export function OpenVisitsPanel({
       >
         Avoimet käynnit{count !== undefined && ` (${count})`}
       </h2>
-      {openVisits.isPending ? (
-        <div className="flex flex-col gap-2 p-3" aria-busy="true">
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-10 w-full" />
-        </div>
-      ) : openVisits.isError ? (
-        <div className="p-3">
-          <ErrorBox
-            error={openVisits.error}
-            onRetry={() => openVisits.refetch()}
-          />
-        </div>
+      {/* A failed refetch keeps the list it had; the error shows only when there is nothing to show. */}
+      {openVisits.data === undefined ? (
+        openVisits.isError ? (
+          <div className="p-3">
+            <ErrorBox
+              error={openVisits.error}
+              onRetry={() => openVisits.refetch()}
+            />
+          </div>
+        ) : (
+          <div className="flex flex-col gap-2 p-3" aria-busy="true">
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+          </div>
+        )
       ) : openVisits.data.visits.length === 0 ? (
         <p className="px-3 py-2.5 text-sm text-muted-foreground">
           Ei avoimia käyntejä.

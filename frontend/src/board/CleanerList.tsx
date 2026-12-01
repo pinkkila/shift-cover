@@ -1,7 +1,7 @@
 import { cn } from "cn"
 
 import type { DayBoard, Visit } from "@/api/schemas"
-import { ABSENT_BADGE, visitBadge } from "@/board/badges"
+import { ABSENT_BADGE, NO_VISITS, visitBadge } from "@/board/badges"
 import { Badge } from "@/components/ui/badge"
 import { formatTime } from "@/lib/dates"
 
@@ -17,47 +17,52 @@ export function CleanerList({
     <ul className="divide-y rounded-lg border md:hidden">
       {board.cleaners.map((cleaner) => (
         <li key={cleaner.id} className="px-3 py-2.5">
-          <div className="flex items-center gap-2 text-sm font-medium">
-            {cleaner.firstName}
-            {cleaner.absent && (
-              <Badge variant={ABSENT_BADGE.variant}>{ABSENT_BADGE.label}</Badge>
+          {/* A group named after the cleaner, as on the timeline. Inside the item, so the list stays a list. */}
+          <div role="group" aria-label={cleaner.firstName}>
+            <div className="flex items-center gap-2 text-sm font-medium">
+              {cleaner.firstName}
+              {cleaner.absent && (
+                <Badge variant={ABSENT_BADGE.variant}>
+                  {ABSENT_BADGE.label}
+                </Badge>
+              )}
+            </div>
+            {cleaner.visits.length === 0 ? (
+              <p className="mt-1 text-sm text-muted-foreground">{NO_VISITS}</p>
+            ) : (
+              // The negative margin lets a row's hover colour reach past the text, which stays in line with the name.
+              <ul className="-mx-1.5 mt-1 flex flex-col">
+                {cleaner.visits.map((visit) => {
+                  const badge = visitBadge(visit)
+                  return (
+                    <li key={visit.id}>
+                      <button
+                        type="button"
+                        onClick={() => onOpenVisit(visit)}
+                        className={cn(
+                          "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-md px-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50",
+                          visit.status === "CANCELLED" && "opacity-50"
+                        )}
+                      >
+                        <span className="w-24 shrink-0 tabular-nums">
+                          {formatTime(visit.startTime)}–
+                          {formatTime(visit.endTime)}
+                        </span>
+                        <span className="truncate">
+                          {visit.customer.lastName}
+                        </span>
+                        {badge && (
+                          <Badge variant={badge.variant} className="ml-auto">
+                            {badge.label}
+                          </Badge>
+                        )}
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
             )}
           </div>
-          {cleaner.visits.length === 0 ? (
-            <p className="mt-1 text-sm text-muted-foreground">Ei käyntejä.</p>
-          ) : (
-            // The negative margin lets a row's hover colour reach past the text, which stays in line with the name.
-            <ul className="-mx-1.5 mt-1 flex flex-col">
-              {cleaner.visits.map((visit) => {
-                const badge = visitBadge(visit)
-                return (
-                  <li key={visit.id}>
-                    <button
-                      type="button"
-                      onClick={() => onOpenVisit(visit)}
-                      className={cn(
-                        "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-md px-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50",
-                        visit.status === "CANCELLED" && "opacity-50"
-                      )}
-                    >
-                      <span className="w-24 shrink-0 tabular-nums">
-                        {formatTime(visit.startTime)}–
-                        {formatTime(visit.endTime)}
-                      </span>
-                      <span className="truncate">
-                        {visit.customer.lastName}
-                      </span>
-                      {badge && (
-                        <Badge variant={badge.variant} className="ml-auto">
-                          {badge.label}
-                        </Badge>
-                      )}
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
         </li>
       ))}
     </ul>

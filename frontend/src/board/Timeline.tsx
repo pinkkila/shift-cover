@@ -1,7 +1,7 @@
 import { cn } from "cn"
 
 import type { DayBoard, Visit } from "@/api/schemas"
-import { ABSENT_BADGE, visitBadge } from "@/board/badges"
+import { ABSENT_BADGE, NO_VISITS, visitBadge } from "@/board/badges"
 import { HOURS, SLOT_COUNT, timelineColumns } from "@/board/timeline-layout"
 import { Badge } from "@/components/ui/badge"
 import { formatTime } from "@/lib/dates"
@@ -53,8 +53,13 @@ function TimelineRow({
   cleaner: BoardCleaner
   onOpenVisit: OpenVisit
 }) {
+  // A group named after the cleaner, so a screen reader says whose visits they are.
   return (
-    <div className="grid grid-cols-[8rem_1fr] border-t">
+    <div
+      role="group"
+      aria-label={cleaner.firstName}
+      className="grid grid-cols-[8rem_1fr] border-t"
+    >
       <div className="flex items-center gap-2 px-3 py-2 text-sm font-medium">
         {cleaner.firstName}
         {cleaner.absent && (
@@ -68,9 +73,15 @@ function TimelineRow({
           backgroundImage: HOUR_LINES,
         }}
       >
-        {cleaner.visits.map((visit) => (
-          <VisitBlock key={visit.id} visit={visit} onOpen={onOpenVisit} />
-        ))}
+        {cleaner.visits.length === 0 ? (
+          <span className="col-span-full self-center px-2 text-sm text-muted-foreground">
+            {NO_VISITS}
+          </span>
+        ) : (
+          cleaner.visits.map((visit) => (
+            <VisitBlock key={visit.id} visit={visit} onOpen={onOpenVisit} />
+          ))
+        )}
       </div>
     </div>
   )

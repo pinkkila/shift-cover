@@ -11,6 +11,12 @@ export type BoardBadge = { label: string; variant: BadgeVariant }
 export const ABSENT_BADGE: BoardBadge = { label: "Poissa", variant: "default" }
 
 /**
+ * A cleaner's row without visits, so it doesn't look like missing data. "Nothing agreed" is true on any day, also a
+ * past one and for an absent cleaner, so it needs no rule; "käyntejä", not "aikoja", which could read as working hours.
+ */
+export const NO_VISITS = "Ei sovittuja käyntejä."
+
+/**
  * The visit's badge, or none for an ordinary visit. The label is the information; the colour only repeats it. The
  * status wins: an open or cancelled visit doesn't also say "Tuuraaja".
  */

@@ -23,14 +23,17 @@ export function ChangeLogPage() {
       <h2 id="log-heading" className="text-base font-semibold">
         Muutosloki
       </h2>
-      {log.isPending ? (
-        <div className="flex flex-col gap-2" aria-busy="true">
-          {Array.from({ length: 4 }, (_, index) => (
-            <Skeleton key={index} className="h-12 w-full" />
-          ))}
-        </div>
-      ) : log.isError ? (
-        <ErrorBox error={log.error} onRetry={() => log.refetch()} />
+      {/* A failed refetch keeps the log it had; the error shows only when there is nothing to show. */}
+      {log.data === undefined ? (
+        log.isError ? (
+          <ErrorBox error={log.error} onRetry={() => log.refetch()} />
+        ) : (
+          <div className="flex flex-col gap-2" aria-busy="true">
+            {Array.from({ length: 4 }, (_, index) => (
+              <Skeleton key={index} className="h-12 w-full" />
+            ))}
+          </div>
+        )
       ) : log.data.events.length === 0 ? (
         <Notice>Ei vielä muutoksia.</Notice>
       ) : (
