@@ -138,6 +138,20 @@ class AbsenceApiTests {
         });
     }
 
+    /** Only Iida's: other tests may leave open visits of their own in the shared demo data. */
+    @Test
+    void theOpenVisitsListTheFlaggedVisitsInDateAndTimeOrder() {
+        report(iida.id(), "2026-12-01", "2026-12-02", "SICK_LEAVE");
+
+        MvcTestResult result = mvc.get().uri("/api/open-visits").exchange();
+
+        assertThat(result).hasStatusOk().hasContentType(MediaType.APPLICATION_JSON);
+        assertThat(result).bodyJson()
+                .extractingPath("$.visits[?(@.assignedCleaner.id == %d)].id".formatted(iida.id())).asArray()
+                .extracting(id -> ((Number) id).longValue())
+                .containsExactly(tuesday.id(), wednesday.id(), wednesdayAsTuuraaja.id());
+    }
+
     @Test
     void theChangeEventSaysHowManyVisitsWereLeftOpen() {
         report(iida.id(), "2026-12-03", "2026-12-03", "VACATION");

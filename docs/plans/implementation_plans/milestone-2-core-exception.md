@@ -114,11 +114,12 @@ step without one, all its boxes).
 
 ### Step 3 – The visit shape, `past` and the open visits
 
-- [ ] The visit fields of decision 8 in `DayBoardQuery` (still one query), `past` in the day board, and the
-  schemas.
-- [ ] `OpenVisitsQuery`: every `NEEDS_REASSIGNMENT` visit from today on, by date and start time, in the same
-  shape; `GET /api/open-visits`.
-- [ ] **Tests:** `@DataJdbcTest` for the query (yesterday's open visit left out, today's in, the order across
+- [x] The visit fields of decision 8 in `DayBoardQuery` (still one query), `past` in the day board, and the
+  schemas: the backend's response records, with one `VisitView` shared by both endpoints. The frontend's Zod
+  schemas follow in step 4 (Zod ignores the new fields until then).
+- [x] `OpenVisitsQuery`: every `NEEDS_REASSIGNMENT` visit from today on, by date and start time, in the same
+  shape; `GET /api/open-visits` answers `{ visits: [...] }`, an object so a field can be added later.
+- [x] **Tests:** `@DataJdbcTest` for the query (yesterday's open visit left out, today's in, the order across
   dates); the day board test extended with the new fields, and with the clock at 16:00, `past` is true for
   yesterday and false for today.
 
@@ -259,6 +260,7 @@ step without one, all its boxes).
   about; if the warning shows, configure Mockito as a Java agent for the test task.
 - [ ] Each shadcn component's npm dependencies (`--dry-run`), and that Base UI's dialog closing works with the
   `popstate` handling of decision 12.
-- [ ] That the visit fields of decision 8 don't make `/api/day` slow on the full seed (still one query).
+- [x] That the visit fields of decision 8 don't make `/api/day` slow on the full seed (still one query). Checked
+  on 2026-12-01 with `bootRun`: one query, about 3 ms and 7 KB for the scenario day of a 757-visit seed.
 - [ ] If the scoring of decision 6 and the scenario's branches ever clash, the scenario layout changes, never the
   rules.

@@ -7,11 +7,13 @@ import com.pinkkila.backend.cleaner.CleanerRepository;
 import com.pinkkila.backend.customer.Contract;
 import com.pinkkila.backend.customer.ContractRepository;
 import com.pinkkila.backend.customer.Customer;
+import com.pinkkila.backend.customer.CustomerPet;
 import com.pinkkila.backend.customer.CustomerRepository;
+import com.pinkkila.backend.customer.KeyHandling;
 import com.pinkkila.backend.customer.PetType;
 import com.pinkkila.backend.dayboard.DayBoard.BoardCleaner;
-import com.pinkkila.backend.dayboard.DayBoard.BoardCustomer;
-import com.pinkkila.backend.dayboard.DayBoard.BoardVisit;
+import com.pinkkila.backend.dayboard.VisitView.CleanerName;
+import com.pinkkila.backend.dayboard.VisitView.CustomerDetails;
 import com.pinkkila.backend.visit.Visit;
 import com.pinkkila.backend.visit.VisitRepository;
 import com.pinkkila.backend.visit.VisitStatus;
@@ -22,6 +24,7 @@ import org.springframework.context.annotation.Import;
 
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Set;
 
 import static com.pinkkila.backend.TestData.MONDAY;
 import static com.pinkkila.backend.TestData.absence;
@@ -54,7 +57,10 @@ class DayBoardQueryTests {
         Cleaner bea = cleaners.save(cleanerNamed("Bea"));
         Cleaner aino = cleaners.save(cleanerNamed("Aino"));
         Cleaner cecilia = cleaners.save(cleanerNamed("Cecilia"));
-        Customer liisa = customers.save(customerNamed("Liisa", "Virtanen", PetType.DOG, PetType.CAT));
+        // Liisa's details all differ from TestData's defaults, so a column read from the wrong place shows.
+        Customer liisa = customers.save(new Customer(null, "Liisa", "Virtanen", "Esimerkkikuja 4", "00560",
+                "Helsinki", "040 000 0001", 60.206, 24.975, KeyHandling.AT_OFFICE, "Imuri eteisen kaapissa.",
+                Set.of(new CustomerPet(PetType.DOG), new CustomerPet(PetType.CAT))));
         Customer matti = customers.save(customerNamed("Matti", "Mäki"));
         Contract liisasContract = contracts.save(contract(liisa, aino));
         Contract mattisContract = contracts.save(contract(matti, aino));
@@ -71,19 +77,33 @@ class DayBoardQueryTests {
         // Cecilia's absence ended the day before, and she has no visits.
         absences.save(absence(cecilia, MONDAY.minusDays(7), MONDAY.minusDays(1)));
 
-        DayBoard board = dayBoardQuery.forDate(MONDAY);
+        DayBoard board = dayBoardQuery.forDate(MONDAY, MONDAY);
 
-        assertThat(board).isEqualTo(new DayBoard(MONDAY, List.of(
+        CustomerDetails liisasDetails = new CustomerDetails("Liisa", "Virtanen", "Esimerkkikuja 4", "00560",
+                "Helsinki", KeyHandling.AT_OFFICE, "Imuri eteisen kaapissa.", List.of(PetType.CAT, PetType.DOG));
+        CustomerDetails mattisDetails = new CustomerDetails("Matti", "Mäki", "Kuvitteellinen tie 1", "00100",
+                "Helsinki", KeyHandling.KEY_BOX, "", List.of());
+        assertThat(board).isEqualTo(new DayBoard(MONDAY, false, List.of(
                 new BoardCleaner(aino.id(), "Aino", true, List.of(
-                        new BoardVisit(open.id(), LocalTime.of(8, 0), LocalTime.of(10, 0),
-                                VisitStatus.NEEDS_REASSIGNMENT, false,
-                                new BoardCustomer("Liisa", "Virtanen", List.of(PetType.CAT, PetType.DOG))),
-                        new BoardVisit(cancelled.id(), LocalTime.of(12, 0), LocalTime.of(13, 0),
-                                VisitStatus.CANCELLED, false, new BoardCustomer("Matti", "Mäki", List.of())))),
+                        new VisitView(open.id(), 0, MONDAY, LocalTime.of(8, 0), LocalTime.of(10, 0),
+                                VisitStatus.NEEDS_REASSIGNMENT, false, name(aino), name(aino), liisasDetails),
+                        new VisitView(cancelled.id(), 0, MONDAY, LocalTime.of(12, 0), LocalTime.of(13, 0),
+                                VisitStatus.CANCELLED, false, name(aino), name(aino), mattisDetails))),
                 new BoardCleaner(bea.id(), "Bea", false, List.of(
-                        new BoardVisit(bySubstitute.id(), LocalTime.of(10, 0), LocalTime.of(12, 0),
-                                VisitStatus.SCHEDULED, true, new BoardCustomer("Matti", "Mäki", List.of())))),
+                        new VisitView(bySubstitute.id(), 0, MONDAY, LocalTime.of(10, 0), LocalTime.of(12, 0),
+                                VisitStatus.SCHEDULED, true, name(bea), name(aino), mattisDetails))),
                 new BoardCleaner(cecilia.id(), "Cecilia", false, List.of()))));
+    }
+
+    @Test
+    void aDateBeforeTodayIsPastButTodayIsNot() {
+        assertThat(dayBoardQuery.forDate(MONDAY.minusDays(1), MONDAY).past()).isTrue();
+        assertThat(dayBoardQuery.forDate(MONDAY, MONDAY).past()).isFalse();
+        assertThat(dayBoardQuery.forDate(MONDAY.plusDays(1), MONDAY).past()).isFalse();
+    }
+
+    private static CleanerName name(Cleaner cleaner) {
+        return new CleanerName(cleaner.id(), cleaner.firstName());
     }
 
 }
