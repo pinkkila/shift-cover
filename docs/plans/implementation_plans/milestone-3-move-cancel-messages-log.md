@@ -193,14 +193,14 @@ without one, all its boxes).
 
 - [x] "Peru käynti" for an open visit, the confirmation in place (decision 12), then the message dialog. Errors as
   for the other actions.
-- [ ] **Done when:** in the browser at both widths, an open visit is cancelled after the confirmation, its message
+- [x] **Done when:** in the browser at both widths, an open visit is cancelled after the confirmation, its message
   shows, and the visit is faded with "Peruttu" on the board and gone from the panel.
 
 ### Step 9 – The change log: `GET /api/events`
 
-- [ ] `audit.ChangeLogQuery`: one SQL query, newest first (by `created_at`, then `id`), at most 100, with the board
+- [x] `audit.ChangeLogQuery`: one SQL query, newest first (by `created_at`, then `id`), at most 100, with the board
   date of decision 9. The times are converted to Helsinki wall-clock values in Java, with the `Clock`'s zone.
-- [ ] **Tests** (`@DataJdbcTest` + Testcontainers, like the day board's query):
+- [x] **Tests** (`@DataJdbcTest` + Testcontainers, like the day board's query):
     - the order, and only the 100 newest;
     - the board date from the visit (its current date after a move) and from the absence;
     - a `created_at` of 22.30 UTC on a winter evening is 00.30 the next day in Helsinki.
