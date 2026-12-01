@@ -116,17 +116,17 @@ without one, all its boxes).
 
 ### Step 4 – The slot finder (TDD, pure)
 
-- [ ] In `scheduling`: `SlotFinder.find(visit, regularCleaner, calendar, fromDate, days)` returns the slots in time
+- [x] In `scheduling`: `SlotFinder.find(visit, regularCleaner, calendar, fromDate, days)` returns the slots in time
   order.
-    - `calendar` holds the vakiosiivooja's other non-cancelled visits by date (the visit itself left out) and their
-      absences.
+    - `calendar` holds the vakiosiivooja's non-cancelled visits by date, with their IDs, and their absences. The
+      finder leaves the visit itself out of its day, as `DayContext` does for the ranker.
     - `fromDate` is the next weekday after today (`SlotFinder.firstDay(today)`).
     - Every candidate goes through `ScheduleRules`, so travel, the break, absences, working days and hours and the
       daily maximum all count.
-- [ ] The candidates: a 30-minute grid from the first full or half hour at or after `workStart`, ending by `workEnd`.
+- [x] The candidates: a 30-minute grid from the first full or half hour at or after `workStart`, ending by `workEnd`.
   Per day, the earliest valid start before 12.00 and the earliest from 12.00 on (decision 1). Never the visit's own
   date and start (decision 4). The search stops at six.
-- [ ] **Tests:**
+- [x] **Tests:**
     - never today, a weekend or an absence day; with the `Clock` on a Saturday and Aino absent on Monday, no Monday
       slot;
     - a free day gives 8.00 and 12.00; a busy morning pushes the morning slot past the visit, its travel and the

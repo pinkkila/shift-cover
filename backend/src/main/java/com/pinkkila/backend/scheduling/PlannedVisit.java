@@ -24,4 +24,9 @@ public record PlannedVisit(
         return startsAt().plusMinutes(durationMinutes);
     }
 
+    /** The same visit at another date and time: how long it takes, where it is and the pets stay the same. */
+    public PlannedVisit movedTo(LocalDate newDate, LocalTime newStart) {
+        return new PlannedVisit(newDate, newStart, durationMinutes, location, pets);
+    }
+
 }
