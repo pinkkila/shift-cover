@@ -2,6 +2,7 @@ import { AbsenceDialog } from "@/absence/AbsenceDialog"
 import { useDayBoard, useScenario } from "@/api/queries"
 import type { Visit } from "@/api/schemas"
 import { BoardSkeleton, ErrorBox, Notice } from "@/board/BoardStates"
+import { PAST_DAY } from "@/board/badges"
 import { CleanerList } from "@/board/CleanerList"
 import { DateNav } from "@/board/DateNav"
 import { OpenVisitsPanel } from "@/board/OpenVisitsPanel"
@@ -39,7 +40,10 @@ export function DayBoardPage() {
     <div className="flex flex-col gap-4">
       <ScenarioHint />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <DateNav date={date} onChange={url.setDate} />
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <DateNav date={date} onChange={url.setDate} />
+          <PastDayNote date={date} />
+        </div>
         {/* An outline: the hint's "Aloita esimerkki" is the one primary button on the first screen. */}
         <Button variant="outline" onClick={url.openAbsenceDialog}>
           Ilmoita poissaolo
@@ -59,6 +63,17 @@ export function DayBoardPage() {
       </div>
     </div>
   )
+}
+
+/**
+ * "Mennyttä päivää ei voi muuttaa." next to the date on a past day, so the board doesn't look editable. The board's
+ * `past` comes from the server's clock, never the device's. On a phone it wraps under the date.
+ */
+function PastDayNote({ date }: { date: string }) {
+  const board = useDayBoard(isWeekend(date) ? undefined : date)
+  return board.data?.past ? (
+    <p className="text-sm text-muted-foreground">{PAST_DAY}</p>
+  ) : null
 }
 
 function BoardForDate({

@@ -115,10 +115,10 @@ and its screenshots are compared before and after; `pnpm test:e2e` runs after st
 
 ### Step 7 – Headings and the past day
 
-- [ ] The visit dialog's title a size larger, and its section headings semibold.
-- [ ] A line under every dialog's header, like the one above its footer, so a scrolled body doesn't slide straight
+- [x] The visit dialog's title a size larger, and its section headings semibold.
+- [x] A line under every dialog's header, like the one above its footer, so a scrolled body doesn't slide straight
   under the title.
-- [ ] Decision 5.
+- [x] Decision 5.
 
 ### Step 8 – The accent colour and `index.css`
 

@@ -19,6 +19,9 @@ export const ABSENT_BADGE: BoardBadge = { label: "Poissa", variant: "outline" }
  */
 export const NO_VISITS = "Ei sovittuja käyntejä."
 
+/** On a past day, next to the board's date and in the visit dialog: the same sentence in both. */
+export const PAST_DAY = "Mennyttä päivää ei voi muuttaa."
+
 /**
  * The visit's badge, or none for an ordinary visit. The label is the information; the colour only repeats it. The
  * status wins: an open or cancelled visit doesn't also say "Tuuraaja".

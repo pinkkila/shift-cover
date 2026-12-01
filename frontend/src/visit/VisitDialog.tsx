@@ -21,7 +21,7 @@ import type {
   VisitChange,
 } from "@/api/schemas"
 import { ErrorBox } from "@/board/BoardStates"
-import { visitBadge } from "@/board/badges"
+import { PAST_DAY, visitBadge } from "@/board/badges"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -286,11 +286,7 @@ function VisitDetails({
       </DialogHeader>
       <DialogBody>
         <VisitFacts visit={visit} />
-        {past && (
-          <p className="text-muted-foreground">
-            Mennyttä päivää ei voi muuttaa.
-          </p>
-        )}
+        {past && <p className="text-muted-foreground">{PAST_DAY}</p>}
         {!past && visit.status === "CANCELLED" && (
           <p className="text-muted-foreground">
             Peruttua käyntiä ei voi muuttaa.
@@ -388,7 +384,7 @@ function Suggestions({
       className="flex flex-col gap-2"
     >
       <Separator />
-      <h3 id="substitutes-heading" className="font-medium">
+      <h3 id="substitutes-heading" className="font-semibold">
         Tuuraajat
       </h3>
       {problem && <ProblemAlert problem={problem} />}
@@ -512,7 +508,7 @@ function MoveSection({
   return (
     <section aria-labelledby="move-heading" className="flex flex-col gap-2">
       <Separator />
-      <h3 id="move-heading" className="font-medium">
+      <h3 id="move-heading" className="font-semibold">
         Siirrä toiseen aikaan
       </h3>
       {problem && <ProblemAlert problem={problem} />}

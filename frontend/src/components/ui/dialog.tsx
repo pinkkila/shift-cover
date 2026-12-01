@@ -77,11 +77,18 @@ function DialogContent({
   )
 }
 
+/**
+ * The title and the description, above a line like the one over the footer, so a scrolled body doesn't slide straight
+ * under the title. The right padding keeps the text clear of the ×.
+ */
 function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn("flex flex-col gap-2 pr-10 md:pr-8", className)}
+      className={cn(
+        "-mx-4 flex flex-col gap-2 border-b pr-14 pb-4 pl-4 md:pr-12",
+        className
+      )}
       {...props}
     />
   )
@@ -136,7 +143,7 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
     <DialogPrimitive.Title
       data-slot="dialog-title"
       className={cn(
-        "font-heading text-base leading-none font-medium",
+        "font-heading text-lg leading-snug font-semibold",
         className
       )}
       {...props}
