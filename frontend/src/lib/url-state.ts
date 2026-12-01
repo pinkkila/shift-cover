@@ -2,15 +2,19 @@ import { parseIsoDate } from "@/lib/dates"
 
 // The board's state lives in the URL, so a reload keeps the day and an open dialog, and the phone's Back button
 // closes a dialog instead of leaving the demo. These functions are pure: they read a URL and `history.state` and
-// return the history steps to take. `use-url-state.ts` applies them. `view=log` comes with Muutosloki.
+// return the history steps to take. `use-url-state.ts` applies them.
 
 /** An open dialog: `?visit=41`, `?dialog=absence`, or `?dialog=message` after a change. */
 export type Dialog =
   { kind: "visit"; visitId: number } | { kind: "absence" } | { kind: "message" }
 
+/** Päivänäkymä, or Muutosloki with `?view=log`. */
+export type View = "board" | "log"
+
 export type UrlState = {
   /** `?date=` if it is a real ISO date, otherwise null (the board then opens on the scenario date). */
   date: string | null
+  view: View
   dialog: Dialog | null
 }
 
@@ -33,11 +37,21 @@ export function readUrlState(search: string): UrlState {
   const date = params.get("date")
   return {
     date: date !== null && parseIsoDate(date) !== null ? date : null,
+    view: viewFrom(params),
     dialog: dialogFrom(params),
   }
 }
 
+/** Anything but `log` is the board, so an unknown view never leaves the page empty. */
+function viewFrom(params: URLSearchParams): View {
+  return params.get("view") === "log" ? "log" : "board"
+}
+
 function dialogFrom(params: URLSearchParams): Dialog | null {
+  // The dialogs belong to the board: in Muutosloki their parameters open nothing, and are dropped.
+  if (viewFrom(params) === "log") {
+    return null
+  }
   const visit = params.get("visit")
   if (visit !== null && VISIT_ID.test(visit)) {
     return { kind: "visit", visitId: Number(visit) }
@@ -58,6 +72,36 @@ export function isDialogEntry(state: unknown): boolean {
     state !== null &&
     (state as Record<string, unknown>).shiftCoverDialog === true
   )
+}
+
+/** The URL of a view, keeping the board's date; the dialogs belong to the board, so they are left out. */
+export function viewUrl(href: string, view: View): string {
+  return withParams(href, {
+    view: view === "log" ? "log" : null,
+    visit: null,
+    dialog: null,
+  })
+}
+
+/**
+ * Switching the view pushes an entry, so Back returns to the view before (decision 13 of milestone 3). The view
+ * already shown needs no step.
+ */
+export function showView(href: string, view: View): HistoryStep | null {
+  if (viewFrom(new URL(href).searchParams) === view) {
+    return null
+  }
+  return { kind: "push", url: viewUrl(href, view), state: null }
+}
+
+/** The URL of the board on a date, for Muutosloki's "Näytä päivä". */
+export function dayUrl(href: string, date: string): string {
+  return withParams(viewUrl(href, "board"), { date })
+}
+
+/** "Näytä päivä" pushes the board on that date, so Back returns to the log. */
+export function showDay(href: string, date: string): HistoryStep {
+  return { kind: "push", url: dayUrl(href, date), state: null }
 }
 
 /** Changing the date replaces the entry, so Back doesn't step through every day viewed. */

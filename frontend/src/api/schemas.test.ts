@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  ChangeLogSchema,
   DayBoardSchema,
   OpenVisitsSchema,
   SubstitutesSchema,
@@ -103,6 +104,40 @@ describe("the suggestions and the answer of a change", () => {
       SubstitutesSchema.safeParse({
         eligible: [{ cleaner: { id: 37, firstName: "Bea" } }],
         blocked: [],
+      }).success
+    ).toBe(false)
+  })
+})
+
+describe("the change log", () => {
+  it("reads what the server sends", () => {
+    const log = {
+      events: [
+        {
+          id: 12,
+          createdDate: "2026-12-01",
+          createdTime: "16:05",
+          summary: "Poissaolo: Aino 1.12. Avoimiksi merkittiin 4 käyntiä.",
+          boardDate: "2026-12-01",
+        },
+      ],
+    }
+
+    expect(ChangeLogSchema.parse(log)).toEqual(log)
+  })
+
+  it("rejects a time that isn't the server's wall-clock HH:mm", () => {
+    expect(
+      ChangeLogSchema.safeParse({
+        events: [
+          {
+            id: 12,
+            createdDate: "2026-12-01",
+            createdTime: "2026-12-01T14:05:00Z",
+            summary: "Muutos",
+            boardDate: "2026-12-01",
+          },
+        ],
       }).success
     ).toBe(false)
   })

@@ -207,11 +207,11 @@ without one, all its boxes).
 
 ### Step 10 – Frontend: Muutosloki
 
-- [ ] The two header links and `view=log` in the URL state (decision 13).
-- [ ] The log view with its loading, error and empty ("Ei vielä muutoksia.") states, and "Näytetään 100 uusinta
+- [x] The two header links and `view=log` in the URL state (decision 13).
+- [x] The log view with its loading, error and empty ("Ei vielä muutoksia.") states, and "Näytetään 100 uusinta
   muutosta." when the list is full.
-- [ ] Every action, and reporting an absence, also invalidates the log's query, so it is current when it opens.
-- [ ] **Vitest:** the view in the URL. Switching pushes; "Näytä päivä" pushes the board on its date without `view`;
+- [x] Every action, and reporting an absence, also invalidates the log's query, so it is current when it opens.
+- [x] **Vitest:** the view in the URL. Switching pushes; "Näytä päivä" pushes the board on its date without `view`;
   an unknown `view` falls back to the board.
 - [ ] **Done when:** in the browser, the log shows the scenario's changes newest first, "Näytä päivä" opens the right
   day, and Back returns to the log.

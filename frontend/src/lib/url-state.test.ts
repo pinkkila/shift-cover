@@ -9,7 +9,9 @@ import {
   openAbsenceDialog,
   openVisit,
   readUrlState,
+  showDay,
   showMessage,
+  showView,
 } from "@/lib/url-state"
 
 const BASE = "https://example.com/"
@@ -18,8 +20,29 @@ describe("reading the URL", () => {
   it("reads a valid date and an open visit", () => {
     expect(readUrlState("?date=2026-12-02&visit=41")).toEqual({
       date: "2026-12-02",
+      view: "board",
       dialog: { kind: "visit", visitId: 41 },
     })
+  })
+
+  it("reads Muutosloki, and keeps the board's date for when the board is shown again", () => {
+    expect(readUrlState("?date=2026-12-02&view=log")).toEqual({
+      date: "2026-12-02",
+      view: "log",
+      dialog: null,
+    })
+  })
+
+  it.each(["", "?view=", "?view=board", "?view=other"])(
+    "shows the board for %j, so an unknown view never leaves the page empty",
+    (search) => {
+      expect(readUrlState(search).view).toBe("board")
+    }
+  )
+
+  it("opens no dialog in Muutosloki: the dialogs belong to the board", () => {
+    expect(readUrlState("?view=log&visit=41").dialog).toBeNull()
+    expect(readUrlState("?view=log&dialog=absence").dialog).toBeNull()
   })
 
   it("reads the absence dialog", () => {
@@ -190,6 +213,39 @@ describe("showing the message after a change", () => {
   })
 })
 
+describe("switching the view", () => {
+  it("pushes Muutosloki, keeping the board's date", () => {
+    expect(showView(`${BASE}?date=2026-12-01`, "log")).toEqual({
+      kind: "push",
+      url: `${BASE}?date=2026-12-01&view=log`,
+      state: null,
+    })
+  })
+
+  it("pushes the board back without the view", () => {
+    expect(showView(`${BASE}?date=2026-12-01&view=log`, "board")).toEqual({
+      kind: "push",
+      url: `${BASE}?date=2026-12-01`,
+      state: null,
+    })
+  })
+
+  it.each([
+    ["the board", BASE, "board"],
+    ["Muutosloki", `${BASE}?view=log`, "log"],
+  ] as const)("takes no step when %s is already shown", (_, href, view) => {
+    expect(showView(href, view)).toBeNull()
+  })
+
+  it('pushes the board on the entry\'s date for "Näytä päivä", so Back returns to the log', () => {
+    expect(showDay(`${BASE}?date=2026-12-01&view=log`, "2026-12-03")).toEqual({
+      kind: "push",
+      url: `${BASE}?date=2026-12-03`,
+      state: null,
+    })
+  })
+})
+
 describe("dropping a dialog parameter that opens nothing", () => {
   it.each(["?date=2026-11-30&visit=abc", "?date=2026-11-30&dialog=other"])(
     "removes it from %s",
@@ -201,6 +257,16 @@ describe("dropping a dialog parameter that opens nothing", () => {
       })
     }
   )
+
+  it("removes a dialog from Muutosloki and stays there", () => {
+    expect(
+      dropInvalidDialog(`${BASE}?date=2026-11-30&view=log&visit=41`, null)
+    ).toEqual({
+      kind: "replace",
+      url: `${BASE}?date=2026-11-30&view=log`,
+      state: null,
+    })
+  })
 
   it.each([
     "?date=2026-11-30",

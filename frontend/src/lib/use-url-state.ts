@@ -4,9 +4,9 @@ import type { CustomerMessage } from "@/api/schemas"
 import * as urlState from "@/lib/url-state"
 import type { HistoryStep, UrlState } from "@/lib/url-state"
 
-// The URL is the only source of the board's date and the open dialog: components read it through this hook and
-// never keep a copy in React state. pushState and replaceState fire no event, so the hook is told about its own
-// changes, and about Back and Forward through popstate.
+// The URL is the only source of the board's date, the view and the open dialog: components read it through this
+// hook and never keep a copy in React state. pushState and replaceState fire no event, so the hook is told about its
+// own changes, and about Back and Forward through popstate.
 
 const listeners = new Set<() => void>()
 
@@ -75,6 +75,15 @@ const actions = {
   },
   openAbsenceDialog() {
     apply([urlState.openAbsenceDialog(location.href)])
+  },
+  showView(view: urlState.View) {
+    const step = urlState.showView(location.href, view)
+    if (step) {
+      apply([step])
+    }
+  },
+  showDay(date: string) {
+    apply([urlState.showDay(location.href, date)])
   },
   /** After a change: the message dialog, on the visit's day now (decision 11 of milestone 3). */
   showMessage(

@@ -134,6 +134,22 @@ export const VisitChangeSchema = z.object({
   }),
 })
 
+/**
+ * Muutosloki (`GET /api/events`), the newest first. The times are the server's wall-clock values, so they are
+ * formatted like every other date; `boardDate` is the day "Näytä päivä" opens.
+ */
+export const ChangeLogSchema = z.object({
+  events: z.array(
+    z.object({
+      id: z.number().int(),
+      createdDate: isoDate,
+      createdTime: hhmm,
+      summary: z.string(),
+      boardDate: isoDate,
+    })
+  ),
+})
+
 export type ProblemDetail = z.infer<typeof ProblemDetailSchema>
 export type Visit = z.infer<typeof VisitSchema>
 export type Pet = Visit["customer"]["pets"][number]
@@ -146,3 +162,4 @@ export type Substitutes = z.infer<typeof SubstitutesSchema>
 export type Slot = z.infer<typeof RescheduleOptionsSchema>["slots"][number]
 export type VisitChange = z.infer<typeof VisitChangeSchema>
 export type CustomerMessage = VisitChange["customerMessage"]
+export type ChangeLogEntry = z.infer<typeof ChangeLogSchema>["events"][number]

@@ -8,6 +8,7 @@ import {
 
 import { apiFetch } from "@/api/client"
 import {
+  ChangeLogSchema,
   DayBoardSchema,
   OpenVisitsSchema,
   RescheduleOptionsSchema,
@@ -59,8 +60,8 @@ export type ReportAbsenceRequest = {
 }
 
 /**
- * Reports an absence. The board and the panel are refetched before the mutation resolves, so the visits already
- * show "Avoin" when the dialog closes.
+ * Reports an absence. The board, the panel and the change log are refetched before the mutation resolves, so the
+ * visits already show "Avoin" when the dialog closes.
  */
 export function useReportAbsence() {
   const queryClient = useQueryClient()
@@ -75,6 +76,7 @@ export function useReportAbsence() {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: ["day"] }),
         queryClient.invalidateQueries({ queryKey: ["open-visits"] }),
+        queryClient.invalidateQueries({ queryKey: ["events"] }),
       ]),
   })
 }
@@ -180,8 +182,20 @@ export function useCancelVisit() {
 }
 
 /**
- * After a change, or when an action showed that the screen was out of date: the board, the panel, the suggestions
- * and the free times.
+ * Muutosloki, the newest changes first. The demo is shared, so it is fetched again whenever the view opens: other
+ * reviewers may have changed something meanwhile.
+ */
+export function useChangeLog() {
+  return useQuery({
+    queryKey: ["events"],
+    queryFn: ({ signal }) =>
+      apiFetch("/api/events", ChangeLogSchema, { signal }),
+  })
+}
+
+/**
+ * After a change, or when an action showed that the screen was out of date: the board, the panel, the suggestions,
+ * the free times and the change log.
  */
 export function refreshVisits(queryClient: QueryClient) {
   return Promise.all([
@@ -189,5 +203,6 @@ export function refreshVisits(queryClient: QueryClient) {
     queryClient.invalidateQueries({ queryKey: ["open-visits"] }),
     queryClient.invalidateQueries({ queryKey: ["substitutes"] }),
     queryClient.invalidateQueries({ queryKey: ["reschedule-options"] }),
+    queryClient.invalidateQueries({ queryKey: ["events"] }),
   ])
 }
