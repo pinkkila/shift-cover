@@ -1,3 +1,5 @@
+import { cn } from "cn"
+
 import { DayBoardPage } from "@/board/DayBoardPage"
 import { buttonVariants } from "@/components/ui/button"
 import { ResetDemo } from "@/demo/ResetDemo"
@@ -36,9 +38,11 @@ export function App() {
                   key={view}
                   href={viewUrl(location.href, view)}
                   aria-current={active ? "page" : undefined}
-                  className={buttonVariants({
-                    variant: active ? "secondary" : "ghost",
-                  })}
+                  // The current view in the accent colour, keyed on aria-current, which says the same to a screen reader.
+                  className={cn(
+                    buttonVariants({ variant: "ghost" }),
+                    "aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary"
+                  )}
                   onClick={(event) => {
                     if (isPlainClick(event)) {
                       event.preventDefault()

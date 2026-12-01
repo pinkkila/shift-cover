@@ -30,12 +30,12 @@ in the browser, found these on 2026-12-01:
 
 **Done when**
 
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm build` pass, and `pnpm test:e2e` passes in both projects.
-- [ ] At 375 × 548, 375 × 667, 768, 1100 and 1440 px, every dialog shows its title, its × and its footer without
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm build` pass, and `pnpm test:e2e` passes in both projects.
+- [x] At 375 × 548, 375 × 667, 768, 1100 and 1440 px, every dialog shows its title, its × and its footer without
   scrolling, and only its body scrolls. Nothing scrolls sideways, and below 768 px every touch target, the × too, is
   at least 44 px high.
-- [ ] On the timeline every visit's time can be read in full from 1024 px up.
-- [ ] Open visits are the first thing the eye finds on the board, in both layouts.
+- [x] On the timeline every visit's time can be read in full from 1024 px up.
+- [x] Open visits are the first thing the eye finds on the board, in both layouts.
 
 ## In and out
 
@@ -47,7 +47,8 @@ line (decision 5).
 
 ## Decisions
 
-Decisions 1–7 approved on 2026-12-01, decision 8 on 2026-12-02 in step 5.
+Decisions 1–7 approved on 2026-12-01, decision 8 on 2026-12-02 in step 5, and decision 6's colour picked on
+2026-12-02 in step 8.
 
 | # | Decision | Why |
 |---|----------|-----|
@@ -56,7 +57,7 @@ Decisions 1–7 approved on 2026-12-01, decision 8 on 2026-12-02 in step 5.
 | 3 | **Where the focus starts:** the visit dialog focuses the dialog itself; the absence dialog its first field. | The WAI-ARIA authoring practices advise focusing the start of a long dialog, so a screen reader reads the title and Tab goes to the first action. A form dialog starts at its first field. Neither then depends on what has loaded. |
 | 4 | **The board's emphasis:** on the timeline a visit's badge gets a line of its own under the name, so the time is never cut. Open visits get a red-tinted border and background, in both layouts. "Poissa" becomes an outline badge, and "Ilmoita poissaolo" an outline button. On the phone list a cleaner's name is a shaded band above their visits. | The open visits are the supervisor's work, so they lead; the label stays the information and the colour only repeats it (the main plan). A row with a badge grows from about 56 to 72 px, which also marks it. With one primary button, the first screen points at the hint's "Aloita esimerkki". |
 | 5 | **A past day says so on the board:** "Mennyttä päivää ei voi muuttaa." next to the date, the same sentence as in the visit dialog. | Today a past day looks editable until a visit is opened. |
-| 6 | **One accent colour** for primary buttons, the active view and the focus ring; red stays for errors. It is picked in step 8 from screenshots of two or three calm options, never a real company's colours. | The grey default reads as an unstyled template. One colour is enough to give the demo its own look without competing with the status colours. |
+| 6 | **One accent colour** for primary buttons, links, the active view and the focus ring; red stays for errors. It is picked in step 8 from screenshots of two or three calm options, never a real company's colours. **Picked in step 8:** petrol, `oklch(0.5 0.09 200)` (white text 5.5:1), over blue and indigo. | The grey default reads as an unstyled template. One colour is enough to give the demo its own look without competing with the status colours. |
 | 7 | **`index.css` keeps only what is used:** the sidebar, chart and `.dark` tokens go, but `@custom-variant dark` stays. | Without that line, Tailwind's `dark:` classes would follow the operating system's dark mode, and the shadcn components, which use them, would turn partly dark on a light page. |
 | 8 | **The timeline runs 8–17, not 7–18** (a change to the main plan). | Found in step 5: with the badge on its own line, a 90-minute visit's time was still cut by up to 10 px at 1024 px (a 74 px block). Every cleaner's hours sit within 8–17 and `ScheduleRules` rejects a visit outside them (`OUTSIDE_WORKING_HOURS`), so 7–8 and 17–18 were always empty, about 18 % of the width. Without them each hour is about 22 % wider, enough for the time at every width. |
 
@@ -122,8 +123,8 @@ and its screenshots are compared before and after; `pnpm test:e2e` runs after st
 
 ### Step 8 – The accent colour and `index.css`
 
-- [ ] Screenshots of two or three options; the chosen one in `index.css` (decision 6).
-- [ ] The unused tokens removed (decision 7).
+- [x] Screenshots of two or three options; the chosen one in `index.css` (decision 6).
+- [x] The unused tokens removed (decision 7).
 
 ### Step 9 – Redeploy and verify
 
