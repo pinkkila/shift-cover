@@ -136,12 +136,12 @@ and its screenshots are compared before and after; `pnpm test:e2e` runs after st
 ### Step 10 – Tuuraajat first in the visit dialog
 
 - [x] The main plan's visit dialog: the sketch and the rule (decision 9).
-- [ ] The visit's details in a muted box; each heading tight with its helper line, and more space between the zones
+- [x] The visit's details in a muted box; each heading tight with its helper line, and more space between the zones
   than inside them.
-- [ ] Tuuraajat in a framed list, with only the top suggestion's "Valitse" primary.
-- [ ] Siirrä toiseen aikaan as one collapsed row when the dialog has Tuuraajat, opening by itself when nobody can
+- [x] Tuuraajat in a framed list, with only the top suggestion's "Valitse" primary.
+- [x] Siirrä toiseen aikaan as one collapsed row when the dialog has Tuuraajat, opening by itself when nobody can
   substitute; open as before without Tuuraajat.
-- [ ] **Done when:** in an open visit's dialog, on a phone and on desktop, Tuuraajat clearly outweighs Siirrä
+- [x] **Done when:** in an open visit's dialog, on a phone and on desktop, Tuuraajat clearly outweighs Siirrä
   (measured); the scenario's visit that nobody can take opens Siirrä by itself; an ordinary visit's dialog still
   shows the move at once; and `pnpm test:e2e` passes.
 

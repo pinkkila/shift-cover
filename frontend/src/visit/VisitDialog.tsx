@@ -276,6 +276,14 @@ function VisitDetails({
     }
   }
 
+  const moveProps: MoveSectionProps = {
+    visit,
+    busy,
+    movingTo: reschedule.isPending ? reschedule.variables : undefined,
+    problem: problem?.section === "move" ? problem : null,
+    onMove: move,
+  }
+
   return (
     <>
       <DialogHeader>
@@ -284,7 +292,8 @@ function VisitDetails({
         </DialogTitle>
         <DialogDescription>{when}</DialogDescription>
       </DialogHeader>
-      <DialogBody>
+      {/* More space between the zones than inside them, so the details, the suggestions and the move read apart. */}
+      <DialogBody className="gap-6">
         <VisitFacts visit={visit} />
         {past && <p className="text-muted-foreground">{PAST_DAY}</p>}
         {!past && visit.status === "CANCELLED" && (
@@ -308,15 +317,12 @@ function VisitDetails({
             onChoose={choose}
           />
         )}
-        {sections.move && (
-          <MoveSection
-            visit={visit}
-            busy={busy}
-            movingTo={reschedule.isPending ? reschedule.variables : undefined}
-            problem={problem?.section === "move" ? problem : null}
-            onMove={move}
-          />
-        )}
+        {sections.move &&
+          (sections.substitutes ? (
+            <MoveUnderSuggestions {...moveProps} />
+          ) : (
+            <MoveSection {...moveProps} />
+          ))}
         {sections.cancel && (
           <CancelSection
             busy={busy}
@@ -335,14 +341,14 @@ function VisitDetails({
   )
 }
 
-/** The address, the key handling and the pets, the notes, and whose visit it is. */
+/** The address, the key handling and the pets, the notes, and whose visit it is: in a muted box, as context. */
 function VisitFacts({ visit }: { visit: Visit }) {
   const { customer } = visit
   const pets = petsLabel(customer.pets)
   // The board's badge for an open or cancelled visit; a tuuraaja is named in the text instead.
   const badge = visit.status === "SCHEDULED" ? null : visitBadge(visit)
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-1 rounded-lg bg-muted/50 p-3">
       <p>
         {customer.streetAddress}, {customer.postalCode} {customer.city} ·{" "}
         {keyHandlingLabel(customer.keyHandling)}
@@ -381,16 +387,17 @@ function Suggestions({
   return (
     <section
       aria-labelledby="substitutes-heading"
-      className="flex flex-col gap-2"
+      className="flex flex-col gap-3"
     >
-      <Separator />
-      <h3 id="substitutes-heading" className="font-semibold">
-        Tuuraajat
-      </h3>
+      <div className="flex flex-col gap-0.5">
+        <h3 id="substitutes-heading" className="font-semibold">
+          Tuuraajat
+        </h3>
+        <p className="text-muted-foreground">
+          {keyHint(visit.customer.keyHandling)}
+        </p>
+      </div>
       {problem && <ProblemAlert problem={problem} />}
-      <p className="text-muted-foreground">
-        {keyHint(visit.customer.keyHandling)}
-      </p>
       {substitutes.isPending ? (
         <div className="flex flex-col gap-2" aria-busy="true">
           <Skeleton className="h-11 w-full" />
@@ -403,7 +410,7 @@ function Suggestions({
           onRetry={() => void refreshVisits(queryClient)}
         />
       ) : (
-        <>
+        <div className="flex flex-col gap-1">
           <Eligible
             eligible={substitutes.data.eligible}
             busy={busy}
@@ -413,7 +420,7 @@ function Suggestions({
           {substitutes.data.blocked.length > 0 && (
             <Blocked blocked={substitutes.data.blocked} />
           )}
-        </>
+        </div>
       )}
     </section>
   )
@@ -433,10 +440,11 @@ function Eligible({
   if (eligible.length === 0) {
     return <p>Yksikään siivooja ei voi tuurata tätä käyntiä.</p>
   }
+  // Only the top suggestion is a primary button, so the ranking points at one action; the others are outline.
   return (
-    <ol className="flex flex-col divide-y">
+    <ol className="flex flex-col divide-y rounded-lg border">
       {eligible.map(({ cleaner, reasons }, index) => (
-        <li key={cleaner.id} className="flex items-center gap-3 py-2">
+        <li key={cleaner.id} className="flex items-center gap-3 px-3 py-2.5">
           <div className="min-w-0 flex-1">
             <div className="font-medium">
               {index + 1}. {cleaner.firstName}
@@ -446,6 +454,7 @@ function Eligible({
             </div>
           </div>
           <Button
+            variant={index === 0 ? "default" : "outline"}
             disabled={busy}
             onClick={() => onChoose(cleaner)}
             aria-label={`Valitse ${cleaner.firstName}`}
@@ -485,40 +494,95 @@ function Blocked({ blocked }: { blocked: Substitutes["blocked"] }) {
   )
 }
 
-/**
- * Siirrä toiseen aikaan: the vakiosiivooja's free times as buttons, and a time of the supervisor's own. Any visit
- * that isn't cancelled, on a day that isn't past, so this is also the normal workflow when a customer asks for
- * another time.
- */
-function MoveSection({
-  visit,
-  busy,
-  movingTo,
-  problem,
-  onMove,
-}: {
+type MoveSectionProps = {
   visit: Visit
   busy: boolean
   movingTo: Slot | undefined
   problem: Problem | null
   onMove: (slot: Slot) => Promise<MoveFieldError[]>
-}) {
+}
+
+/**
+ * Siirrä toiseen aikaan under Tuuraajat (decision 9 of milestone 4b): one collapsed row while someone can take the
+ * visit, because then the tuuraaja is the task and the move only the fallback. When nobody can, or the suggestions
+ * can't be loaded, moving is the answer, so the section is open. It reads the same query as the suggestions, so it
+ * sends no request of its own.
+ */
+function MoveUnderSuggestions(props: MoveSectionProps) {
+  const substitutes = useSubstitutes(props.visit.id)
+  const nobody = substitutes.isError || substitutes.data?.eligible.length === 0
+  return <MoveSection {...props} collapsible={!nobody} />
+}
+
+/**
+ * Siirrä toiseen aikaan: the vakiosiivooja's free times as buttons, and a time of the supervisor's own. Any visit
+ * that isn't cancelled, on a day that isn't past, so this is also the normal workflow when a customer asks for
+ * another time; there it is the visit's only action, and open.
+ */
+function MoveSection({
+  collapsible = false,
+  ...props
+}: MoveSectionProps & { collapsible?: boolean }) {
+  const { visit } = props
+  // The name isn't inflected: "vakiosiivooja Aino", never "Ainolle".
+  const backToVakiosiivooja = movesBackToVakiosiivooja(visit) && (
+    <p className="text-muted-foreground">
+      Uuteen aikaan käynnin hoitaa vakiosiivooja{" "}
+      {visit.regularCleaner.firstName}.
+    </p>
+  )
+  if (collapsible) {
+    // A heading that holds the button which opens the section, as in the WAI-ARIA accordion pattern.
+    return (
+      <section aria-labelledby="move-heading">
+        <Collapsible className="flex flex-col gap-3">
+          <h3 id="move-heading">
+            <CollapsibleTrigger
+              render={
+                <Button variant="ghost" className="-mx-2.5 font-semibold" />
+              }
+            >
+              <ChevronRightIcon
+                data-icon="inline-start"
+                className="transition-transform group-data-[panel-open]/button:rotate-90"
+              />
+              Siirrä toiseen aikaan
+            </CollapsibleTrigger>
+          </h3>
+          <CollapsibleContent className="flex flex-col gap-3">
+            {backToVakiosiivooja}
+            <MoveOptions {...props} />
+          </CollapsibleContent>
+        </Collapsible>
+      </section>
+    )
+  }
+  return (
+    <section aria-labelledby="move-heading" className="flex flex-col gap-3">
+      <div className="flex flex-col gap-0.5">
+        <h3 id="move-heading" className="font-semibold">
+          Siirrä toiseen aikaan
+        </h3>
+        {backToVakiosiivooja}
+      </div>
+      <MoveOptions {...props} />
+    </section>
+  )
+}
+
+/** The move's error, the suggested times and the form for a time of one's own. */
+function MoveOptions({
+  visit,
+  busy,
+  movingTo,
+  problem,
+  onMove,
+}: MoveSectionProps) {
   const queryClient = useQueryClient()
   const options = useRescheduleOptions(visit.id)
   return (
-    <section aria-labelledby="move-heading" className="flex flex-col gap-2">
-      <Separator />
-      <h3 id="move-heading" className="font-semibold">
-        Siirrä toiseen aikaan
-      </h3>
+    <>
       {problem && <ProblemAlert problem={problem} />}
-      {movesBackToVakiosiivooja(visit) && (
-        // The name isn't inflected: "vakiosiivooja Aino", never "Ainolle".
-        <p className="text-muted-foreground">
-          Uuteen aikaan käynnin hoitaa vakiosiivooja{" "}
-          {visit.regularCleaner.firstName}.
-        </p>
-      )}
       {options.isPending ? (
         <div className="flex flex-wrap gap-2" aria-busy="true">
           <Skeleton className="h-11 w-28 md:h-8" />
@@ -552,7 +616,7 @@ function MoveSection({
         </div>
       )}
       <MoveForm busy={busy} onMove={onMove} />
-    </section>
+    </>
   )
 }
 
