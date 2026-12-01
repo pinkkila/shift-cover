@@ -100,14 +100,14 @@ without one, all its boxes).
 - [x] **Vitest:** the history steps. On the same day the message replaces the visit's entry and keeps its mark; on a
   new day the entry is replaced by the board and the message pushed; after a reload, `dialog=message` without a
   message is dropped; closing goes back only from a marked entry.
-- [ ] **Done when:** in the browser at 375 px and at desktop width, choosing a tuuraaja shows the message, "Kopioi
+- [x] **Done when:** in the browser at 375 px and at desktop width, choosing a tuuraaja shows the message, "Kopioi
   viesti" copies it, and both Back and "Valmis" leave the board open.
 
 ### Step 3 – The move and cancel checks (TDD)
 
-- [ ] `ViolationCode`: `VISIT_NOT_OPEN` and `SAME_TIME` with their messages (decisions 2 and 4), among the action
+- [x] `ViolationCode`: `VISIT_NOT_OPEN` and `SAME_TIME` with their messages (decisions 2 and 4), among the action
   checks, so the order of a 422 stays fixed.
-- [ ] Tests first: `VisitChecks.rescheduleOptions`, `reschedule` and `cancel` (decision 5).
+- [x] Tests first: `VisitChecks.rescheduleOptions`, `reschedule` and `cancel` (decision 5).
     - With the `Clock` at 16:00, today's visit can be moved and cancelled, and yesterday's can't.
     - A new date of today is allowed; yesterday is `DATE_IN_PAST`, reported once even when the visit is past too.
     - The same date and start is `SAME_TIME`; the same start on another day isn't.
@@ -235,7 +235,7 @@ without one, all its boxes).
 ## Things to check while implementing
 
 - [ ] `navigator.clipboard.writeText` on the deployed HTTPS site, under the CSP, on a phone and on desktop.
-- [ ] The switch from the visit dialog to the message dialog with Base UI: where the focus goes, and that the
+- [x] The switch from the visit dialog to the message dialog with Base UI: where the focus goes, and that the
   `popstate` handling still holds while one closes and the other opens.
 - [ ] Decision 11's steps for a move to another day, with Base UI's close animation and with Back on iOS and Android.
 - [ ] That the reschedule options take a fixed number of queries, and how long they take on the full seed with

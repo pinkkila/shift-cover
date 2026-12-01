@@ -16,7 +16,9 @@ import java.time.LocalTime;
 import static com.pinkkila.backend.scheduling.ViolationCode.ALREADY_ASSIGNED;
 import static com.pinkkila.backend.scheduling.ViolationCode.DATE_IN_PAST;
 import static com.pinkkila.backend.scheduling.ViolationCode.NO_SUBSTITUTE_NEEDED;
+import static com.pinkkila.backend.scheduling.ViolationCode.SAME_TIME;
 import static com.pinkkila.backend.scheduling.ViolationCode.VISIT_CANCELLED;
+import static com.pinkkila.backend.scheduling.ViolationCode.VISIT_NOT_OPEN;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class VisitChecksTests {
@@ -28,6 +30,9 @@ class VisitChecksTests {
     private static final LocalDate TODAY =
             LocalDate.now(new MutableClock(LocalDateTime.of(2026, 12, 1, 16, 0), ClockConfig.ZONE));
     private static final LocalDate YESTERDAY = TODAY.minusDays(1);
+    private static final LocalDate TOMORROW = TODAY.plusDays(1);
+    private static final LocalTime NINE = LocalTime.of(9, 0);
+    private static final LocalTime ONE_PM = LocalTime.of(13, 0);
 
     private static final long AINO = 1;
     private static final long BEA = 2;
@@ -40,6 +45,8 @@ class VisitChecksTests {
             new Violation(NO_SUBSTITUTE_NEEDED, "Käynnillä on vakiosiivooja, eikä tuuraajaa tarvita");
     private static final Violation SAME_SUBSTITUTE =
             new Violation(ALREADY_ASSIGNED, "Siivooja hoitaa jo tämän käynnin");
+    private static final Violation NOT_OPEN = new Violation(VISIT_NOT_OPEN, "Vain avoimen käynnin voi perua");
+    private static final Violation UNCHANGED = new Violation(SAME_TIME, "Käynti on jo tähän aikaan");
 
     @Test
     void todaysNineOClockVisitCanStillGetASubstituteAtFourPm() {
@@ -109,6 +116,98 @@ class VisitChecksTests {
                 .containsExactly(PAST, CANCELLED, NOT_NEEDED);
         assertThat(VisitChecks.reassign(cancelledYesterday, BEA, TODAY))
                 .containsExactly(PAST, CANCELLED, SAME_SUBSTITUTE);
+    }
+
+    // Moving a visit: any visit that isn't past or cancelled, back to its vakiosiivooja
+
+    @Test
+    void todaysNineOClockVisitCanStillBeMovedAndCancelledAtFourPm() {
+        Visit open = visit(TODAY, VisitStatus.NEEDS_REASSIGNMENT, AINO, AINO);
+
+        assertThat(VisitChecks.rescheduleOptions(open, TODAY)).isEmpty();
+        assertThat(VisitChecks.reschedule(open, TOMORROW, NINE, TODAY)).isEmpty();
+        assertThat(VisitChecks.cancel(open, TODAY)).isEmpty();
+    }
+
+    @Test
+    void yesterdaysVisitCantBeMovedOrCancelled() {
+        Visit open = visit(YESTERDAY, VisitStatus.NEEDS_REASSIGNMENT, AINO, AINO);
+
+        assertThat(VisitChecks.rescheduleOptions(open, TODAY)).containsExactly(PAST);
+        assertThat(VisitChecks.reschedule(open, TOMORROW, NINE, TODAY)).containsExactly(PAST);
+        assertThat(VisitChecks.cancel(open, TODAY)).containsExactly(PAST);
+    }
+
+    /** Aino (1) is the vakiosiivooja: with her, with Bea (2) as the tuuraaja, open, and open after Bea fell ill. */
+    @ParameterizedTest(name = "{0}, assigned to cleaner {1}")
+    @CsvSource({"SCHEDULED, 1", "SCHEDULED, 2", "NEEDS_REASSIGNMENT, 1", "NEEDS_REASSIGNMENT, 2"})
+    void anyVisitThatIsntCancelledCanBeMoved(VisitStatus status, long assignedCleanerId) {
+        Visit visit = visit(TODAY, status, assignedCleanerId, AINO);
+
+        assertThat(VisitChecks.rescheduleOptions(visit, TODAY)).isEmpty();
+        assertThat(VisitChecks.reschedule(visit, TOMORROW, ONE_PM, TODAY)).isEmpty();
+    }
+
+    @Test
+    void aVisitCanBeMovedToTodayButNotToYesterday() {
+        Visit tomorrows = visit(TOMORROW, VisitStatus.SCHEDULED, AINO, AINO);
+
+        assertThat(VisitChecks.reschedule(tomorrows, TODAY, ONE_PM, TODAY)).isEmpty();
+        assertThat(VisitChecks.reschedule(tomorrows, YESTERDAY, ONE_PM, TODAY)).containsExactly(PAST);
+    }
+
+    @Test
+    void aPastDayIsReportedOnceEvenWhenTheVisitAndTheNewDateAreBothPast() {
+        Visit yesterdays = visit(YESTERDAY, VisitStatus.SCHEDULED, AINO, AINO);
+
+        assertThat(VisitChecks.reschedule(yesterdays, YESTERDAY.minusDays(1), NINE, TODAY)).containsExactly(PAST);
+    }
+
+    /** The rules leave the visit out of its own cleaner's day, so its own time would pass them and change nothing. */
+    @Test
+    void theVisitsOwnDateAndStartAreNoMoveButEitherOneChangedIs() {
+        Visit scheduled = visit(TODAY, VisitStatus.SCHEDULED, AINO, AINO);
+
+        assertThat(VisitChecks.reschedule(scheduled, TODAY, NINE, TODAY)).containsExactly(UNCHANGED);
+        assertThat(VisitChecks.reschedule(scheduled, TOMORROW, NINE, TODAY)).isEmpty();
+        assertThat(VisitChecks.reschedule(scheduled, TODAY, ONE_PM, TODAY)).isEmpty();
+    }
+
+    // Cancelling a visit: only an open one, as the last resort
+
+    /** "Valitettavasti peruttu" fits only a cancellation by the company, when nobody can take the visit. */
+    @ParameterizedTest(name = "assigned to cleaner {0}")
+    @CsvSource({"1", "2"})
+    void aScheduledVisitCantBeCancelledWithItsVakiosiivoojaOrATuuraaja(long assignedCleanerId) {
+        Visit scheduled = visit(TODAY, VisitStatus.SCHEDULED, assignedCleanerId, AINO);
+
+        assertThat(VisitChecks.cancel(scheduled, TODAY)).containsExactly(NOT_OPEN);
+    }
+
+    /** Open with Aino (1), or open again after Bea (2), the tuuraaja, fell ill. */
+    @ParameterizedTest(name = "assigned to cleaner {0}")
+    @CsvSource({"1", "2"})
+    void anOpenVisitCanBeCancelled(long assignedCleanerId) {
+        Visit open = visit(TODAY, VisitStatus.NEEDS_REASSIGNMENT, assignedCleanerId, AINO);
+
+        assertThat(VisitChecks.cancel(open, TODAY)).isEmpty();
+    }
+
+    @Test
+    void aCancelledVisitCantBeMovedOrCancelledAgainAndIsntAlsoCalledNotOpen() {
+        Visit cancelled = visit(TODAY, VisitStatus.CANCELLED, AINO, AINO);
+
+        assertThat(VisitChecks.rescheduleOptions(cancelled, TODAY)).containsExactly(CANCELLED);
+        assertThat(VisitChecks.reschedule(cancelled, TOMORROW, NINE, TODAY)).containsExactly(CANCELLED);
+        assertThat(VisitChecks.cancel(cancelled, TODAY)).containsExactly(CANCELLED);
+    }
+
+    @Test
+    void aMoveReportsSeveralViolationsInTheFixedOrder() {
+        Visit cancelledYesterday = visit(YESTERDAY, VisitStatus.CANCELLED, AINO, AINO);
+
+        assertThat(VisitChecks.reschedule(cancelledYesterday, YESTERDAY, NINE, TODAY))
+                .containsExactly(PAST, CANCELLED, UNCHANGED);
     }
 
     /** Visit 41 at 9:00-11:00. The contract and the customer don't matter to the checks. */

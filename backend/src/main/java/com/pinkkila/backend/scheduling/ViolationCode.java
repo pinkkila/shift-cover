@@ -15,8 +15,12 @@ public enum ViolationCode {
     PET_RESTRICTION("Lemmikkirajoitus"),
     DATE_IN_PAST("Mennyttä päivää ei voi muuttaa"),
     VISIT_CANCELLED("Peruttua käyntiä ei voi muuttaa"),
+    // Only an open visit can be cancelled: the cancel message fits only a cancellation by the company.
+    VISIT_NOT_OPEN("Vain avoimen käynnin voi perua"),
     NO_SUBSTITUTE_NEEDED("Käynnillä on vakiosiivooja, eikä tuuraajaa tarvita"),
     ALREADY_ASSIGNED("Siivooja hoitaa jo tämän käynnin"),
+    // A move to the visit's own date and start time would change nothing.
+    SAME_TIME("Käynti on jo tähän aikaan"),
     INVALID_ABSENCE_RANGE("Tarkista poissaolon päivät (enintään 14 päivää)");
 
     private final String message;
