@@ -140,8 +140,15 @@ Bea
       falls back to the default day (parsed by hand, never with `new Date(string)`).
     - Switching the view uses `history.pushState`. Changing the date uses `replaceState`, so back doesn't step
       through every day.
-    - Opening a dialog or sheet pushes a history entry, and `popstate` closes it. The message dialog replaces the
-      visit sheet's entry. Closing with a button calls `history.back()`, so no stale entry is left.
+    - Opening a dialog or sheet pushes a history entry, and `popstate` closes it. Closing with a button calls
+      `history.back()`, so no stale entry is left.
+    - After a change, the message dialog (`dialog=message`) replaces the visit sheet's entry. After a move to
+      another day, the sheet's entry is replaced by the board on the new day instead, and the message dialog is
+      pushed on top of it, so "Valmis" shows the visit at its new time. These steps run before the board is
+      refetched: a visit sheet whose visit is missing from the board (e.g. after a reset) closes itself, and it
+      mustn't do that under the message.
+    - The message itself is kept only in memory, never in the URL or `history.state`, because drafted messages
+      aren't stored. After a reload there is no message, and `dialog=message` is dropped.
     - A dialog opened straight from a URL (a shared link or a new tab) has no entry of ours under it, and
       `history.back()` would leave the demo. So the entries we push carry a mark in `history.state` (it survives
       a reload), and without the mark, closing replaces the entry instead.
@@ -164,10 +171,17 @@ Siirrä toiseen aikaan
 Peru käynti
 ```
 
+- The sections, on a day that isn't past: Tuuraajat for an open visit or one with a tuuraaja, Siirrä toiseen
+  aikaan for any visit that isn't cancelled, and Peru käynti for an open visit only.
 - Substitutes are shown as reasons, never as a numeric score. Blocked candidates are collapsed but one tap away.
-- "Peru käynti" is a quiet text button, shown only for an open visit. It opens a confirmation: "Perutaanko
-  käynti? Peruttua käyntiä ei voi palauttaa." with "Peru käynti" (destructive) and "Takaisin".
-- On a past date the dialog only shows information: "Mennyttä päivää ei voi muuttaa."
+- The suggested times are buttons; a time of one's own uses native date and time inputs. A move always puts the
+  visit back on its vakiosiivooja, so for an open visit or one with a tuuraaja one line says so, without inflecting
+  the name: "Uuteen aikaan käynnin hoitaa vakiosiivooja Aino."
+- "Peru käynti" is a quiet text button. It turns its section into a confirmation in place, with no second dialog on
+  top of the sheet: "Perutaanko käynti? Peruttua käyntiä ei voi palauttaa." with "Peru käynti" (destructive) and
+  "Takaisin".
+- On a past date the dialog only shows information: "Mennyttä päivää ei voi muuttaa." A cancelled visit's dialog
+  says "Peruttua käyntiä ei voi muuttaa."
 
 **Absence dialog:** Siivooja, Alkaen (defaults to the board's date), Päättyen (defaults to the same day),
 Poissaolon tyyppi (Sairauspoissaolo, Tilapäinen hoitovapaa, Loma, Muu poissaolo) and a short line: "Syytä ei
@@ -187,7 +201,9 @@ Viesti asiakkaalle: Liisa, 040 000 0123
 Lähetys hoidettaisiin erillisellä viestipalvelulla, jota tässä demossa ei ole.
 ```
 
-**Muutosloki:** newest first, with time, summary and a "Näytä päivä" link that opens the board on that date.
+**Muutosloki:** newest first, at most the 100 newest (when the list is full, the view says "Näytetään 100 uusinta
+muutosta."). Each entry has its time ("ti 1.12. klo 16.03"), the summary and a "Näytä päivä" link that opens the
+board on its day: the visit's current date, or the absence's start date. Back from there returns to the log.
 
 **States:** skeletons while loading; "Ei käyntejä tälle päivälle." for an empty day; "Viikonloppuna ei ole
 käyntejä." on weekends; an error box with the message for the ProblemDetail `code` and "Yritä uudelleen"; for 500
@@ -235,7 +251,8 @@ Visit status: `SCHEDULED`, `NEEDS_REASSIGNMENT`, `CANCELLED`. There are three ac
   cleaner's day, and the current tuuraaja isn't offered again: choosing them again is 422 `ALREADY_ASSIGNED`,
   because it would change nothing.
 - **Reschedule** (also the normal "siirrä käynti") changes the date/time and puts the visit back on the regular
-  cleaner, and the status becomes `SCHEDULED`.
+  cleaner, and the status becomes `SCHEDULED`. A move to the visit's own date and start time is 422 `SAME_TIME`,
+  because it would change nothing, and the slot finder never suggests that time.
 - **Cancel** (the last resort) sets `CANCELLED`. Only an open (`NEEDS_REASSIGNMENT`) visit can be cancelled; any
   other is 422 `VISIT_NOT_OPEN`, because the cancel message ("valitettavasti peruttu") fits only a cancellation by
   the company. A cancelled visit no longer blocks the cleaner's time, and it can't be reassigned, rescheduled or
@@ -277,6 +294,9 @@ readable SQL.
 - `OpenVisitsQuery`: every `NEEDS_REASSIGNMENT` visit from today on, sorted by date and start time.
 - `ScheduleQuery`: the input for the ranker and the slot finder, loaded with a fixed number of queries: all
   cleaners' visits and absences for the needed dates, and per cleaner the number of past visits at the customer.
+- `ChangeLogQuery`: the change log, newest first, with the date each entry's "Näytä päivä" opens (the visit's
+  current date, or the absence's start date). The times are converted to Helsinki wall-clock values on the server,
+  so the frontend never parses an instant.
 - This is a light CQRS split: repositories for changing aggregates, `JdbcClient` for views.
 - Always use named parameters (`:date`), never string concatenation, so SQL injection is impossible.
 
@@ -395,6 +415,7 @@ other 5xx becomes 500 `INTERNAL_ERROR`.
 | `VISIT_NOT_OPEN`        | Vain avoimen käynnin voi perua                                        |
 | `NO_SUBSTITUTE_NEEDED`  | Käynnillä on vakiosiivooja, eikä tuuraajaa tarvita                    |
 | `ALREADY_ASSIGNED`      | Siivooja hoitaa jo tämän käynnin                                      |
+| `SAME_TIME`             | Käynti on jo tähän aikaan                                             |
 | `INVALID_ABSENCE_RANGE` | Tarkista poissaolon päivät (enintään 14 päivää)                       |
 
 **No-leak rules:**
@@ -593,7 +614,8 @@ should be:
 - **Customer messages never reveal the reason or employee details.** Templates use first names only (see
   Customer messages).
 - **Data minimization.** Key handling stores the type only, never codes. No personal identity numbers. Customer
-  notes have a length limit. Drafted messages are not stored.
+  notes have a length limit. Drafted messages are not stored. The customer's phone number is only in the response
+  of a change, for the message dialog; the day board never carries it.
 - **Fake contact data.** Phone numbers are obviously fake. No email is stored, because nothing in the demo uses
   one; if one is ever added, it uses `@example.com` (reserved for examples).
 - **API returns only what the view needs.** DTOs, never aggregates (see Error handling).
@@ -668,6 +690,8 @@ pure function.
 - Returns six slots, at most two a day: the earliest valid start before 12.00 and the earliest from 12.00 on. Six
   earliest starts on a 30-minute grid would often all fall on one morning; this way the customer gets a choice of
   days and of morning or afternoon.
+- Never the visit's own date and start time: the visit is left out of its cleaner's day, so that time would look
+  free, and choosing it would be 422 `SAME_TIME`.
 
 ## Customer messages (drafted, nothing is sent)
 
@@ -684,8 +708,11 @@ Telling every customer is part of the morning scramble, so the system writes the
       tähän viestiin."
     - Cancelled: "Hei {etunimi}! Käyntisi {pvm} klo {aika} on valitettavasti peruttu. Pahoittelemme. Jos haluat
       sopia uuden ajan, vastaa tähän viestiin."
-- The reassign, reschedule and cancel responses include `customerMessage`. The message dialog shows the text (plain
-  text, selectable) and the customer's first name and (fake) phone number.
+- `{pvm}` is the weekday and date ("ma 30.11.") and `{aika}` the time ("8.30"), in the same format as the change
+  log. A move of any `SCHEDULED` visit, also one with a tuuraaja, gets the customer-request variant.
+- The reassign, reschedule and cancel responses are the visit as it is now plus `customerMessage: { firstName,
+  phone, text }`. The phone number is only in these responses, never in the day board. The message dialog shows
+  the text (plain text, selectable) and the customer's first name and (fake) phone number.
 - **"Kopioi viesti"** copies the text with `navigator.clipboard.writeText` (available on HTTPS and localhost). On
   success the button says "Kopioitu" for two seconds; on failure a toast says "Kopiointi ei onnistunut. Valitse
   teksti ja kopioi se itse." The supervisor pastes it into whatever they send messages with.
@@ -716,7 +743,7 @@ GET    /api/visits/{id}/reschedule-options  ?days=1..28 (default 28), free slots
 POST   /api/visits/{id}/reschedule          {date, startTime, version} -> 200 | 400 | 404 | 409 | 422
                                             (also the normal "siirrä käynti" from the board)
 POST   /api/visits/{id}/cancel              {version} -> 200 | 400 | 404 | 409 | 422
-GET    /api/events                          change log, newest first
+GET    /api/events                          change log, newest first, at most 100
 GET    /api/demo/scenario                   scenario cleaner, date and state for the "Kokeile näin" hint
 POST   /api/demo/reset                      regenerate the demo data relative to today
 GET    /problems/{slug}                     error type documentation (HTML, outside /api; should item 2)
@@ -852,8 +879,9 @@ the next Monday:
   own (shadcn's Sonner component would add `sonner` and `next-themes`).
 - `src/api/client.ts` (`apiFetch`, `ApiError`), `src/api/schemas.ts` (Zod), `src/lib/errors.ts` (code -> Finnish
   message).
-- Views: Päivänäkymä (with the Avoimet käynnit panel) and Muutosloki. Tabs are enough; no router library. The
-  History API keeps the date, the view and open dialogs in the URL (see Screens, Phone).
+- Views: Päivänäkymä (with the Avoimet käynnit panel) and Muutosloki. Two links in the header switch them (not a
+  tabs component, because switching views is navigation); no router library. The History API keeps the date, the
+  view and open dialogs in the URL (see Screens, Phone).
 - Timeline built with CSS grid, a list per cleaner below 768 px (see Screens).
 - All UI text in Finnish.
 
@@ -907,7 +935,7 @@ README.md           in Finnish
       not;
     - the slot finder never returns today, weekends or the regular cleaner's absence days. With the `Clock` on a
       Saturday and Aino absent on Monday, it returns no Monday slot for Aino. It returns at most two slots a day,
-      one before 12.00 and one from 12.00 on;
+      one before 12.00 and one from 12.00 on, and never the visit's own time;
     - the absence range rule: an end before the start and a range over 14 days are rejected;
     - the working-time rule: travel between visits counts towards `maxMinutesPerDay`, the trip from home and the
       break between visits don't;
@@ -942,7 +970,8 @@ README.md           in Finnish
       time order;
     - reassign -> visit + change event written together, and the response contains the customer message;
     - move a `SCHEDULED` visit (normal workflow) and cancel a flagged one -> visit + change event written together;
-      a scheduled visit can't be cancelled (422 `VISIT_NOT_OPEN`);
+      a scheduled visit can't be cancelled (422 `VISIT_NOT_OPEN`), and a move to the visit's own time is 422
+      `SAME_TIME`;
       a cancelled visit can't be reassigned (422 `VISIT_CANCELLED`), and neither can a visit with its regular
       cleaner (422 `NO_SUBSTITUTE_NEEDED`), while a visit with a tuuraaja can be reassigned to another one, but
       not to the same one again (422 `ALREADY_ASSIGNED`);

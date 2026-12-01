@@ -1,6 +1,6 @@
 # Implementation plan: Milestone 3 – Moving and cancelling, the customer messages and the change log
 
-Status: **draft for review** (2026-12-01). The source of truth stays `docs/plans/main-plan.md`. This file only breaks
+Status: **approved** (2026-12-01). The source of truth stays `docs/plans/main-plan.md`. This file only breaks
 milestone 3 into small steps that can each be reviewed on their own. If the two ever disagree, the main plan wins and
 this file is corrected.
 
@@ -40,9 +40,8 @@ regular customers. The `/problems/{slug}` pages are should item 2.
 
 ## Decisions
 
-Decisions 1–3 were approved on 2026-12-01, before this file was written, and are already edited into the main plan.
-The rest are proposals. The ones that change the main plan's content (4, 7, 9, 11 and 12) are edited into it once
-approved.
+All decisions were approved on 2026-12-01: 1–3 before this file was written, 4–13 after its review. The ones that
+change the main plan's content (1–4, 6, 7 and 9–13) are edited into it.
 
 | #  | Decision | Why |
 |----|----------|-----|
