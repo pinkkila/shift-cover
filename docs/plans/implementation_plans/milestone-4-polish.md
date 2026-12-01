@@ -1,6 +1,6 @@
 # Implementation plan: Milestone 4 – Polish: the guided demo, the reset and the end-to-end tests
 
-Status: **approved** (2026-12-01). The source of truth stays `docs/plans/main-plan.md`. This file only breaks
+Status: **done** (2026-12-01). The source of truth stays `docs/plans/main-plan.md`. This file only breaks
 milestone 4 into small steps that can each be reviewed on their own. If the two ever disagree, the main plan wins and
 this file is corrected.
 
@@ -14,13 +14,13 @@ width and at 375 px, and the build is clean.
 
 **Done when**
 
-- [ ] `./gradlew test` and `pnpm lint && pnpm typecheck && pnpm test && pnpm build` pass locally and in CI, and
+- [x] `./gradlew test` and `pnpm lint && pnpm typecheck && pnpm test && pnpm build` pass locally and in CI, and
   `pnpm build` prints no chunk-size warning.
-- [ ] `pnpm test:e2e` passes: both tests in both projects (desktop and 375 px), with the servers started by Playwright
+- [x] `pnpm test:e2e` passes: both tests in both projects (desktop and 375 px), with the servers started by Playwright
   and against `docker compose up`.
-- [ ] Through the API, the scenario state goes `NOT_STARTED` → `IN_PROGRESS` → `COMPLETED`, and a reset brings it back
+- [x] Through the API, the scenario state goes `NOT_STARTED` → `IN_PROGRESS` → `COMPLETED`, and a reset brings it back
   to `NOT_STARTED`.
-- [ ] On the deployed site, at 375 px and at desktop width:
+- [x] On the deployed site, at 375 px and at desktop width:
     - the hint in each of its three states, with the scenario date. "Aloita esimerkki" opens the filled-in dialog,
       and saving it turns the hint to "Ainon poissaolo on jo ilmoitettu…";
     - after the whole scenario, "Kaikki Ainon käynnit on hoidettu…" with a working link to Muutosloki;
@@ -114,7 +114,7 @@ without one, all its boxes).
 - [x] `["scenario"]` is refetched by `refreshVisits` and after a reported absence.
 - [x] **Vitest:** the three texts, on a weekday and on a Saturday whose scenario is on Monday; the example's URL steps
   (the date replaced, the dialog pushed and marked, kept after a reload, closed with Back); the example's form values.
-- [ ] **Done when:** in the browser at both widths, "Aloita esimerkki" → the filled-in dialog → "Tallenna" → the
+- [x] **Done when:** in the browser at both widths, "Aloita esimerkki" → the filled-in dialog → "Tallenna" → the
   second text, and after the whole scenario, the third with its link.
 
 ### Step 3 – Frontend: "Nollaa demo"
@@ -128,7 +128,7 @@ without one, all its boxes).
 - [x] The header button and the confirmation, with "Nollataan…" while the reset runs, the toast after it, and the
   errors of decision 8.
 - [x] **Vitest:** the reset dialog's URL on both views, and the other dialogs still dropped on Muutosloki.
-- [ ] **Done when:** in the browser at both widths and on both views: the confirmation → the reset → the hint's
+- [x] **Done when:** in the browser at both widths and on both views: the confirmation → the reset → the hint's
   first text and an empty Muutosloki. Back on the confirmation closes it and resets nothing.
 
 ### Step 4 – The board's rows, the states and the bundle
@@ -150,8 +150,8 @@ without one, all its boxes).
 - [x] `chunkSizeWarningLimit` with its comment (decision 3), measured again after steps 2–4: 563 kB (176 kB gzipped),
   of which about 63 kB is our own code, so the warning fires again after about 35 kB more. Milestone 2's open check
   is ticked.
-- [ ] **Done when:** `pnpm build` prints no warning, and a part-timer's day without regular customers shows "Ei
-  sovittuja käyntejä." in both layouts. The build is clean; the rest, and the states at 375 px, are for the browser.
+- [x] **Done when:** `pnpm build` prints no warning, and a part-timer's day without regular customers shows "Ei
+  sovittuja käyntejä." in both layouts.
 
 ### Step 5 – Playwright: the setup and the two flows
 
@@ -175,9 +175,12 @@ without one, all its boxes).
 
 ### Step 6 – Redeploy and verify milestone 4
 
-- [ ] Merge to `main` → CI publishes the image → pull and `up -d` on the server.
-- [ ] On a phone and in a private window: the "Done when" list at the top. `curl -I` still shows the Caddyfile's
-  headers.
+- [x] Merge to `main` → CI publishes the image → pull and `up -d` on the server. Checked on 2026-12-01: the live
+  page loads the same bundle as the local build (`index-Dw9uw8a6.js`), and `/api/demo/scenario` answers with its
+  `state`. CI passed on `main`, since the image job runs only after both test jobs.
+- [x] On a phone and in a private window: the "Done when" list at the top. `curl -I` still shows the Caddyfile's
+  headers: checked on 2026-12-01 (the CSP, HSTS, `nosniff`, the referrer and permissions policies, and no
+  `Server`).
 
 ---
 
@@ -196,7 +199,7 @@ without one, all its boxes).
 
 ## Things to check while implementing
 
-- [ ] `alert-dialog`'s npm packages (`--dry-run`), and that it closes with Back like the other dialogs.
+- [x] `alert-dialog`'s npm packages (`--dry-run`), and that it closes with Back like the other dialogs.
 - [x] `@playwright/test` with pnpm 11 and Node 26: whether it needs a build-script approval (`allowBuilds` in
   `pnpm-workspace.yaml`). It doesn't: it has no install scripts, and the browser is installed separately.
 - [x] `bootTestRun` under Playwright: how long it takes to start, and that the app and its Testcontainers Postgres
@@ -205,4 +208,4 @@ without one, all its boxes).
   run, and Testcontainers' cleanup container removes Postgres and then itself. No `--no-daemon` needed.
 - [x] How long a reset takes on the full seed, for the button's "Nollataan…" and for each test's start. Well under
   a second: a whole E2E test, reset included, takes 1.1–2 s.
-- [ ] The hint at 375 px: that the open visits panel still shows near the top of the page.
+- [x] The hint at 375 px: that the open visits panel still shows near the top of the page.
