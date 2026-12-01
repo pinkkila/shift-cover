@@ -184,13 +184,15 @@ step without one, all its boxes).
 
 ### Step 7 – Suggestions: `GET /api/visits/{id}/substitutes`
 
-- [ ] `ScheduleQuery` in `visit`: the input for one visit with a fixed number of queries (the cleaners and their
+- [x] `ScheduleQuery` in `visit`: the input for one visit with a fixed number of queries (the cleaners and their
   restrictions, every non-cancelled visit that day, the absences covering the day, and per cleaner their
   non-cancelled visits at this customer before today).
-- [ ] The endpoint: 404 for an unknown visit, 422 `NO_SUBSTITUTE_NEEDED` / `VISIT_CANCELLED` / `DATE_IN_PAST`
+- [x] The endpoint: 404 for an unknown visit, 422 `NO_SUBSTITUTE_NEEDED` / `VISIT_CANCELLED` / `DATE_IN_PAST`
   when nobody may be suggested, otherwise the ranked list (eligible with reasons, blocked with the blockers'
-  Finnish messages).
-- [ ] **Tests:** an integration test on a hand-made day (the order and a blocked candidate), and the 404 and 422
+  Finnish messages). The answer is `{ eligible: [{ cleaner, reasons }], blocked: [{ cleaner, blockers }] }`, the
+  blockers in the shape of a 422's `violations[]`, and never the score. With the visit itself, a request makes
+  six queries whatever the number of cleaners (checked with `bootRun` on the demo data: about 20 ms).
+- [x] **Tests:** an integration test on a hand-made day (the order and a blocked candidate), and the 404 and 422
   cases.
 
 ### Step 8 – Reassign: `POST /api/visits/{id}/reassign`
