@@ -21,6 +21,12 @@ import java.util.stream.Stream;
 public class ScheduleRules {
 
     /**
+     * Two visits of a cleaner always have a half-hour (lunch) break between them, after the travel. It is a break,
+     * not working time, so {@code maxMinutesPerDay} doesn't count it. The demo data generator spaces visits with it.
+     */
+    public static final int BREAK_BETWEEN_VISITS_MINUTES = 30;
+
+    /**
      * Checks whether {@code cleaner} can take {@code proposed}.
      *
      * @param otherVisitsThatDay the cleaner's other non-cancelled visits on the same date, without the proposed one
@@ -52,14 +58,17 @@ public class ScheduleRules {
     }
 
     /**
-     * Two visits fit the same day only if one of them ends, and the cleaner has travelled to the other, before the
-     * other starts. Checking every pair gives the same result as checking only the neighbours, because each leg
-     * adds its own buffer.
+     * Two visits fit the same day only if one of them ends, and the cleaner has travelled to the other and had the
+     * break, before the other starts. Checking every pair gives the same result as checking only the neighbours,
+     * because each leg adds its own buffer and break.
      */
     private static boolean overlaps(PlannedVisit a, PlannedVisit b) {
-        boolean aFirst = !a.endsAt().plusMinutes(TravelTime.minutes(a.location(), b.location())).isAfter(b.startsAt());
-        boolean bFirst = !b.endsAt().plusMinutes(TravelTime.minutes(b.location(), a.location())).isAfter(a.startsAt());
-        return !aFirst && !bFirst;
+        return !fitsBefore(a, b) && !fitsBefore(b, a);
+    }
+
+    private static boolean fitsBefore(PlannedVisit first, PlannedVisit second) {
+        int gap = TravelTime.minutes(first.location(), second.location()) + BREAK_BETWEEN_VISITS_MINUTES;
+        return !first.endsAt().plusMinutes(gap).isAfter(second.startsAt());
     }
 
     /** Monday to Friday, from the start of the working day to its end. */
@@ -74,7 +83,7 @@ public class ScheduleRules {
 
     /**
      * The visit minutes plus the travel between consecutive visits, in time order. Travel between customers is
-     * working time; the trips from home and back home are not.
+     * working time; the trips from home and back home, and the breaks between visits, are not.
      */
     private static int workingMinutes(PlannedVisit proposed, List<PlannedVisit> otherVisitsThatDay) {
         List<PlannedVisit> day = Stream.concat(otherVisitsThatDay.stream(), Stream.of(proposed))

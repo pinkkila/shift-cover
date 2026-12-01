@@ -30,9 +30,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The demo script through the API, the way a reviewer goes through it: report Aino's absence on the scenario date,
- * then open her four visits in time order and give each one to its top suggestion. Every branch must still be there
- * when the reviewer gets to it. Each test writes the demo data with a reset inside its transaction, which is rolled
- * back.
+ * then open her four visits in time order and give each one that has a tuuraaja to its top suggestion. Every branch
+ * must still be there when the reviewer gets to it. Each test writes the demo data with a reset inside its
+ * transaction, which is rolled back.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -80,7 +80,7 @@ class DemoScenarioTests {
         // The Avoimet käynnit panel: her four visits by time, one with the key at the office.
         MvcTestResult openVisits = mvc.get().uri("/api/open-visits").exchange();
         assertThat(openVisits).bodyJson().extractingPath("$.visits[*].startTime").asArray()
-                .containsExactly("08:30", "10:45", "12:30", "14:15");
+                .containsExactly("08:00", "10:30", "12:45", "15:30");
         assertThat(openVisits).bodyJson().extractingPath("$.visits[*].customer.keyHandling").asArray()
                 .contains("AT_OFFICE");
         List<Integer> ids = JsonPath.read(body(openVisits), "$.visits[*].id");
@@ -106,20 +106,21 @@ class DemoScenarioTests {
         assertThat(blockers(visit2, "Eero")).containsExactly("PET_RESTRICTION");
         reassign(ids.get(1), versions.get(1), cleanerIds.get("Dani"));
 
-        // Visit 3: Carita would go over the maximum minutes, so Eero, farther away, is the one.
+        // Visit 3: nobody can take it, so it has to be moved (milestone 3), and it stays open.
         MvcTestResult visit3 = substitutes(ids.get(2));
-        assertThat(visit3).bodyJson().extractingPath("$.eligible[*].cleaner.firstName").asArray()
-                .containsExactly("Eero");
-        assertThat(blockers(visit3, "Carita")).containsExactly("MAX_MINUTES_EXCEEDED");
-        reassign(ids.get(2), versions.get(2), cleanerIds.get("Eero"));
-
-        // Visit 4: nobody can take it, so it has to be moved (milestone 3), and it stays open.
-        MvcTestResult visit4 = substitutes(ids.get(3));
-        assertThat(visit4).bodyJson().extractingPath("$.eligible").asArray().isEmpty();
-        assertThat(visit4).bodyJson().extractingPath("$.blocked[*].cleaner.firstName").asArray()
+        assertThat(visit3).bodyJson().extractingPath("$.eligible").asArray().isEmpty();
+        assertThat(visit3).bodyJson().extractingPath("$.blocked[*].cleaner.firstName").asArray()
                 .containsExactly("Bea", "Carita", "Dani", "Eero", "Fanni", "Greta");
+
+        // Visit 4: Carita would go over the maximum minutes, so Eero, farther away, is the one.
+        MvcTestResult visit4 = substitutes(ids.get(3));
+        assertThat(visit4).bodyJson().extractingPath("$.eligible[*].cleaner.firstName").asArray()
+                .containsExactly("Eero");
+        assertThat(blockers(visit4, "Carita")).containsExactly("MAX_MINUTES_EXCEEDED");
+        reassign(ids.get(3), versions.get(3), cleanerIds.get("Eero"));
+
         assertThat(mvc.get().uri("/api/open-visits").exchange()).bodyJson().extractingPath("$.visits[*].id")
-                .asArray().containsExactly(ids.get(3));
+                .asArray().containsExactly(ids.get(2));
     }
 
     @Test

@@ -40,8 +40,9 @@ class ScheduleRulesTests {
     // OVERLAP
 
     @ParameterizedTest(name = "starting at {0} after a visit that ends at 12:00, 45 min away: overlap = {1}")
-    @CsvSource({"12:45, false", "12:44, true"})
-    void aVisitAfterAnotherNeedsTheTravelTimeInBetween(String start, boolean overlap) {
+    @CsvSource({"13:15, false", "13:14, true", "12:45, true"})
+    void aVisitAfterAnotherNeedsTheTravelTimeAndTheBreakInBetween(String start, boolean overlap) {
+        // 12:00 + 45 min of travel + the 30-minute break = 13:15. At 12:45 the travel alone would fit.
         PlannedVisit earlier = visit("10:00", 120, HERE);
 
         assertThat(codes(cleaner(), visit(start, 60, THERE), List.of(earlier)))
@@ -49,8 +50,8 @@ class ScheduleRulesTests {
     }
 
     @ParameterizedTest(name = "60 min starting at {0} before a visit at 14:00, 45 min away: overlap = {1}")
-    @CsvSource({"12:15, false", "12:16, true"})
-    void aVisitBeforeAnotherNeedsTheTravelTimeInBetween(String start, boolean overlap) {
+    @CsvSource({"11:45, false", "11:46, true", "12:15, true"})
+    void aVisitBeforeAnotherNeedsTheTravelTimeAndTheBreakInBetween(String start, boolean overlap) {
         PlannedVisit later = visit("14:00", 60, HERE);
 
         assertThat(codes(cleaner(), visit(start, 60, THERE), List.of(later)))
@@ -84,26 +85,28 @@ class ScheduleRulesTests {
 
     @ParameterizedTest(name = "maxMinutesPerDay {0}: exceeded = {1}")
     @CsvSource({"420, false", "419, true"})
-    void theWorkingTimeCountsTheTravelBetweenVisitsButNotFromHome(int maxMinutesPerDay, boolean exceeded) {
-        // 120 + 90 + 90 + 90 = 390 visit minutes, plus 3 × 10 minutes between the visits = 420. Home is 357
-        // minutes away: if the trips from and back home counted, no limit here would be enough.
-        CleanerProfile cleaner = new CleanerProfile(FAR_AWAY, LocalTime.of(8, 0), LocalTime.of(16, 0),
+    void theWorkingTimeCountsTheTravelBetweenVisitsButNotFromHomeOrTheBreaks(int maxMinutesPerDay,
+                                                                              boolean exceeded) {
+        // 120 + 90 + 90 + 90 = 390 visit minutes, plus 3 × 10 minutes of travel between the visits = 420. The three
+        // 30-minute breaks would make it 510. Home is 357 minutes away: if the trips from and back home counted, no
+        // limit here would be enough.
+        CleanerProfile cleaner = new CleanerProfile(FAR_AWAY, LocalTime.of(8, 0), LocalTime.of(17, 0),
                 maxMinutesPerDay, Set.of());
-        List<PlannedVisit> others = List.of(visit("08:00", 120, HERE), visit("10:10", 90, HERE),
-                visit("11:50", 90, HERE));
+        List<PlannedVisit> others = List.of(visit("08:00", 120, HERE), visit("10:40", 90, HERE),
+                visit("12:50", 90, HERE));
 
-        assertThat(codes(cleaner, visit("13:30", 90, HERE), others))
+        assertThat(codes(cleaner, visit("15:00", 90, HERE), others))
                 .isEqualTo(exceeded ? List.of(MAX_MINUTES_EXCEEDED) : List.of());
     }
 
     @Test
     void theTravelIsCountedBetweenVisitsInTimeOrder() {
-        // In time order: HERE 08:00, THERE 09:45, THERE 11:30. 3 × 60 visit minutes + 45 + 10 travel = 235.
+        // In time order: HERE 08:00, THERE 10:15, THERE 11:55. 3 × 60 visit minutes + 45 + 10 travel = 235.
         // In the order given (THERE, HERE, THERE), the travel would be 45 + 45 and the total 270.
         CleanerProfile cleaner = new CleanerProfile(HERE, LocalTime.of(8, 0), LocalTime.of(16, 0), 235, Set.of());
-        List<PlannedVisit> others = List.of(visit("09:45", 60, THERE), visit("08:00", 60, HERE));
+        List<PlannedVisit> others = List.of(visit("10:15", 60, THERE), visit("08:00", 60, HERE));
 
-        assertThat(codes(cleaner, visit("11:30", 60, THERE), others)).isEmpty();
+        assertThat(codes(cleaner, visit("11:55", 60, THERE), others)).isEmpty();
     }
 
     // CLEANER_ABSENT
@@ -155,7 +158,7 @@ class ScheduleRulesTests {
         assertThat(RULES.check(cleaner, proposed, List.of(other),
                 List.of(new AbsencePeriod(SATURDAY, SATURDAY)))).containsExactly(
                 new Violation(CLEANER_ABSENT, "Poissa"),
-                new Violation(OVERLAP, "Päällekkäin toisen käynnin kanssa (matka-aika mukaan lukien)"),
+                new Violation(OVERLAP, "Päällekkäin toisen käynnin kanssa (matka-aika ja tauko mukaan lukien)"),
                 new Violation(OUTSIDE_WORKING_HOURS, "Työajan ulkopuolella"),
                 new Violation(MAX_MINUTES_EXCEEDED, "Päivän enimmäistyöaika ylittyisi"),
                 new Violation(PET_RESTRICTION, "Ei koirakohteita"),

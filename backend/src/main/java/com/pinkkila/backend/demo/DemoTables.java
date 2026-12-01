@@ -42,24 +42,25 @@ final class DemoTables {
             area("01350", "Vantaa", "Hiekkaharju", 60.3020, 25.0490));
 
     /**
-     * Five full-time cleaners (450 min a day) and two part-time ones (300), all working between 7:30 and 16:30.
+     * Five full-time cleaners (450 min a day, 8-17) and two part-time ones (300). Hours are agreed per person inside
+     * 8-17: Fanni works the mornings and Greta the afternoons, so one of them is often free when a visit opens.
      * Each serves the postal areas around their home, so travel stays short.
      */
     static final List<DemoCleaner> CLEANERS = List.of(
             // The scenario cleaner: reporting her absence is the demo script.
-            cleaner(0, "Aino", "Laaksonen", "00610", "07:30", "16:00", 450, Set.of(),
+            cleaner(0, "Aino", "Laaksonen", "00610", "08:00", "17:00", 450, Set.of(),
                     "00610", "00560", "00550", "00600"),
-            cleaner(1, "Bea", "Lindholm", "00530", "08:00", "16:30", 450, Set.of(),
+            cleaner(1, "Bea", "Lindholm", "00530", "08:00", "17:00", 450, Set.of(),
                     "00530", "00510", "00500", "00550"),
-            cleaner(2, "Carita", "Nyman", "00250", "07:30", "16:00", 450, Set.of(),
+            cleaner(2, "Carita", "Nyman", "00250", "08:00", "17:00", 450, Set.of(),
                     "00250", "00260", "00270", "00100"),
-            cleaner(3, "Dani", "Korpela", "00200", "08:00", "16:30", 450, Set.of(RestrictionType.NO_CATS),
+            cleaner(3, "Dani", "Korpela", "00200", "08:00", "17:00", 450, Set.of(RestrictionType.NO_CATS),
                     "00200", "00180", "00330"),
-            cleaner(4, "Eero", "Hakala", "00580", "07:30", "16:00", 450, Set.of(RestrictionType.NO_DOGS),
+            cleaner(4, "Eero", "Hakala", "00580", "08:00", "17:00", 450, Set.of(RestrictionType.NO_DOGS),
                     "00580", "00560", "00570", "00810"),
             cleaner(5, "Fanni", "Rautio", "02100", "08:00", "14:00", 300, Set.of(),
                     "02100", "02150", "02200", "02600"),
-            cleaner(6, "Greta", "Sjöberg", "01300", "09:00", "15:00", 300, Set.of(),
+            cleaner(6, "Greta", "Sjöberg", "01300", "11:00", "17:00", 300, Set.of(),
                     "01300", "01350", "00700"));
 
     /** Common Finnish first names for customers. None of them is a cleaner's name, so the board never mixes them. */

@@ -128,7 +128,8 @@ final class DemoDataPlanner {
 
     /**
      * Places a new customer's contract after the cleaner's last visit on the given template days: the previous end
-     * plus the travel time, rounded up to 15 minutes. Tries a random duration first and then the shortest.
+     * plus the travel time and the break, rounded up to 15 minutes. Tries a random duration first and then the
+     * shortest.
      *
      * @return false when nothing fits, which ends the cleaner's day
      */
@@ -161,7 +162,7 @@ final class DemoDataPlanner {
             if (!day.isEmpty()) {
                 PlannedVisit last = day.getLast();
                 int arrival = last.endsAt().toLocalTime().toSecondOfDay() / 60
-                        + TravelTime.minutes(last.location(), location);
+                        + TravelTime.minutes(last.location(), location) + ScheduleRules.BREAK_BETWEEN_VISITS_MINUTES;
                 start = Math.max(start, roundUpToQuarter(arrival));
             }
         }

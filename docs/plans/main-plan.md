@@ -357,7 +357,7 @@ Spring's default error JSON, an HTML error page or a stack trace.
 - `errorId`: the request ID from the logging filter (see Logging), so a reported error can be found in the logs.
 - `errors[]`: only for 400 validation errors. It never includes the rejected value, so input is never echoed back.
 - `violations[]`: only for 422. A list of business-rule codes with Finnish messages, e.g.
-  `[{ "code": "OVERLAP", "message": "Päällekkäin toisen käynnin kanssa (matka-aika mukaan lukien)" }]`.
+  `[{ "code": "OVERLAP", "message": "Päällekkäin toisen käynnin kanssa (matka-aika ja tauko mukaan lukien)" }]`.
 
 **Error catalogue** (one `ProblemType` per row; the slug is the code in kebab-case):
 
@@ -381,18 +381,18 @@ other 5xx becomes 500 `INTERNAL_ERROR`.
 **Violation codes.** The ranker's blockers and the 422 `violations[]` use the same codes, because both come from
 `ScheduleRules`:
 
-| Code                    | Message (fi)                                                 |
-|-------------------------|--------------------------------------------------------------|
-| `CLEANER_ABSENT`        | Poissa                                                       |
-| `OVERLAP`               | Päällekkäin toisen käynnin kanssa (matka-aika mukaan lukien) |
-| `OUTSIDE_WORKING_HOURS` | Työajan ulkopuolella                                         |
-| `MAX_MINUTES_EXCEEDED`  | Päivän enimmäistyöaika ylittyisi                             |
-| `PET_RESTRICTION`       | Ei koirakohteita / Ei kissakohteita (from the restriction)   |
-| `DATE_IN_PAST`          | Mennyttä päivää ei voi muuttaa                               |
-| `VISIT_CANCELLED`       | Peruttua käyntiä ei voi muuttaa                              |
-| `NO_SUBSTITUTE_NEEDED`  | Käynnillä on vakiosiivooja, eikä tuuraajaa tarvita           |
-| `ALREADY_ASSIGNED`      | Siivooja hoitaa jo tämän käynnin                             |
-| `INVALID_ABSENCE_RANGE` | Tarkista poissaolon päivät (enintään 14 päivää)              |
+| Code                    | Message (fi)                                                          |
+|-------------------------|-----------------------------------------------------------------------|
+| `CLEANER_ABSENT`        | Poissa                                                                |
+| `OVERLAP`               | Päällekkäin toisen käynnin kanssa (matka-aika ja tauko mukaan lukien) |
+| `OUTSIDE_WORKING_HOURS` | Työajan ulkopuolella                                                  |
+| `MAX_MINUTES_EXCEEDED`  | Päivän enimmäistyöaika ylittyisi                                      |
+| `PET_RESTRICTION`       | Ei koirakohteita / Ei kissakohteita (from the restriction)            |
+| `DATE_IN_PAST`          | Mennyttä päivää ei voi muuttaa                                        |
+| `VISIT_CANCELLED`       | Peruttua käyntiä ei voi muuttaa                                       |
+| `NO_SUBSTITUTE_NEEDED`  | Käynnillä on vakiosiivooja, eikä tuuraajaa tarvita                    |
+| `ALREADY_ASSIGNED`      | Siivooja hoitaa jo tämän käynnin                                      |
+| `INVALID_ABSENCE_RANGE` | Tarkista poissaolon päivät (enintään 14 päivää)                       |
 
 **No-leak rules:**
 
@@ -778,15 +778,17 @@ her absence shows **every branch**:
 1. a visit with an obvious best substitute (free, close, has been there before) and a second, farther option, so
    the ranking shows,
 2. a visit where the closest cleaner is blocked by the "Ei koirakohteita" restriction,
-3. a visit that only fits someone who would exceed max hours (blocked) or someone farther away,
-4. a visit with **no** valid substitute, so it has to be rescheduled.
+3. a visit with **no** valid substitute, so it has to be rescheduled,
+4. a visit that only fits someone who would exceed max hours (blocked) or someone farther away.
 
-The branches hold in the order a reviewer goes through them: giving visits 1–3 to their top suggestions, one
-after another, leaves each later branch as it was.
+The branches hold in the order a reviewer goes through them: giving visits 1, 2 and 4 to their top suggestions,
+one after another, leaves each later branch as it was, and visit 3 stays open. The max-hours branch is the last
+visit because it can't be anywhere else: with the travel and the break between every two visits, a full-timer's
+day that is long enough to reach 450 minutes can take one more visit only at its start or its end.
 
 Aino is full-time (450 min), and her own day must pass `ScheduleRules` too: four short visits close to each
-other, e.g. 120 + 90 + 90 + 90 = 390 min plus about 45 min of travel between them, 435 working minutes. With the
-three breaks it fills most of 8–17: the busiest day in the demo, on purpose.
+other, e.g. 4 × 90 = 360 min plus about 42 min of travel between them, 402 working minutes. With the three
+breaks the day runs from 8.00 to 17.00: the busiest day in the demo, on purpose.
 
 At least one of her visits has `AT_OFFICE` key handling, so the key information shows up in the suggestions.
 Every other cleaner has at least two visits that day. `DemoScenarioTests` checks all of this (see Testing).

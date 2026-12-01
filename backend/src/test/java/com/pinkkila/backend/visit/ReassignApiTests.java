@@ -165,7 +165,7 @@ class ReassignApiTests {
     @ParameterizedTest(name = "{0}: {1}")
     @CsvSource(delimiter = '|', value = {
             "Minna | CLEANER_ABSENT | Poissa",
-            "Olli  | OVERLAP        | Päällekkäin toisen käynnin kanssa (matka-aika mukaan lukien)",
+            "Olli  | OVERLAP        | Päällekkäin toisen käynnin kanssa (matka-aika ja tauko mukaan lukien)",
             "Leena | PET_RESTRICTION | Ei koirakohteita"})
     void aTargetWhoCantTakeTheVisitIsRefusedWithWhyAndNothingChanges(String name, String code, String message) {
         assertViolations(reassign(open, name, 0), Map.of("code", code, "message", message));

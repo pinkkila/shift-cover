@@ -16,8 +16,8 @@ class DemoTablesTests {
                 .containsExactlyInAnyOrder(450, 450, 450, 450, 450, 300, 300);
         assertThat(DemoTables.CLEANERS).allSatisfy(cleaner -> {
             assertThat(cleaner.key()).isEqualTo(DemoTables.CLEANERS.indexOf(cleaner));
-            assertThat(cleaner.workStart()).isAfterOrEqualTo(LocalTime.of(7, 30));
-            assertThat(cleaner.workEnd()).isBeforeOrEqualTo(LocalTime.of(16, 30));
+            assertThat(cleaner.workStart()).isAfterOrEqualTo(LocalTime.of(8, 0));
+            assertThat(cleaner.workEnd()).isBeforeOrEqualTo(LocalTime.of(17, 0));
             assertThat(cleaner.workStart().plusMinutes(cleaner.maxMinutesPerDay()))
                     .isBeforeOrEqualTo(cleaner.workEnd());
             assertThat(cleaner.customerAreas()).contains(cleaner.homeArea());

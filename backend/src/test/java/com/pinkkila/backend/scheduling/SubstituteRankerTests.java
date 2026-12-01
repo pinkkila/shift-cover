@@ -117,8 +117,8 @@ class SubstituteRankerTests {
 
     @Test
     void theReasonsSayWhyInFinnish() {
-        // Bea has been there twice, comes from her 8:00 visit 1.2 km away and has one other visit that day.
-        DayContext day = day().pastVisits(2, 2).visit(2, 50, "08:00", 90, north(1.2)).build();
+        // Bea has been there twice, comes from her 7:30 visit 1.2 km away and has one other visit that day.
+        DayContext day = day().pastVisits(2, 2).visit(2, 50, "07:30", 90, north(1.2)).build();
 
         assertThat(onlyEligible(ranker.rank(open(), List.of(candidate(2, "Bea", 5)), day)).reasons())
                 .containsExactly(
@@ -146,10 +146,11 @@ class SubstituteRankerTests {
 
     @Test
     void theTripIsFromTheLastVisitBeforeThisOneNeverFromALaterOne() {
-        // Home is 5 km away. Of the earlier visits, the 8:30 one is the last; the 14:00 one is after this visit.
+        // Home is 5 km away. Of the earlier visits, the 8:45 one is the last; the 14:00 one is after this visit.
+        // Short visits, so the morning fits with the travel and the breaks.
         DayContext day = day()
-                .visit(3, 50, "07:30", 45, north(3))
-                .visit(3, 51, "08:30", 60, north(1))
+                .visit(3, 50, "07:30", 20, north(3))
+                .visit(3, 51, "08:45", 30, north(1))
                 .visit(3, 52, "14:00", 60, north(0.5))
                 .build();
 
@@ -199,7 +200,7 @@ class SubstituteRankerTests {
         DayContext day = day()
                 .absent(2)
                 .visit(3, 50, "11:00", 60, north(1))
-                .visit(5, 51, "13:00", 60, north(10))
+                .visit(5, 51, "13:30", 60, north(10))
                 .build();
 
         List<CandidateEvaluation> ranked = ranker.rank(dogHome, candidates, day);

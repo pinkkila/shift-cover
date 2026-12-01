@@ -18,14 +18,13 @@ import java.util.TreeMap;
 import static com.pinkkila.backend.demo.ScenarioDay.AINO;
 import static com.pinkkila.backend.demo.ScenarioDay.BEA;
 import static com.pinkkila.backend.demo.ScenarioDay.DANI;
-import static com.pinkkila.backend.demo.ScenarioDay.EERO;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The rule-level half of the demo script: with Aino absent, each of her four visits leads to its own branch, in the
- * order a reviewer goes (each later visit is checked after the earlier ones went to their top suggestions), and Bea
- * has the history at Liisa's. The ranking itself (who comes first) is proven through the API in
- * {@code DemoScenarioTests}.
+ * order a reviewer goes (each visit is checked after visits 1 and 2 went to their top suggestions; visit 3 has none
+ * and stays open), and Bea has the history at Liisa's. The ranking itself (who comes first) is proven through the
+ * API in {@code DemoScenarioTests}.
  */
 class ScenarioDayTests {
 
@@ -84,23 +83,22 @@ class ScenarioDayTests {
     }
 
     @Test
-    void visit3OnceDaniHasVisit2CaritaWouldGoOverTheMaximumAndOnlyEeroIsFree() {
+    void visit3OnceDaniHasVisit2NobodyCanTakeIt() {
         give(1, BEA);
         give(2, DANI);
 
-        Map<String, List<ViolationCode>> outcomes = outcomes(ainosVisit(3));
-
-        assertThat(outcomes.get("Carita")).containsExactly(ViolationCode.MAX_MINUTES_EXCEEDED);
-        assertThat(allowed(outcomes)).containsExactly("Eero");
+        assertThat(allowed(outcomes(ainosVisit(3)))).isEmpty();
     }
 
     @Test
-    void visit4OnceEeroHasVisit3NobodyCanTakeIt() {
+    void visit4WithVisit3StillOpenCaritaWouldGoOverTheMaximumAndOnlyEeroIsFree() {
         give(1, BEA);
         give(2, DANI);
-        give(3, EERO);
 
-        assertThat(allowed(outcomes(ainosVisit(4)))).isEmpty();
+        Map<String, List<ViolationCode>> outcomes = outcomes(ainosVisit(4));
+
+        assertThat(outcomes.get("Carita")).containsExactly(ViolationCode.MAX_MINUTES_EXCEEDED);
+        assertThat(allowed(outcomes)).containsExactly("Eero");
     }
 
     private PlannedVisit ainosVisit(int number) {

@@ -37,7 +37,7 @@ modelled; the README lists them as known simplifications.
 
 ## Decisions
 
-All approved on 2026-12-01.
+All approved on 2026-12-01. Decision 6 was revised the same day, in step 1.
 
 | # | Decision | Why |
 |---|----------|-----|
@@ -46,7 +46,7 @@ All approved on 2026-12-01.
 | 3 | Working hours: the five full-timers 8–17 (450 min); Fanni 8–14 and Greta 11–17 (300 min). | Hours are agreed per person, inside 8–17. The two part-timers cover the morning and the afternoon, so one of them is often free when a visit opens, and `OUTSIDE_WORKING_HOURS` still fires on its own. |
 | 4 | The generator: full-timers get two regular visits a day, a third on about 15 % of days; part-timers one, a second on some days. A day's first visit starts between 8.00 and about 11.00. After a visit comes the travel plus the break, rounded up to 15 minutes. | About two visits a day on average. The occasional third visit lets `MAX_MINUTES_EXCEEDED` fire on its own. Spread start times leave some mornings free, and the packed mornings were the main blocker. |
 | 5 | The target, pinned by a pure test: with every cleaner absent in turn on every weekday of the next four weeks, 60–80 % of their visits have at least one tuuraaja and at least 25 % have two or more, and every hard rule still blocks someone somewhere. The generator is tuned only within decisions 1–4, never by loosening the rules. If they can't reach 60 %, I stop and ask. | The core feature works off-script, the ranking shows, and "nobody" stays a real case that milestone 3's reschedule answers. Like the other demo targets, a range a test checks. |
-| 6 | Aino's scenario day is re-tuned to the break and the new hours, keeping decision 13 of milestone 2: four short visits, the four branches in the reviewer's order. | Her four visits make the busiest day in the demo on purpose, and the scenario is what a reviewer tries first. |
+| 6 | Aino's scenario day is re-tuned to the break and the new hours: four 90-minute visits and the four branches in the reviewer's order, but visits 3 and 4 swap places compared with decision 13 of milestone 2. Visit 3 now has nobody (it stays open), and visit 4 is the max-minutes branch: Carita is closer but would go over her 450 minutes, so Eero, farther away, takes it. | Her four visits make the busiest day in the demo on purpose, and the scenario is what a reviewer tries first. A full-timer reaches 450 working minutes only with a day of long visits, and with the travel and the break between every two visits, such a day can take one more visit only at its start or its end. A search over every own day of 2–3 visits (1.5–3 h each) confirmed it: the max-minutes branch can't be in the middle of the day, and Aino's third visit can't start before about 12.30. The reviewer's run now also ends on a success. |
 
 ## Step order
 
@@ -65,18 +65,25 @@ review before I go on, and after every step the relevant checks pass.
 
 ### Step 1 – The break rule and the working hours (TDD), with the scenario day re-tuned
 
-- [ ] **Tests first** (`ScheduleRulesTests`): with the travel plus exactly 30 minutes between two visits they fit,
+- [x] **Tests first** (`ScheduleRulesTests`): with the travel plus exactly 30 minutes between two visits they fit,
   a minute less is `OVERLAP`, whichever comes first in the day; the break doesn't count towards
   `maxMinutesPerDay`. The existing boundary tests follow the new rule.
-- [ ] `ScheduleRules`: the break constant, `OVERLAP` with travel plus the break, the message of decision 2. The
+    - Three ranker fixtures got new times, keeping what each test is about: two had a visit too close before the
+      one to fill, and the "one candidate per rule" test's max-minutes candidate would have overlapped too.
+- [x] `ScheduleRules`: the break constant, `OVERLAP` with travel plus the break, the message of decision 2. The
   working minutes stay visit minutes plus travel.
-- [ ] `DemoTables`: the working hours of decision 3.
-- [ ] `DemoDataPlanner`: the next visit after the travel plus the break.
-- [ ] `ScenarioDay` re-tuned with a simulation of the rules first, as in milestone 2. `ScenarioDayTests` keep
+- [x] `DemoTables`: the working hours of decision 3. `DemoTablesTests` checks the 8–17 window.
+- [x] `DemoDataPlanner`: the next visit after the travel plus the break.
+- [x] `ScenarioDay` re-tuned with a simulation of the rules first, as in milestone 2. `ScenarioDayTests` keep
   checking the branches in order, and `DemoScenarioTests` the new reasons of visit 1. The rules win: if no layout
   meets decision 6, I stop and ask.
-- [ ] If the step moves the generated data out of `DemoDataServiceTests`' ranges, the ranges move to the main
-  plan's new targets here; step 2 confirms them.
+    - No layout met the first version of decision 6, so I stopped and asked; decision 6 was revised (visits 3 and
+      4 swap places).
+    - Liisa's visit is 1.5 h instead of 2 h, which gives Aino's day the room it needs for the breaks. Carita has
+      two long visits instead of three, so one scenario customer fewer. `DayBoardApiTests` follows Liisa's new
+      time.
+- [x] If the step moves the generated data out of `DemoDataServiceTests`' ranges, the ranges move to the main
+  plan's new targets here; step 2 confirms them. Not needed: the data stayed inside the old ranges.
 
 ### Step 2 – Tuuraaja availability: the test, then the generator
 

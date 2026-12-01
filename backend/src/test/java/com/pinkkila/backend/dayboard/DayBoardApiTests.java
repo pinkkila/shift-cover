@@ -54,8 +54,8 @@ class DayBoardApiTests {
         assertThat(result).bodyJson().extractingPath("$.cleaners[0].visits[0]").asMap()
                 .containsEntry("version", 0)
                 .containsEntry("date", "2026-11-30")
-                .containsEntry("startTime", "08:30")
-                .containsEntry("endTime", "10:30")
+                .containsEntry("startTime", "08:00")
+                .containsEntry("endTime", "09:30")
                 .containsEntry("status", "SCHEDULED")
                 .containsEntry("substitute", false)
                 .containsEntry("customer", Map.of(

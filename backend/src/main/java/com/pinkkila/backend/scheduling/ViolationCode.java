@@ -8,7 +8,7 @@ package com.pinkkila.backend.scheduling;
 public enum ViolationCode {
 
     CLEANER_ABSENT("Poissa"),
-    OVERLAP("Päällekkäin toisen käynnin kanssa (matka-aika mukaan lukien)"),
+    OVERLAP("Päällekkäin toisen käynnin kanssa (matka-aika ja tauko mukaan lukien)"),
     OUTSIDE_WORKING_HOURS("Työajan ulkopuolella"),
     MAX_MINUTES_EXCEEDED("Päivän enimmäistyöaika ylittyisi"),
     // The violation's message comes from the restriction instead: "Ei koirakohteita" or "Ei kissakohteita".
