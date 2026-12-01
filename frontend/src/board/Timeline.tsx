@@ -74,7 +74,8 @@ function TimelineRow({
         }}
       >
         {cleaner.visits.length === 0 ? (
-          <span className="col-span-full self-center px-2 text-sm text-muted-foreground">
+          // Centred, on the page's background so the hour lines don't run through it: the row's empty state.
+          <span className="col-span-full self-center justify-self-center rounded-md bg-background px-2 text-sm text-muted-foreground">
             {NO_VISITS}
           </span>
         ) : (

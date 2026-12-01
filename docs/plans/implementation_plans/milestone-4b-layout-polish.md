@@ -149,12 +149,14 @@ and its screenshots are compared before and after; `pnpm test:e2e` runs after st
 
 ### Step 11 – The board's colours, after a second look
 
-- [ ] The open visits panel's rows in the open visits' light red, and "Etsi tuuraaja" a filled petrol button.
-- [ ] "Poissa" a grey filled badge.
-- [ ] "Ilmoita poissaolo" a primary button.
-- [ ] "Ei sovittuja käyntejä." centred in an empty timeline row, on a background so the hour lines don't run through
+- [x] The open visits panel's rows in the open visits' light red, and "Etsi tuuraaja" a filled petrol button.
+- [x] "Poissa" a grey filled badge.
+- [x] Found in the step: the badges' grey (`--secondary`) a step darker, 0.97 → 0.92, because on the phone list's
+  grey name bar the grey "Poissa" almost disappeared. Only the "Poissa" and "Tuuraaja" badges use it.
+- [x] "Ilmoita poissaolo" a primary button.
+- [x] "Ei sovittuja käyntejä." centred in an empty timeline row, on a background so the hour lines don't run through
   it.
-- [ ] **Done when:** at 375, 900 and 1440 px the panel and the open blocks share the same red, each with a petrol
+- [x] **Done when:** at 375, 900 and 1440 px the panel and the open blocks share the same red, each with a petrol
   action, and `pnpm test:e2e` passes.
 
 ### Step 12 – Redeploy and verify

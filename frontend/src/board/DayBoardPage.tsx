@@ -44,10 +44,9 @@ export function DayBoardPage() {
           <DateNav date={date} onChange={url.setDate} />
           <PastDayNote date={date} />
         </div>
-        {/* An outline: the hint's "Aloita esimerkki" is the one primary button on the first screen. */}
-        <Button variant="outline" onClick={url.openAbsenceDialog}>
-          Ilmoita poissaolo
-        </Button>
+        {/* The app's main action. Until the example starts, the hint's "Aloita esimerkki" is primary too; both open
+            the same dialog (decision 10 of milestone 4b). */}
+        <Button onClick={url.openAbsenceDialog}>Ilmoita poissaolo</Button>
       </div>
       <AbsenceDialog boardDate={date} />
       <VisitDialog date={date} />

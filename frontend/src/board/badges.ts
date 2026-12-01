@@ -8,10 +8,13 @@ export type BadgeVariant = "default" | "secondary" | "destructive" | "outline"
 export type BoardBadge = { label: string; variant: BadgeVariant }
 
 /**
- * On a cleaner's name. Never the absence type: the board shows "Poissa" for every kind of absence. An outline, because
- * the absence is the reason; the open visits it leaves are the work, and they carry the strong colour.
+ * On a cleaner's name. Never the absence type: the board shows "Poissa" for every kind of absence. A grey fill: a
+ * status, quieter than the red of the open visits it leaves, which are the work.
  */
-export const ABSENT_BADGE: BoardBadge = { label: "Poissa", variant: "outline" }
+export const ABSENT_BADGE: BoardBadge = {
+  label: "Poissa",
+  variant: "secondary",
+}
 
 /**
  * A cleaner's row without visits, so it doesn't look like missing data. "Nothing agreed" is true on any day, also a

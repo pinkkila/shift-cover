@@ -67,7 +67,8 @@ export function OpenVisitsPanel({
 
 /**
  * The whole row is one button. "Etsi tuuraaja" only looks like a button of its own: a button can't hold another,
- * and the row and the label do the same thing.
+ * and the row and the label do the same thing. The row has the open visits' light red, as on the board, and the label
+ * is a primary button: red says the state, petrol the action (decision 10 of milestone 4b).
  */
 function OpenVisitRow({
   visit,
@@ -83,7 +84,7 @@ function OpenVisitRow({
       <button
         type="button"
         onClick={() => onOpen(visit)}
-        className="flex w-full cursor-pointer items-center gap-3 px-3 py-2.5 text-left text-sm outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
+        className="flex w-full cursor-pointer items-center gap-3 bg-destructive/5 px-3 py-2.5 text-left text-sm outline-none hover:bg-destructive/10 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
       >
         <span className="min-w-0 flex-1">
           <span className="block font-medium tabular-nums">{when}</span>
@@ -92,9 +93,7 @@ function OpenVisitRow({
             {pets && ` · ${pets}`}
           </span>
         </span>
-        <span
-          className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
-        >
+        <span className={cn(buttonVariants({ size: "sm" }))}>
           Etsi tuuraaja
         </span>
       </button>
