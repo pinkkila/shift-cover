@@ -1,6 +1,6 @@
 # Implementation plan: Milestone 3 – Moving and cancelling, the customer messages and the change log
 
-Status: **approved** (2026-12-01). The source of truth stays `docs/plans/main-plan.md`. This file only breaks
+Status: **done** (2026-12-01). The source of truth stays `docs/plans/main-plan.md`. This file only breaks
 milestone 3 into small steps that can each be reviewed on their own. If the two ever disagree, the main plan wins and
 this file is corrected.
 
@@ -13,10 +13,10 @@ or to a time typed in. Muutosloki lists every change, newest first, with a link 
 
 **Done when**
 
-- [ ] `./gradlew test` and `pnpm lint && pnpm typecheck && pnpm test && pnpm build` pass locally and in CI.
+- [x] `./gradlew test` and `pnpm lint && pnpm typecheck && pnpm test && pnpm build` pass locally and in CI.
 - [x] `DemoScenarioTests` goes through the whole script through the API: visits 1, 2 and 4 to their top suggestions,
   visit 3 moved to its first suggested time, and no open visits left.
-- [ ] On the deployed site, at 375 px and at desktop width:
+- [x] On the deployed site, at 375 px and at desktop width:
     - Aino's scenario: each reassign ends with "Muutos tallennettu" and the reassign message, and "Kopioi viesti"
       copies it (checked by pasting). Visit 3 → a suggested time → the absence variant of the message → "Valmis"
       shows the visit on Aino's row on its new day.
@@ -213,15 +213,15 @@ without one, all its boxes).
 - [x] Every action, and reporting an absence, also invalidates the log's query, so it is current when it opens.
 - [x] **Vitest:** the view in the URL. Switching pushes; "Näytä päivä" pushes the board on its date without `view`;
   an unknown `view` falls back to the board.
-- [ ] **Done when:** in the browser, the log shows the scenario's changes newest first, "Näytä päivä" opens the right
+- [x] **Done when:** in the browser, the log shows the scenario's changes newest first, "Näytä päivä" opens the right
   day, and Back returns to the log.
 
 ### Step 11 – Redeploy and verify milestone 3
 
-- [ ] Merge to `main` → CI publishes the image → pull and `up -d` on the server.
-- [ ] Do the scenario and the normal workflow on a phone and in a private window. Check that "Kopioi viesti" works
+- [x] Merge to `main` → CI publishes the image → pull and `up -d` on the server.
+- [x] Do the scenario and the normal workflow on a phone and in a private window. Check that "Kopioi viesti" works
   under the CSP, and that the console is clean.
-- [ ] Then the "Done when" list at the top holds.
+- [x] Then the "Done when" list at the top holds.
 
 ---
 
@@ -234,10 +234,10 @@ without one, all its boxes).
 
 ## Things to check while implementing
 
-- [ ] `navigator.clipboard.writeText` on the deployed HTTPS site, under the CSP, on a phone and on desktop.
+- [x] `navigator.clipboard.writeText` on the deployed HTTPS site, under the CSP, on a phone and on desktop.
 - [x] The switch from the visit dialog to the message dialog with Base UI: where the focus goes, and that the
   `popstate` handling still holds while one closes and the other opens.
-- [ ] Decision 11's steps for a move to another day, with Base UI's close animation and with Back on iOS and Android.
+- [x] Decision 11's steps for a move to another day, with Base UI's close animation and with Back on iOS and Android.
 - [x] That the reschedule options take a fixed number of queries, and how long they take on the full seed with
   `bootRun`. Checked on 2026-12-01 for Aino's visit 3 on a 531-visit seed: five queries (the visit, then the
   customer, the vakiosiivooja, their visits and their absences), about 8 ms. The six times reached 14.12., because
