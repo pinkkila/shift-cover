@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useQueryClient } from "@tanstack/react-query"
 import { ChevronRightIcon } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Controller, useForm } from "react-hook-form"
 
 import {
@@ -93,6 +93,10 @@ type Problem = {
  */
 export function VisitDialog({ date }: { date: string }) {
   const url = useUrlState()
+  // Focus starts on the dialog itself, as the WAI-ARIA practices advise for a long dialog: a screen reader reads its
+  // title, and Tab goes to the first action. By default it would be the first control that has loaded, often the
+  // move form's date, which on a phone also scrolls the sheet halfway down.
+  const popupRef = useRef<HTMLDivElement>(null)
   const openId = url.dialog?.kind === "visit" ? url.dialog.visitId : null
   const weekend = isWeekend(date)
   const board = useDayBoard(weekend ? undefined : date)
@@ -131,7 +135,11 @@ export function VisitDialog({ date }: { date: string }) {
         }
       }}
     >
-      <DialogContent className={SHEET_ON_PHONE}>
+      <DialogContent
+        ref={popupRef}
+        initialFocus={popupRef}
+        className={SHEET_ON_PHONE}
+      >
         {visit && board.data && (
           <VisitDetails
             key={visit.id}

@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { Controller, useForm } from "react-hook-form"
 
 import {
@@ -52,6 +52,9 @@ type Kind = "absence" | "example"
  */
 export function AbsenceDialog({ boardDate }: { boardDate: string }) {
   const url = useUrlState()
+  // Focus starts on the first field, Siivooja. While the cleaners load it is disabled, and the default would skip to
+  // "Alkaen", so the dialog itself takes the focus instead.
+  const popupRef = useRef<HTMLDivElement>(null)
   const scenario = useScenario()
   const openKind: Kind | null =
     url.dialog?.kind === "absence" || url.dialog?.kind === "example"
@@ -83,7 +86,14 @@ export function AbsenceDialog({ boardDate }: { boardDate: string }) {
         }
       }}
     >
-      <DialogContent>
+      <DialogContent
+        ref={popupRef}
+        initialFocus={() =>
+          popupRef.current?.querySelector<HTMLElement>(
+            "#absence-cleaner:enabled"
+          ) ?? popupRef.current
+        }
+      >
         <DialogHeader>
           <DialogTitle>Ilmoita poissaolo</DialogTitle>
           <DialogDescription>

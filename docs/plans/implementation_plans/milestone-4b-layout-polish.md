@@ -98,8 +98,8 @@ and its screenshots are compared before and after; `pnpm test:e2e` runs after st
 
 ### Step 4 – Where the focus starts
 
-- [ ] Decision 3, with Base UI's `initialFocus` checked in the current docs first.
-- [ ] **Done when:** opening either dialog leaves no focus ring in the middle of it, however fast its parts load.
+- [x] Decision 3, with Base UI's `initialFocus` checked in the current docs first.
+- [x] **Done when:** opening either dialog leaves no focus ring in the middle of it, however fast its parts load.
 
 ### Step 5 – The board's emphasis
 
@@ -114,6 +114,8 @@ and its screenshots are compared before and after; `pnpm test:e2e` runs after st
 ### Step 7 – Headings and the past day
 
 - [ ] The visit dialog's title a size larger, and its section headings semibold.
+- [ ] A line under every dialog's header, like the one above its footer, so a scrolled body doesn't slide straight
+  under the title.
 - [ ] Decision 5.
 
 ### Step 8 – The accent colour and `index.css`
