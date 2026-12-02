@@ -180,12 +180,15 @@ without one, all its boxes).
 
 ### Step 8 – README: Koodin rakenne and Julkaisu
 
-- [ ] Koodin rakenne: the backend's feature packages (with `scheduling` as the core), the frontend's folders, the
+- [x] Koodin rakenne: the backend's feature packages (with `scheduling` as the core), the frontend's folders, the
   E2E tests, `deploy/` and `docs/`, with links.
-- [ ] Julkaisu: from the tracked files only (the CI workflow, `deploy/`, the Dockerfile): CI tests every push and
+    - A `---` line before it marks where the parts for readers who want more begin.
+- [x] Julkaisu: from the tracked files only (the CI workflow, `deploy/`, the Dockerfile): CI tests every push and
   builds the arm64 image from `main` into GHCR; on the server, Caddy, the app and Postgres, where only Caddy publishes
   ports, with HTTPS and the security headers; the server is updated and rolled back by hand; the `prod` profile and
   the nightly reset.
+    - The instance type and the firewall rules are left out: only the main plan names them, and they can't be
+      checked from the repository.
 
 ### Step 9 – README: Virheenkäsittely, lokitus ja validointi; Tietosuoja; Oletukset
 

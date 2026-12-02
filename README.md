@@ -162,3 +162,61 @@ komennolla `docker compose down`.
 pnpm install
 pnpm dev                # http://localhost:5173, joka välittää /api-kutsut backendille
 ```
+
+---
+
+## Koodin rakenne
+
+Backend on jaettu paketteihin toiminnon mukaan (`backend/src/main/java/com/pinkkila/backend/`):
+
+- [`scheduling`][scheduling] on sovelluksen ydin: aikataulusäännöt (`ScheduleRules`), tuuraajien järjestys
+  (`SubstituteRanker`), vapaiden aikojen haku (`SlotFinder`) ja matka-aika (`TravelTime`). Kaikki ovat puhtaita
+  funktioita ilman Springiä ja tietokantaa.
+- [`visit`][visit]: käynnin toiminnot (`VisitService`: tuuraaja, siirto ja peruminen), niiden tarkistukset ja
+  asiakasviestit.
+- [`absence`][absence]: poissaolon ilmoittaminen.
+- [`dayboard`][dayboard]: päivänäkymän ja avointen käyntien SQL-kyselyt.
+- [`audit`][audit]: muutosloki.
+- [`cleaner`][cleaner] ja [`customer`][customer]: siivoojat sekä asiakkaat sopimuksineen.
+- [`demo`][demo]: demodatan luonti suhteessa tähän päivään, Ainon esimerkkipäivä ja nollaus.
+- [`shared`][shared]: kello (`ClockConfig`) ja yhteiset luokat. `shared.web`: virheluettelo (`ProblemType`),
+  virheenkäsittely ja pyyntötunniste.
+- Tietokannan skeema: [`V1__schema.sql`][schema].
+
+Frontend (`frontend/src/`):
+
+- [`api`][api]: `apiFetch`, API-vastausten Zod-skeemat ja TanStack Query -kyselyt.
+- [`board`][board]: päivänäkymä (aikajana koneella, lista puhelimella), avoimet käynnit ja vihje.
+- [`visit`][fe-visit], [`absence`][fe-absence], [`log`][fe-log] ja [`demo`][fe-demo]: käynti- ja viestidialogi,
+  poissaolodialogi, muutosloki ja demon nollaus.
+- [`lib`][lib]: URL-tila (Takaisin-painike), virheiden tekstit ja päivämäärät.
+- [`components/ui`][ui]: shadcn/ui-komponentit.
+
+Muut: E2E-testit kansiossa [`frontend/e2e`][e2e], image [`Dockerfile`][dockerfile], paikallinen käynnistys
+[`compose.yaml`][compose], tuotanto [`deploy/`][deploy], CI [`.github/workflows/ci.yml`][ci] sekä ADR:t, suunnitelmat
+ja kuvat [`docs/`][docs].
+
+[scheduling]: backend/src/main/java/com/pinkkila/backend/scheduling/
+[visit]: backend/src/main/java/com/pinkkila/backend/visit/
+[absence]: backend/src/main/java/com/pinkkila/backend/absence/
+[dayboard]: backend/src/main/java/com/pinkkila/backend/dayboard/
+[audit]: backend/src/main/java/com/pinkkila/backend/audit/
+[cleaner]: backend/src/main/java/com/pinkkila/backend/cleaner/
+[customer]: backend/src/main/java/com/pinkkila/backend/customer/
+[demo]: backend/src/main/java/com/pinkkila/backend/demo/
+[shared]: backend/src/main/java/com/pinkkila/backend/shared/
+[schema]: backend/src/main/resources/db/migration/V1__schema.sql
+[api]: frontend/src/api/
+[board]: frontend/src/board/
+[fe-visit]: frontend/src/visit/
+[fe-absence]: frontend/src/absence/
+[fe-log]: frontend/src/log/
+[fe-demo]: frontend/src/demo/
+[lib]: frontend/src/lib/
+[ui]: frontend/src/components/ui/
+[e2e]: frontend/e2e/
+[dockerfile]: Dockerfile
+[compose]: compose.yaml
+[deploy]: deploy/
+[ci]: .github/workflows/ci.yml
+[docs]: docs/
