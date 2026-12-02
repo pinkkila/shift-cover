@@ -49,7 +49,7 @@ line (decision 5).
 
 Decisions 1–7 approved on 2026-12-01, decision 8 on 2026-12-02 in step 5, decision 6's colour picked on
 2026-12-02 in step 8, decision 9 on 2026-12-02 after the first redeploy, decision 10 on 2026-12-02 after step 10,
-and its revision and decision 11 on 2026-12-02 after step 11.
+its revision and decision 11 on 2026-12-02 after step 11, and decision 12 on 2026-12-02 after step 13.
 
 | # | Decision | Why |
 |---|----------|-----|
@@ -64,13 +64,14 @@ and its revision and decision 11 on 2026-12-02 after step 11.
 | 9 | **Tuuraajat first in the visit dialog** (a change to the main plan). The visit's details sit in a muted box, the suggestions in a framed list, and only the top suggestion's "Valitse" is a primary button; the others are outline. Each heading sits tight with its helper line, with more space between the zones than inside them. When the dialog has Tuuraajat, Siirrä toiseen aikaan is one collapsed row, one tap away, and it opens by itself when nobody can substitute. Without Tuuraajat it is open as before. | Your review of the redeployed demo: the sections ran together (the same spacing, the same thin line between every part, the helper lines in the same grey as the reasons), and in an open visit's dialog Siirrä took 45 % of the height and 9 of the 13 controls, Tuuraajat 37 % and 3. For an open visit the task is the tuuraaja and moving is the fallback, so the fallback shouldn't look like the task. When nobody can substitute, moving is the answer, so it opens. For an ordinary visit moving is the only action (the normal workflow), so nothing changes there. One primary "Valitse" lets the ranking point at one action. |
 | 10 | **The board's colours, after a second look** (decision 4 revised). The open visits panel's rows get the open visits' light red, and "Etsi tuuraaja" is a filled petrol button. "Poissa" is a grey filled badge (`secondary`). "Ilmoita poissaolo" is a primary button again. "Ei sovittuja käyntejä." is centred in an empty timeline row, on a background so the hour lines don't run through it. | Your review after step 10: the panel and the open blocks are the same work, but only the blocks looked urgent. Red says the state and petrol the action, as elsewhere in the app; a red button already means a destructive action ("Peru käynti", "Nollaa demo"), so "Etsi tuuraaja" isn't red. The white outline "Poissa" looked empty, almost like a button; a grey fill reads as a status and stays quieter than the red it causes. "Ilmoita poissaolo" is the app's main action in real use. The first screen then has two primary buttons until the example starts, which is accepted: both open the same dialog, the hint says which to press, and "Aloita esimerkki" goes away once the example has started. At the left edge the empty row's text read like a stray label; centred, it reads as the row's empty state. **Revised in step 12:** the panel's rows are white again, because the red tint didn't look right and the filled petrol "Etsi tuuraaja" already gives the panel its weight. "Aloita esimerkki" is an outline button with a petrol border and petrol text: it is a guide to the demo, not one of the app's actions, so the first screen's only filled button is "Ilmoita poissaolo", and the two primary buttons accepted above are gone. |
 | 11 | **"Uuteen aikaan käynnin hoitaa vakiosiivooja <nimi>." for every visit** (a change to the main plan), not only for an open visit or one with a tuuraaja. `movesBackToVakiosiivooja()` and its unit test go, because the rule they pinned is dropped on purpose. | Your review after step 11: without the line, moving an ordinary visit is confusing. It is true for every visit: the suggested times are always the vakiosiivooja's free times (`ScheduleQuery.forMove` reads the visit's `regularCleanerId`), and a move always gives the visit back to them (`VisitService.reschedule`), also for a time of one's own. So the line says who comes at the new time and whose times the buttons are. |
+| 12 | **The move form on an iPhone, and a coloured "Siirrä".** Below 640 px Päivämäärä and Aloitusaika get a row each, at full width; from 640 px they stay side by side. "Siirrä" is a petrol outline button, like "Aloita esimerkki", and that style becomes a button variant instead of the same classes in two places. | Found in step 13 on a real iPhone (430 px wide): the two empty fields overlapped and the right one ran off the screen, about 214 px each in a column of about 193 px. On an iPhone every browser is WebKit, which draws date and time fields as native iOS controls with a minimum width of their own; Chromium, used on the desktop and by the E2E tests, doesn't. The iOS 27 simulator (Finnish, also with the largest text size, also against the deployed site) drew them side by side at about 174 px, so the cause couldn't be reproduced; the likely difference is the iOS version. A row each gives every field at least 343 px on any phone, which doesn't depend on that minimum, where CSS that changes how iOS sizes its controls couldn't be checked. "Siirrä" is an outline, not filled: the suggested times are the quick way to move, the form the fallback, and a filled button would pull the eye to it and compete with the top "Valitse". |
 
 ## Step order
 
 The touch height comes first, because every later step touches the same controls. Then the small fixes, the dialogs
 (layout, then focus), the board, the narrow layouts, the headings and the past day, and the colour last, on the
-finished layout. Steps 10–12 came from your reviews of the redeployed demo (decisions 9–11), and step 13
-redeploys it. Each step is one commit that you review before I go on. After every step the frontend checks pass
+finished layout. Steps 10–12 and 14 came from your reviews of the redeployed demo (decisions 9–12), and steps 13
+and 15 redeploy it. Each step is one commit that you review before I go on. After every step the frontend checks pass
 and its screenshots are compared before and after; `pnpm test:e2e` runs after steps 3–5 and at the end.
 
 **Tracking:** tick a box when its item is done.
@@ -172,5 +173,18 @@ and its screenshots are compared before and after; `pnpm test:e2e` runs after st
 
 ### Step 13 – Redeploy and verify
 
-- [ ] Merge to `main` → CI publishes the image → pull and `up -d` on the server.
+- [x] Merge to `main` → CI publishes the image → pull and `up -d` on the server.
 - [ ] Both flows on a real phone and on desktop, and the console clean.
+  On an iPhone the move form's fields overlapped (decision 12, step 14).
+
+### Step 14 – The move form on an iPhone, and a coloured "Siirrä"
+
+- [ ] Päivämäärä and Aloitusaika a row each below 640 px, side by side from 640 px.
+- [ ] A petrol outline button variant in `button.tsx`, used by "Aloita esimerkki" and "Siirrä".
+- [ ] **Done when:** at 375 px each field has the full width and at 640 px they sit side by side, the hint's button
+  looks as before, and the checks and `pnpm test:e2e` pass.
+
+### Step 15 – Redeploy and verify
+
+- [ ] Merge to `main` → CI publishes the image → pull and `up -d` on the server.
+- [ ] Both flows on your iPhone and on desktop, the move form's fields included, and the console clean.
