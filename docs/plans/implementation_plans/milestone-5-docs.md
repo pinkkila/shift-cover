@@ -83,11 +83,13 @@ without one, all its boxes).
 
 ### Step 2 – ADRs 0001 and 0002: the persistence and the safety nets
 
-- [ ] **0001:** Spring Data JDBC aggregates and `JdbcClient` read queries instead of JPA.
-- [ ] **0002:** the database safety nets: the exclusion constraints against double booking and overlapping absences,
+- [x] **0001:** Spring Data JDBC aggregates and `JdbcClient` read queries instead of JPA.
+- [x] **0002:** the database safety nets: the exclusion constraints against double booking and overlapping absences,
   optimistic locking against stale screens (the client's `version`), and the change and its change event in one
   transaction.
-- [ ] **Done when:** both follow decision 7, and every claim is checked against the code and links to it.
+- [x] **Done when:** both follow decision 7, and every claim is checked against the code and links to it.
+    - All five decisions were already in the main plan's first version (2026-11-29), so that is every ADR's date.
+    - 0002 says that a test with two truly concurrent requests is still to be written (should item 4).
 
 ### Step 3 – ADRs 0003–0005: the ranking, the shared demo and the messages
 
@@ -163,6 +165,8 @@ without one, all its boxes).
 - Each should item updates the README where it lands: its line under Keskeneräistä goes; JSON logs and the
   `/problems/{slug}` pages go into Virheenkäsittely, lokitus ja validointi; the log-capture and concurrency tests and
   E2E in CI go into Testaus; and the manual test checklist gets "a `/problems/{slug}` page opens".
+- Should item 4 (the concurrency test) also replaces ADR 0002's last line, "A test with two truly concurrent requests
+  is still to be written".
 
 ## Things to check while implementing
 
