@@ -1039,8 +1039,6 @@ README.md           in Finnish
   `./gradlew test`; frontend with pnpm (`pnpm/action-setup`): lint (including the `dangerouslySetInnerHTML` ban)
   + typecheck + Vitest + build. On `main`, a third job builds the image and pushes it to GHCR (see Deployment).
   (Should item 5) E2E against compose.
-- Manual test checklist in the README (including phone width, the reset button and a check of the response
-  headers in the deployed app).
 
 ## Deployment (AWS)
 
@@ -1120,7 +1118,7 @@ README.md           in Finnish
    **Then, before milestone 5 (4b): layout and style polish.** Every dialog fits a small phone, the open visits
    lead the board, and one accent colour, before the README's screenshots. See
    `implementation_plans/milestone-4b-layout-polish.md`.
-5. **Docs:** README (structure below), five ADRs, manual test checklist, screenshots (not a GIF).
+5. **Docs:** README (structure below), five ADRs, screenshots (not a GIF).
 6. **Should items**, in the order listed under Scope.
 
 ## README checklist (in Finnish)
@@ -1185,8 +1183,3 @@ Below that, for readers who want more:
     - the daily maximum (`maxMinutesPerDay`) counts travel between visits as working time, but not the trip from
       home to the first visit;
     - one shared demo instead of per-visitor sandboxes.
-- **Manuaalinen testilista:** both flows on real phones (an iPhone with Safari, an Android phone with Chrome) and on
-  desktop in a private window; the hint's three states; the reset; Back on every dialog; "Kopioi viesti"; a past day,
-  a weekend and a row without visits; and on the deployed site HTTPS, the response headers, a console without errors
-  or CSP violations and the actuator endpoints.
-- A line for the MIT licence.

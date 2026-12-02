@@ -101,8 +101,7 @@ pnpm test:e2e                          # käynnistää itse backendin (bootTestR
 E2E_BASE_URL=http://localhost:8080 pnpm test:e2e   # docker compose up -ympäristöä vasten
 ```
 
-E2E-testit nollaavat demon jokaisen testin alussa, joten niitä ei koskaan ajeta julkaistua demoa vasten. Julkaisun
-tarkistan käsin [manuaalisella testilistalla](#manuaalinen-testilista).
+E2E-testit nollaavat demon jokaisen testin alussa, joten niitä ei koskaan ajeta julkaistua demoa vasten.
 
 ## Keskeneräistä ja jatkokehitys
 
