@@ -234,8 +234,7 @@ ja kuvat [`docs/`][docs].
   käyttöliittymä näyttää 500-virheessä ("Virhetunnus: …").
 - **Lokit:** liiketapahtumat INFO-tasolla pelkin tunnistein (`absence.reported absenceId=12 cleanerId=3 days=1
   affectedVisits=4`), odotetut asiakasvirheet DEBUG-tasolla, tietokannan kiinni ottama kilpatilanne WARN-tasolla ja
-  500-virheet ERROR-tasolla pinojälkineen. Lokiin ei kirjoiteta nimiä, osoitteita, puhelinnumeroita, viestejä,
-  pyyntöjen sisältöä eikä poissaolon tyyppiä.
+  500-virheet ERROR-tasolla pinojälkineen.
 - **Validointi kolmessa kerroksessa:** (1) pyynnöt Bean Validationilla suomenkielisin viestein, ja tuntematon kenttä
   on virhe; (2) liiketoimintasäännöt palvelussa injektoidulla kellolla; (3) tietokannan `NOT NULL`-, viite-, `CHECK`-
   ja poissulkemisrajoitteet viimeisenä puolustuslinjana.
@@ -264,7 +263,8 @@ asiakkaiden tietoja:
   sähköpostiosoitteita ei ole, asiakkaan huomautuksilla on pituusraja, eikä luonnosteltuja viestejä tallenneta.
   Asiakkaan puhelinnumero on vain muutoksen vastauksessa viestidialogia varten, ei päivänäkymässä, ja numerot ovat
   selvästi keksittyjä.
-- **Lokeissa on tunnisteita, ei henkilötietoja.**
+- **Lokeissa on tunnisteita, ei henkilötietoja:** ei nimiä, osoitteita, puhelinnumeroita, viestejä, pyyntöjen
+  sisältöä eikä poissaolon tyyppiä.
 
 ## Oletukset
 

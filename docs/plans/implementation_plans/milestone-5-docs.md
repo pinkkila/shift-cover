@@ -193,13 +193,19 @@ without one, all its boxes).
 
 ### Step 10 – Release: the README on GitHub and on the deployed demo
 
-- [ ] The whole README read once from top to bottom: no repetition between parts, the vocabulary as in decision 8,
+- [x] The whole README read once from top to bottom: no repetition between parts, the vocabulary as in decision 8,
   and the first screen as in decision 4.
+    - Found: what is never logged was listed both under Lokit and under Tietosuoja. It is now only in Tietosuoja.
+      The other overlaps are a summary and its details (e.g. the day-level "past" rule in Tärkeimmät valinnat and in
+      Oletukset), which a reader who jumps to one part needs.
 - [ ] Merge to `main`. CI also publishes a new image, but nothing in it changed, so the server needs no pull.
 - [ ] On GitHub: the images, every link (to the ADRs, `docs/plans/` and the code), the anchors of the Finnish
   headings, and the tables.
 - [ ] On the deployed demo, on a phone and in a private window: the Kokeile näin steps as written, and the console
   clean. What it finds is fixed, or written down here.
+    - Desktop, in a fresh browser (2026-12-03, the demo untouched since the nightly reset): every step as written,
+      including "Kopioi viesti", the four situations and the move of the visit nobody can take; the console had no
+      errors, warnings or CSP violations. The demo was reset afterwards. The phone is yours.
 
 ---
 
