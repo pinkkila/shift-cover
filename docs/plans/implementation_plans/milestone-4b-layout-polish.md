@@ -174,7 +174,7 @@ and its screenshots are compared before and after; `pnpm test:e2e` runs after st
 ### Step 13 – Redeploy and verify
 
 - [x] Merge to `main` → CI publishes the image → pull and `up -d` on the server.
-- [ ] Both flows on a real phone and on desktop, and the console clean.
+- [x] Both flows on a real phone and on desktop, and the console clean.
   On an iPhone the move form's fields overlapped (decision 12, step 14).
 
 ### Step 14 – The move form on an iPhone, and a coloured "Siirrä"
@@ -186,5 +186,5 @@ and its screenshots are compared before and after; `pnpm test:e2e` runs after st
 
 ### Step 15 – Redeploy and verify
 
-- [ ] Merge to `main` → CI publishes the image → pull and `up -d` on the server.
-- [ ] Both flows on your iPhone and on desktop, the move form's fields included, and the console clean.
+- [x] Merge to `main` → CI publishes the image → pull and `up -d` on the server.
+- [x] Both flows on your iPhone and on desktop, the move form's fields included, and the console clean.
