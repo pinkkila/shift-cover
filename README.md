@@ -26,5 +26,6 @@ Tiedot nollautuvat joka yö, ja voit aloittaa alusta **Nollaa demo** -painikkeel
 
 <p>
   <img src="docs/images/phone-substitutes.png" width="300" alt="Avoin käynti puhelimella: tuuraajat järjestyksessä perusteluineen.">
+  &nbsp;&nbsp;
   <img src="docs/images/phone-message.png" width="300" alt="Tuuraajan valinnan jälkeen asiakkaalle luonnosteltu viesti ja Kopioi viesti -painike.">
 </p>

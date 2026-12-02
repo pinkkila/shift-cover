@@ -115,6 +115,10 @@ without one, all its boxes).
       white below the board doesn't push the README's Kokeile näin down.
 - [x] The three PNGs in `docs/images/`: `day-board.png` (2560 × 1396, 206 kB), `phone-substitutes.png` and
   `phone-message.png` (780 × 1688; 98 and 184 kB).
+    - Framed in step 5: on GitHub's white page the white phone sheet's edges vanished, and the pair read as one
+      image. GitHub strips CSS from README images, so the script now draws a thin grey frame (1 px, `#d1d9e0`, 12 px
+      corners, transparent outside) around every capture: 2564 × 1400 and 784 × 1692, 217, 102 and 199 kB. The
+      captures inside the frames are byte-identical to the unframed ones.
 - [x] **Done when:** each file is under 1 MB and sharp at 2×, nothing is cut off, and the desktop shot shows
   "Poissa", "Avoin" and "Tuuraaja" at once.
 
@@ -129,8 +133,13 @@ without one, all its boxes).
     - Measured with GitHub's markdown sizes at 1440 × 900: with the desktop shot at the column's full width (~870
       px), "Kokeile näin" starts at about 740 px and items 1–2 end at about 1030 px. Only a 640 px shot lets them fit,
       and the board's text is then about 7 px. You chose the full width (decision 4 revised).
-- [ ] **Done when:** from the title, a 1440 × 900 window on GitHub shows the demo link, the screenshot at full width
+- [x] **Done when:** from the title, a 1440 × 900 window on GitHub shows the demo link, the screenshot at full width
   and the start of Kokeile näin, and the steps work as written (on the deployed demo in step 11).
+    - On GitHub (`dev`, 2026-12-03) the README column is 838 px wide. From the title, the first screen shows the
+      link, the stack line, the screenshot, "Kokeile näin" (722 px) and steps 1–2 (step 2 ends at 900 px). All three
+      images load, the screenshot links to the demo, and the phone pair sits side by side.
+    - Found there: the phone pair read as one wide image, 4 px apart and the sheet's white edges invisible. The
+      pictures got a frame (step 4), and the pair a wider gap (`&nbsp;&nbsp;`, about 16 px).
 
 ### Step 6 – README: Ongelma and Tärkeimmät valinnat (items 3–4)
 
