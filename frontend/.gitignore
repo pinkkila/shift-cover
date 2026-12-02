@@ -28,3 +28,9 @@ dist-ssr
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# Coding agents' local copies of shadcn's skill, installed with skills-lock.json; not part of the project
+/.agents/
+/.claude/
+/.junie/
+/skills-lock.json

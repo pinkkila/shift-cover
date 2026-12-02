@@ -77,9 +77,9 @@ without one, all its boxes).
 
 ### Step 1 – The AI-agent files out of the repository
 
-- [ ] `frontend/.gitignore`: `/.agents/`, `/.claude/`, `/.junie/` and `/skills-lock.json` (decision 1), and
-  `git rm -r --cached` on the four.
-- [ ] **Done when:** `git ls-files frontend` lists none of them, they are still on disk, and the frontend checks pass.
+- [x] `frontend/.gitignore`: `/.agents/`, `/.claude/`, `/.junie/` and `/skills-lock.json` (decision 1), and
+  `git rm -r --cached` on the four (24 files).
+- [x] **Done when:** `git ls-files frontend` lists none of them, they are still on disk, and the frontend checks pass.
 
 ### Step 2 – ADRs 0001 and 0002: the persistence and the safety nets
 
