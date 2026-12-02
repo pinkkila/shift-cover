@@ -152,13 +152,31 @@ without one, all its boxes).
 
 ### Step 7 – README: Testaus, Keskeneräistä ja jatkokehitys, Käynnistysohje (items 5–7)
 
-- [ ] Testaus: what each level tests and how to run it (`./gradlew test`, `pnpm test`, and `pnpm exec playwright
+- [x] Testaus: what each level tests and how to run it (`./gradlew test`, `pnpm test`, and `pnpm exec playwright
   install chromium` once, then `pnpm test:e2e`, or with `E2E_BASE_URL` against `docker compose up`; never against the
   deployed demo, because each test resets it). What CI runs, and that the E2E tests run locally for now.
-- [ ] Keskeneräistä ja jatkokehitys: the should items not yet built (decision 12), the known simplifications, the
+- [x] Keskeneräistä ja jatkokehitys: the should items not yet built (decision 12), the known simplifications, the
   main plan's out-of-scope list and the next steps (sending through the outbox of ADR 0005, among others).
-- [ ] Käynnistysohje (decision 10).
-- [ ] **Done when:** every command in Testaus has been run once as written, and decision 10's three checks pass.
+    - The next steps come from the ADRs' consequences: the outbox (0005), a rolling job for the visits and an
+      hour-level "past" rule (0004), and a login, so that the change log says who made a change.
+    - The known simplifications (visits once a month, one-off cleanings) are left to Oletukset (step 9), so they
+      aren't listed twice.
+- [x] Käynnistysohje (decision 10).
+- [x] **Done when:** every command in Testaus has been run once as written, and decision 10's three checks pass.
+  Checked on 2026-12-03 in a fresh clone of `dev`:
+    - `./gradlew test`: 334 tests, no failures, 25 s. `pnpm test`: 248 tests. `pnpm test:e2e`: 4 tests (both flows
+      at both widths), starting its own backend and Vite. With `E2E_BASE_URL` against the clone's compose: 4 tests.
+    - `docker compose up` with a new volume (its own project name, so your volumes stayed untouched): the image
+      built in 92 s with `--no-cache`, with the base images pulled and Gradle's and pnpm's download caches warm, and
+      the app was healthy 5 s after starting. An empty machine downloads more, hence "muutaman minuutin".
+    - A clean `node:26` container has no `pnpm` until the two Corepack commands. Then Corepack fetched pnpm 11.29.0,
+      the `packageManager` version, and `pnpm install --frozen-lockfile` and `pnpm build` passed. Without a terminal
+      Corepack only prints that it is downloading; in a terminal it asks first.
+    - `./gradlew bootRun` started the dev Postgres from `backend/compose.yaml` and was healthy after 8 s, on this
+      machine whose default Java is 21: Gradle found the installed JDK 25 itself. `pnpm dev` served the app on 5173
+      and proxied `/api`.
+    - Found while checking: the command blocks used `cd backend && …` then `cd frontend && …`, which fails when run
+      in order in one terminal. Each block now names its directory in a comment instead.
 
 ### Step 8 – README: Koodin rakenne and Julkaisu
 
@@ -206,9 +224,9 @@ without one, all its boxes).
   698 px high, and every file is under 210 kB.
 - [ ] How GitHub renders two images side by side (`<img width>`), relative links into `docs/`, and the anchors of
   headings with ä and ö.
-- [ ] Corepack on a clean Node 26: whether it asks before downloading pnpm, and that it picks the version from
-  `packageManager`.
-- [ ] How long the first `docker compose up` takes from a fresh clone, for the README. With Docker's build cache
-  warm it took 54 s in step 4, so step 7 measures a cold build (`--no-cache`).
+- [x] Corepack on a clean Node 26: whether it asks before downloading pnpm, and that it picks the version from
+  `packageManager`. It does both (step 7).
+- [x] How long the first `docker compose up` takes from a fresh clone, for the README. With Docker's build cache
+  warm it took 54 s in step 4, so step 7 measures a cold build (`--no-cache`): 92 s.
 - [ ] Every UI text the README quotes, against the components.
 - [ ] The ADRs' decision dates, against the git history of the main plan.

@@ -67,3 +67,98 @@ Kirjasin näistä valinnoista perustelut ja hylätyt vaihtoehdot ADR:iin (englan
   palvelinrenderöintiä ei tarvita.
 
 Kaikki päätökset perusteluineen ovat suunnitelmissa: [docs/plans/](docs/plans/) (englanniksi).
+
+## Testaus
+
+GitHub Actions ajaa backendin ja frontendin testit jokaisessa pushissa, ja `main`-haaran image julkaistaan vasta, kun
+molemmat menevät läpi.
+
+- **Säännöt ilman Springiä:** aikataulusäännöt, tuuraajien järjestys, vapaiden aikojen haku, matka-aika ja
+  asiakasviestit ovat puhtaita funktioita, joten yksikkötestit tarkistavat rajat minuutin tarkkuudella. Aika tulee
+  injektoidusta `Clock`ista: testit siirtävät kelloa eivätkä koskaan odota.
+- **Demodata:** kun jokainen siivooja on vuorollaan poissa, 75–90 %:lle hänen käynneistään löytyy tuuraaja ja
+  vähintään 30 %:lle kaksi tai useampi. Generaattorin tiedot läpäisevät tietokannan rajoitteet ja aikataulusäännöt
+  viikon jokaisena päivänä, ja `DemoScenarioTests` käy Ainon esimerkin läpi API:n kautta tiistaina klo 16 ja
+  lauantaina.
+- **Tietokanta:** repository- ja kyselytestit ajetaan oikeaa PostgreSQL 18:aa vasten (Testcontainers), myös
+  rajoitteet: päällekkäinen käynti hylätään, peräkkäinen sallitaan.
+- **API:** integraatiotestit kulkevat HTTP:n kautta: 409- ja 422-vastaukset, muutos ja sen muutoslokimerkintä samassa
+  transaktiossa, ja tietokannan turvaverkko yksinään, kun säännöt on korvattu kaiken sallivalla tyngällä.
+- **Virheenkäsittely:** jokainen virhe on ProblemDetail, eikä vastaukseen päädy luokkien nimiä, SQL:ää tai syötettyä
+  arvoa. 500-virheen virhetunnus on sama kuin lokirivin pyyntötunniste.
+- **Frontend (Vitest):** API-vastausten ja virheiden jäsentäminen, URL-tila (Takaisin-painike sulkee dialogin),
+  vihjeen tekstit, lomakkeiden validointi ja ESLint-sääntö, joka kieltää `dangerouslySetInnerHTML`:n.
+- **E2E (Playwright):** molemmat työnkulut sekä työpöydän leveydellä että 375 px:n puhelimella.
+
+```sh
+# backend/
+./gradlew test                         # tarvitsee käynnissä olevan Dockerin (Testcontainers)
+
+# frontend/
+pnpm test                              # Vitest
+pnpm exec playwright install chromium  # kerran
+pnpm test:e2e                          # käynnistää itse backendin (bootTestRun) ja Viten
+E2E_BASE_URL=http://localhost:8080 pnpm test:e2e   # docker compose up -ympäristöä vasten
+```
+
+E2E-testit nollaavat demon jokaisen testin alussa, joten niitä ei koskaan ajeta julkaistua demoa vasten. Julkaisun
+tarkistan käsin [manuaalisella testilistalla](#manuaalinen-testilista).
+
+## Keskeneräistä ja jatkokehitys
+
+**Keskeneräistä:** suunnitelman lisätavoitteet, joita en ole vielä tehnyt.
+
+- Virhetyyppien ohjesivut: jokaisen virhevastauksen `type` osoittaa sivulle
+  `https://shift-cover.pinkkila.com/problems/{slug}`, mutta sivuja ei vielä ole, joten osoite palauttaa 404:n.
+- Tuotannon lokit rakenteisena JSONina. Nyt ne ovat tekstiä, ja jokaisella rivillä on pyynnön tunniste.
+- Testi, joka varmistaa, ettei asiakkaan nimi päädy lokiin.
+- Testi, jossa kaksi pyyntöä varaa saman siivoojan oikeasti samaan aikaan. Tietokannan turvaverkon testaa jo
+  deterministinen testi (ks. ADR 0002).
+- E2E-testit CI:ssä Docker Composea vasten. Nyt ne ajetaan paikallisesti.
+
+**Rajattu tietoisesti pois:**
+
+- kirjautuminen ja roolit, pyyntöjen rajoittaminen (rate limiting) ja palkanlaskenta;
+- viestien todellinen lähetys asiakkaille (ks. ADR 0005);
+- sopimusten ja toistosääntöjen muokkaus, myös vakiosiivoojan vaihto, jolla yli 14 päivän poissaolo hoidettaisiin;
+- käyntien luonti käsin (jokainen käynti tulee sopimuksesta) ja ilmoitetun poissaolon peruminen tai lyhentäminen;
+- työparit, avainten noutaminen ja kartta- tai reitityspalvelu.
+
+**Seuraavaksi** tekisin viestien lähetyksen outboxin kautta (ADR 0005), käyntien luonnin sopimuksista ajastetulla
+työllä, säännön, joka estää jo alkaneiden käyntien muuttamisen, ja kirjautumisen, jotta muutosloki kertoo, kuka
+muutoksen teki.
+
+## Käynnistysohje
+
+**Demo omalla koneella** tarvitsee vain Dockerin ja Docker Composen:
+
+```sh
+git clone https://github.com/pinkkila/shift-cover.git
+cd shift-cover
+docker compose up
+```
+
+Avaa http://localhost:8080. Ensimmäinen käynnistys rakentaa imagen, mikä kestää muutaman minuutin. Pysäytä
+komennolla `docker compose down`.
+
+**Kehitykseen** tarvitaan:
+
+- JDK 25. Gradle etsii sen tavallisista asennuspaikoista, mutta ei lataa sitä itse.
+- Docker käynnissä: kehityksen Postgres ja testien Testcontainers käyttävät sitä.
+- Node 26 ja pnpm Corepackin kautta. Node 25:stä alkaen Corepack ei tule Noden mukana, joten se asennetaan
+  erikseen; Corepack ottaa pnpm:n version `package.json`:n `packageManager`-kentästä ja kysyy ensimmäisellä kerralla
+  luvan ladata sen:
+
+  ```sh
+  npm install --global corepack@0.36.0 && corepack enable
+  ```
+
+```sh
+# backend/
+./gradlew bootRun       # käynnistää myös Postgresin (backend/compose.yaml) Docker Composella
+./gradlew bootTestRun   # tai: kertakäyttöinen tietokanta Testcontainersilla
+
+# frontend/
+pnpm install
+pnpm dev                # http://localhost:5173, joka välittää /api-kutsut backendille
+```
