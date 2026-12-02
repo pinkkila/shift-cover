@@ -179,9 +179,9 @@ and its screenshots are compared before and after; `pnpm test:e2e` runs after st
 
 ### Step 14 – The move form on an iPhone, and a coloured "Siirrä"
 
-- [ ] Päivämäärä and Aloitusaika a row each below 640 px, side by side from 640 px.
-- [ ] A petrol outline button variant in `button.tsx`, used by "Aloita esimerkki" and "Siirrä".
-- [ ] **Done when:** at 375 px each field has the full width and at 640 px they sit side by side, the hint's button
+- [x] Päivämäärä and Aloitusaika a row each below 640 px, side by side from 640 px.
+- [x] A petrol outline button variant in `button.tsx`, used by "Aloita esimerkki" and "Siirrä".
+- [x] **Done when:** at 375 px each field has the full width and at 640 px they sit side by side, the hint's button
   looks as before, and the checks and `pnpm test:e2e` pass.
 
 ### Step 15 – Redeploy and verify

@@ -645,7 +645,9 @@ function MoveForm({
       className="flex flex-col gap-3 pt-2"
     >
       <p className="text-muted-foreground">Tai valitse päivä ja aika itse:</p>
-      <FieldGroup className="grid grid-cols-2 gap-3">
+      {/* A row each on a phone: on an iPhone the empty native date and time fields have a minimum width of their own,
+          and side by side they overlapped (decision 12 of milestone 4b). */}
+      <FieldGroup className="grid gap-3 sm:grid-cols-2">
         <Controller
           name="date"
           control={form.control}
@@ -681,7 +683,7 @@ function MoveForm({
       </FieldGroup>
       <Button
         type="submit"
-        variant="outline"
+        variant="outline-primary"
         disabled={busy}
         className="md:self-start"
       >
