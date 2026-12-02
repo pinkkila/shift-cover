@@ -139,12 +139,15 @@ without one, all its boxes).
       link, the stack line, the screenshot, "Kokeile näin" (722 px) and steps 1–2 (step 2 ends at 900 px). All three
       images load, the screenshot links to the demo, and the phone pair sits side by side.
     - Found there: the phone pair read as one wide image, 4 px apart and the sheet's white edges invisible. The
-      pictures got a frame (step 4), and the pair a wider gap (`&nbsp;&nbsp;`, about 16 px).
+      pictures got a frame (step 4), and the pair a wider gap (`&nbsp;&nbsp;`). Checked on GitHub again: the gap
+      is 17 px, and the frames show. GitHub's image CDN served the old files for a few minutes after the push.
 
 ### Step 6 – README: Ongelma and Tärkeimmät valinnat (items 3–4)
 
-- [ ] Ongelma: why the sick-call morning, and why it matters when the service promise is a vakiosiivooja.
-- [ ] Tärkeimmät valinnat: one line per ADR with its link, the two choices without an ADR, and the link to
+- [x] Ongelma: why the sick-call morning, and why it matters when the service promise is a vakiosiivooja.
+    - It also names the demo's workflow (a move at the customer's request) and its exception (an absence) in the
+      assignment's own words, "työnkulku" and "poikkeustilanne".
+- [x] Tärkeimmät valinnat: one line per ADR with its link, the two choices without an ADR, and the link to
   `docs/plans/`.
 
 ### Step 7 – README: Testaus, Keskeneräistä ja jatkokehitys, Käynnistysohje (items 5–7)
