@@ -106,10 +106,15 @@ without one, all its boxes).
 
 ### Step 4 – The screenshots
 
-- [ ] The one-off script (decision 3) against local `docker compose up --build`: a reset, then the scenario in
+- [x] The one-off script (decision 3) against local `docker compose up --build`: a reset, then the scenario in
   decision 9's order.
-- [ ] The three PNGs in `docs/images/`.
-- [ ] **Done when:** each file is under 1 MB and sharp at 2×, nothing is cut off, and the desktop shot shows
+    - Aino's absence is reported through the API, not the dialog, so its toast can't land in a picture. The rest
+      goes through the UI: the panel's first open visit, its top "Valitse", then the board.
+    - The desktop shot is cut where the page's content ends (1280 × 698) instead of the full 800, so the empty
+      white below the board doesn't push the README's Kokeile näin down.
+- [x] The three PNGs in `docs/images/`: `day-board.png` (2560 × 1396, 206 kB), `phone-substitutes.png` and
+  `phone-message.png` (780 × 1688; 98 and 184 kB).
+- [x] **Done when:** each file is under 1 MB and sharp at 2×, nothing is cut off, and the desktop shot shows
   "Poissa", "Avoin" and "Tuuraaja" at once.
 
 ### Step 5 – README: the first screen (items 1–2)
@@ -174,13 +179,16 @@ without one, all its boxes).
 
 ## Things to check while implementing
 
-- [ ] How a Playwright script outside the repository finds `@playwright/test`, since Node resolves packages from the
+- [x] How a Playwright script outside the repository finds `@playwright/test`, since Node resolves packages from the
   script's own folder. If it can't, the script runs from an ignored path in `frontend/` and is deleted afterwards.
-- [ ] That the desktop shot holds the whole board without scrolling at 1280 × 800, and each PNG's size.
+  It can: `createRequire` with `frontend/package.json` as the base loads it from `frontend/node_modules`.
+- [x] That the desktop shot holds the whole board without scrolling at 1280 × 800, and each PNG's size. The page is
+  698 px high, and every file is under 210 kB.
 - [ ] How GitHub renders two images side by side (`<img width>`), relative links into `docs/`, and the anchors of
   headings with ä and ö.
 - [ ] Corepack on a clean Node 26: whether it asks before downloading pnpm, and that it picks the version from
   `packageManager`.
-- [ ] How long the first `docker compose up` takes from a fresh clone, for the README.
+- [ ] How long the first `docker compose up` takes from a fresh clone, for the README. With Docker's build cache
+  warm it took 54 s in step 4, so step 7 measures a cold build (`--no-cache`).
 - [ ] Every UI text the README quotes, against the components.
 - [ ] The ADRs' decision dates, against the git history of the main plan.
