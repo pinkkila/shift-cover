@@ -163,11 +163,11 @@ and its screenshots are compared before and after; `pnpm test:e2e` runs after st
 ### Step 12 – A white panel, a guide's button and the vakiosiivooja's line
 
 - [x] The plans: decision 10 revised, decision 11, and the main plan's rule for the line.
-- [ ] The open visits panel's rows white again; "Etsi tuuraaja" stays a filled petrol button.
-- [ ] "Aloita esimerkki" an outline button with a petrol border and petrol text.
-- [ ] "Uuteen aikaan käynnin hoitaa vakiosiivooja <nimi>." in every visit's move section, and
+- [x] The open visits panel's rows white again; "Etsi tuuraaja" stays a filled petrol button.
+- [x] "Aloita esimerkki" an outline button with a petrol border and petrol text.
+- [x] "Uuteen aikaan käynnin hoitaa vakiosiivooja <nimi>." in every visit's move section, and
   `movesBackToVakiosiivooja()` with its unit test removed.
-- [ ] **Done when:** the first screen's only filled button is "Ilmoita poissaolo", an ordinary visit's dialog shows
+- [x] **Done when:** the first screen's only filled button is "Ilmoita poissaolo", an ordinary visit's dialog shows
   the line, and the checks and `pnpm test:e2e` pass.
 
 ### Step 13 – Redeploy and verify

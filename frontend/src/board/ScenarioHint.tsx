@@ -63,7 +63,13 @@ export function ScenarioHint() {
         </AlertDescription>
       </div>
       {hint.showStart && (
-        <Button onClick={() => url.openExample(scenarioDate)}>
+        // In petrol but not filled: a guide to the demo, not one of the app's actions, so the first screen's one
+        // filled button is "Ilmoita poissaolo" (decision 10 of milestone 4b).
+        <Button
+          variant="outline"
+          className="border-primary text-primary hover:bg-primary/10 hover:text-primary"
+          onClick={() => url.openExample(scenarioDate)}
+        >
           Aloita esimerkki
         </Button>
       )}

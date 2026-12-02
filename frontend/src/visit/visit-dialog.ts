@@ -41,16 +41,6 @@ export function canCancel(
   return !past && visit.status === "NEEDS_REASSIGNMENT"
 }
 
-/**
- * A move always puts the visit back on its vakiosiivooja. The dialog says so when the visit is open or has a
- * tuuraaja, because then the move also changes who comes.
- */
-export function movesBackToVakiosiivooja(
-  visit: Pick<Visit, "status" | "substitute">
-): boolean {
-  return visit.status === "NEEDS_REASSIGNMENT" || visit.substitute
-}
-
 /** A suggested time's button: "ti 1.12. 8.00". */
 export function slotLabel(slot: Slot): string {
   return `${formatShortDay(slot.date)} ${formatTime(slot.startTime)}`

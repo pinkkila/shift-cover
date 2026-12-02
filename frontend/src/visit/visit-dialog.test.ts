@@ -6,7 +6,6 @@ import {
   canCancel,
   canMove,
   canReassign,
-  movesBackToVakiosiivooja,
   slotLabel,
   visitErrorAction,
 } from "@/visit/visit-dialog"
@@ -70,19 +69,6 @@ describe("canCancel", () => {
   it("never on a past day", () => {
     expect(canCancel({ status: "NEEDS_REASSIGNMENT" }, true)).toBe(false)
   })
-})
-
-describe("movesBackToVakiosiivooja", () => {
-  it.each([
-    ["an open visit", "NEEDS_REASSIGNMENT", false, true],
-    ["a visit with a tuuraaja", "SCHEDULED", true, true],
-    ["a visit with its vakiosiivooja", "SCHEDULED", false, false],
-  ] as const)(
-    "says who has the visit after a move for %s: %s",
-    (_, status, substitute, expected) => {
-      expect(movesBackToVakiosiivooja({ status, substitute })).toBe(expected)
-    }
-  )
 })
 
 describe("slotLabel", () => {

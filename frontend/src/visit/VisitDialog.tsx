@@ -69,7 +69,6 @@ import {
   canCancel,
   canMove,
   canReassign,
-  movesBackToVakiosiivooja,
   slotLabel,
   type VisitErrorAction,
   visitErrorAction,
@@ -524,8 +523,9 @@ function MoveSection({
   ...props
 }: MoveSectionProps & { collapsible?: boolean }) {
   const { visit } = props
-  // The name isn't inflected: "vakiosiivooja Aino", never "Ainolle".
-  const backToVakiosiivooja = movesBackToVakiosiivooja(visit) && (
+  // Every visit: the suggested times are the vakiosiivooja's, and a move always gives the visit back to them. The
+  // name isn't inflected: "vakiosiivooja Aino", never "Ainolle".
+  const backToVakiosiivooja = (
     <p className="text-muted-foreground">
       Uuteen aikaan käynnin hoitaa vakiosiivooja{" "}
       {visit.regularCleaner.firstName}.
