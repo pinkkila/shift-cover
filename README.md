@@ -220,3 +220,72 @@ ja kuvat [`docs/`][docs].
 [deploy]: deploy/
 [ci]: .github/workflows/ci.yml
 [docs]: docs/
+
+## Virheenkäsittely, lokitus ja validointi
+
+- **Jokainen virhe on ProblemDetail** (RFC 9457): `type`, `title`, `status` ja `detail` sekä `code`, jonka mukaan
+  käyttöliittymä valitsee suomenkielisen viestin, ja `errorId`. Kaikki tulevat yhdestä luettelosta (`ProblemType`),
+  joten ne vastaavat aina toisiaan. Validointivirheessä on `errors[]` kenttäkohtaisine viesteineen ja
+  sääntörikkeessä (422) `violations[]` samoilla koodeilla kuin tuuraajaehdotusten esteissä.
+- **Mitään ei vuoda:** `detail` on aina oma tekstimme. Vastaukseen ei päädy poikkeuksen viestiä, luokkien nimiä,
+  SQL:ää, rajoitteiden nimiä eikä syötettyä arvoa, ja 500-virheessä on vain "Odottamaton virhe. Virhetunnus: …".
+  Ohjaimet palauttavat vain DTO-luokkia, eivät koskaan aggregaatteja.
+- **Pyyntötunniste yhdistää virheen lokiin:** jokainen pyyntö saa tunnisteen (saapuva `X-Request-Id` kelpaa, jos se on
+  muodoltaan turvallinen), ja se on pyynnön jokaisella lokirivillä. Sama tunniste on virheen `errorId`, jonka
+  käyttöliittymä näyttää 500-virheessä ("Virhetunnus: …").
+- **Lokit:** liiketapahtumat INFO-tasolla pelkin tunnistein (`absence.reported absenceId=12 cleanerId=3 days=1
+  affectedVisits=4`), odotetut asiakasvirheet DEBUG-tasolla, tietokannan kiinni ottama kilpatilanne WARN-tasolla ja
+  500-virheet ERROR-tasolla pinojälkineen. Lokiin ei kirjoiteta nimiä, osoitteita, puhelinnumeroita, viestejä,
+  pyyntöjen sisältöä eikä poissaolon tyyppiä.
+- **Validointi kolmessa kerroksessa:** (1) pyynnöt Bean Validationilla suomenkielisin viestein, ja tuntematon kenttä
+  on virhe; (2) liiketoimintasäännöt palvelussa injektoidulla kellolla; (3) tietokannan `NOT NULL`-, viite-, `CHECK`-
+  ja poissulkemisrajoitteet viimeisenä puolustuslinjana.
+- **Frontendin validointi on käytettävyyttä, ei tietoturvaa:** Zod-skeemat toistavat palvelimen säännöt nopeaa
+  palautetta varten, mutta palvelin tarkistaa kaiken uudelleen. Myös API-vastaukset jäsennetään Zodilla, joten
+  odottamaton muoto näkyy virheilmoituksena eikä kaada näkymää. React näyttää tekstin aina tekstinä,
+  `dangerouslySetInnerHTML` on kielletty ESLint-säännöllä, ja tuotannossa CSP sallii skriptit vain omalta
+  palvelimelta.
+
+## Tietosuoja
+
+Demossa on vain kuviteltuja tietoja, mutta tein sen niin kuin oikean järjestelmän, joka käsittelee työntekijöiden ja
+asiakkaiden tietoja:
+
+- **Ei diagnooseja.** Jo tieto siitä, että työntekijä on sairauslomalla, on terveystieto, ja laki yksityisyyden
+  suojasta työelämässä sallii työnantajan käsitellä terveystietoja vain tiettyihin tarkoituksiin, kuten sairausajan
+  palkan maksamiseen. Siksi järjestelmä tallentaa vain poissaolon tyypin eikä koskaan vapaata tekstiä: vapaaseen
+  kenttään kirjoitettaisiin pian "flunssa" tai "selkä kipeä". Lomakkeessa lukee: "Syytä ei kysytä, eikä tyyppiä
+  näytetä päivänäkymässä."
+- **"Poissa" kaikille tyypeille,** myös lomalle. Jos loma näkyisi lomana, muut poissaolot paljastuisivat
+  terveyteen liittyviksi. Muutoslokikaan ei kerro tyyppiä.
+- **Tilapäinen hoitovapaa** eikä "lapsen sairaus": termi nimeää vapaan, ei lapsen sairautta.
+- **Työrajoitukset allergioiden sijaan:** järjestelmä tietää "Ei koirakohteita", ei syytä.
+- **Asiakasviesti ei kerro syytä:** vakiosiivooja "on estynyt", ja viesteissä on vain etunimet.
+- **Tietojen minimointi:** avaimista tallennetaan vain käsittelytapa, ei koskaan koodeja. Henkilötunnuksia ja
+  sähköpostiosoitteita ei ole, asiakkaan huomautuksilla on pituusraja, eikä luonnosteltuja viestejä tallenneta.
+  Asiakkaan puhelinnumero on vain muutoksen vastauksessa viestidialogia varten, ei päivänäkymässä, ja numerot ovat
+  selvästi keksittyjä.
+- **Lokeissa on tunnisteita, ei henkilötietoja.**
+
+## Oletukset
+
+En tunne työnjohdon todellista prosessia, joten tein nämä oletukset:
+
+- "Mennyt" tarkoittaa mennyttä päivää, ei kellonaikaa, jotta demo toimii mihin aikaan tahansa. Oikea järjestelmä
+  estäisi myös jo alkaneiden käyntien muuttamisen.
+- Siivoojat hakevat tarvitsemansa avaimet työpäivän alussa, joten avainten noutoa ei mallinneta. Järjestelmä näyttää
+  vain, missä avain on.
+- Käynnillä on yksi siivooja; työpareja ei mallinneta.
+- Poissaolo kestää enintään 14 päivää. Pidempi poissaolo vaihtaisi sopimuksen vakiosiivoojan, mikä on rajattu pois.
+- Työpäivät ovat maanantaista perjantaihin, ja työajat ovat kello 8:n ja 17:n välillä. Ne sovitaan
+  siivoojakohtaisesti: kokoaikaisilla 8–17, osa-aikaisilla 8–14 ja 11–17.
+- Siivoojalla on noin kaksi käyntiä päivässä: vakioasiakkaita noin 1,5, ja kertasiivoukset, joita ei mallinneta,
+  täyttävät loput. Kokoaikaisella on yksi ja osa-aikaisella kaksi arkipäivää ilman vakioasiakkaita, ja tämä vapaa
+  kalenteriaika on tilaa tuuraukselle.
+- Kahden käynnin välissä on aina matka-aika ja sen jälkeen puolen tunnin tauko, joka ei ole työaikaa.
+- Matka-aika arvioidaan linnuntiestä: etäisyys kertaa 1,3 teiden vuoksi, nopeus 25 km/h ja 10 minuuttia pysäköintiin.
+- Päivän enimmäistyöaikaan lasketaan käyntien väliset matkat mutta ei matkaa kotoa ensimmäiselle käynnille.
+- Vakiokäynnit ovat viikoittain tai joka toinen viikko. Kuukausittaisia käyntejä ja kertasiivouksia ei mallinneta.
+- Demossa on käyntejä kuudesta viikosta taaksepäin neljään viikkoon eteenpäin, joten kauempana olevat päivät ovat
+  tyhjiä.
+- Yksi jaettu demo kokeilijakohtaisten hiekkalaatikoiden sijaan.

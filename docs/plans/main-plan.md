@@ -1185,9 +1185,6 @@ Below that, for readers who want more:
     - the daily maximum (`maxMinutesPerDay`) counts travel between visits as working time, but not the trip from
       home to the first visit;
     - one shared demo instead of per-visitor sandboxes.
-- **Julkaisu:** CI tests every push and builds the image from `main` into GHCR; on the server Caddy, the app and
-  Postgres, with only Caddy publishing ports, HTTPS and the security headers; updates and rollbacks by hand; the
-  `prod` profile and the nightly reset.
 - **Manuaalinen testilista:** both flows on real phones (an iPhone with Safari, an Android phone with Chrome) and on
   desktop in a private window; the hint's three states; the reset; Back on every dialog; "Kopioi viesti"; a past day,
   a weekend and a row without visits; and on the deployed site HTTPS, the response headers, a console without errors
