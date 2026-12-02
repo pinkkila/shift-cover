@@ -1,6 +1,6 @@
 # Implementation plan: Milestone 4b – Layout and style polish
 
-Status: **in progress** (started 2026-12-01). The source of truth stays `docs/plans/main-plan.md`. This file only
+Status: **done** (2026-12-02). The source of truth stays `docs/plans/main-plan.md`. This file only
 breaks the step between milestones 4 and 5 into small steps that can each be reviewed on their own. If the two ever
 disagree, the main plan wins and this file is corrected.
 
@@ -135,7 +135,8 @@ and its screenshots are compared before and after; `pnpm test:e2e` runs after st
 ### Step 9 – Redeploy and verify
 
 - [x] Merge to `main` → CI publishes the image → pull and `up -d` on the server.
-- [ ] Both flows on a real phone and on desktop, and the console clean.
+- [x] Both flows on a real phone and on desktop, and the console clean. Your review of it led to decisions 9–12
+  and steps 10–15.
 
 ### Step 10 – Tuuraajat first in the visit dialog
 

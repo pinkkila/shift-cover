@@ -484,7 +484,7 @@ other 5xx becomes 500 `INTERNAL_ERROR`.
 | Level | When                                         | Example                                                                                                                     |
 |-------|----------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
 | INFO  | Business events, with IDs only               | `absence.reported absenceId=12 cleanerId=3 days=1 affectedVisits=4`                                                         |
-| INFO  | Demo data (startup, manual or nightly reset) | `demo.reset trigger=nightly cleaners=7 customers=120 visits=720`                                                            |
+| INFO  | Demo data (startup, manual or nightly reset) | `demo.reset trigger=nightly cleaners=7 customers=90 visits=540`                                                             |
 | DEBUG | Expected client errors (4xx), one line       | `request.rejected code=VERSION_CONFLICT path=/api/visits/41/reassign`                                                       |
 | WARN  | Something unexpected but handled             | `schedule.conflict.db visitId=41 cleanerId=3` (the exclusion constraint caught an overlap the service check missed: a race) |
 | ERROR | 5xx, **with** stack trace                    | `request.failed code=INTERNAL_ERROR` + exception                                                                            |
@@ -948,6 +948,7 @@ deploy/
 docs/plans/         this plan
   implementation_plans/     one implementation plan per milestone
 docs/adr/           five short ADRs in English, linked from the README
+docs/images/        the README's screenshots
 LICENSE             MIT
 README.md           in Finnish
 ```
@@ -1119,16 +1120,19 @@ README.md           in Finnish
    **Then, before milestone 5 (4b): layout and style polish.** Every dialog fits a small phone, the open visits
    lead the board, and one accent colour, before the README's screenshots. See
    `implementation_plans/milestone-4b-layout-polish.md`.
-5. **Docs:** README (structure below), five ADRs, manual test checklist, screenshots or a short GIF.
+5. **Docs:** README (structure below), five ADRs, manual test checklist, screenshots (not a GIF).
 6. **Should items**, in the order listed under Scope.
 
 ## README checklist (in Finnish)
 
-The top of the README answers exactly what the assignment asks for, and fits on one screen:
+The top of the README answers exactly what the assignment asks for, each under its own word: the problem, the most
+important choices, the testing and the unfinished things (items 3–6, in the assignment's order). From the title,
+items 1–2 fit one screen; items 3–7 follow, each kept short.
 
-1. **Title, one sentence, the demo link** (https://shift-cover.pinkkila.com) and one screenshot.
+1. **Title, one sentence, the demo link** (https://shift-cover.pinkkila.com), a one-line stack summary and one
+   screenshot (the desktop board).
 2. **Kokeile näin:** three steps; no login (a deliberate choice: fictional data only); the demo is shared and
-   resets every night.
+   resets every night. Then two phone screenshots side by side: the ranked tuuraajat and the message dialog.
 3. **Ongelma:** why the sick-day scenario and why it matters when the service promise is a vakiosiivooja.
 4. **Tärkeimmät valinnat:** one line each, five of them linking to an ADR in `docs/adr/` (in English: context,
    decision, rejected alternatives, consequences):
@@ -1141,14 +1145,23 @@ The top of the README answers exactly what the assignment asks for, and fits on 
       rule.
     - ADR 0005: a drafted customer message instead of sending, and how sending would be added.
     - Without an ADR: one Docker image; Vite instead of Next.
-5. **Testaus:** what is tested and how to run the tests (`./gradlew test`, `pnpm test`, Playwright).
-6. **Jatkokehitys:** the out-of-scope list + next steps.
-7. **Käynnistysohje:** `docker compose up` -> http://localhost:8080. For development: `./gradlew bootRun`
-   (starts Postgres through Docker Compose) or `./gradlew bootTestRun` (Testcontainers), plus
-   `pnpm install && pnpm dev`.
+    - A link to `docs/plans/` (in English), where every decision has its reasons.
+5. **Testaus:** what is tested and how to run the tests (`./gradlew test`, `pnpm test`, Playwright), and what each
+   needs (Docker for Testcontainers; Playwright's Chromium, installed once).
+6. **Keskeneräistä ja jatkokehitys:** what isn't finished yet (the should items not yet built, e.g. the
+   `/problems/{slug}` pages that the errors' `type` URIs point to), the known simplifications, the out-of-scope list
+   and next steps. Milestone 6 removes each unfinished item's line as it lands.
+7. **Käynnistysohje:** first what each start needs: Docker with Compose for `docker compose up`; for development also
+   JDK 25 (Gradle doesn't download one), Docker running, and Node 26 with pnpm through Corepack
+   (`npm install --global corepack@0.36.0 && corepack enable`, as in the Dockerfile, because Node 25 and newer no
+   longer bundle Corepack). Then `docker compose up` -> http://localhost:8080 (the first start builds the image). For
+   development: `./gradlew bootRun` (starts Postgres through Docker Compose) or `./gradlew bootTestRun`
+   (Testcontainers), plus `pnpm install && pnpm dev`.
 
 Below that, for readers who want more:
 
+- **Koodin rakenne:** where things live: the backend's feature packages (the core in `scheduling`), the frontend's
+  folders, the E2E tests, `deploy/` and `docs/`.
 - **Virheenkäsittely, lokitus ja validointi:** ProblemDetail catalogue, no-leak rules, the request ID linking UI
   errors to logs, three validation layers and why frontend validation isn't security.
 - **Tietosuoja:** no diagnoses and only the absence type (the fact of a sick leave is itself health data),
@@ -1171,4 +1184,11 @@ Below that, for readers who want more:
     - the daily maximum (`maxMinutesPerDay`) counts travel between visits as working time, but not the trip from
       home to the first visit;
     - one shared demo instead of per-visitor sandboxes.
-- **Manuaalinen testilista.**
+- **Julkaisu:** CI tests every push and builds the image from `main` into GHCR; on the server Caddy, the app and
+  Postgres, with only Caddy publishing ports, HTTPS and the security headers; updates and rollbacks by hand; the
+  `prod` profile and the nightly reset.
+- **Manuaalinen testilista:** both flows on real phones (an iPhone with Safari, an Android phone with Chrome) and on
+  desktop in a private window; the hint's three states; the reset; Back on every dialog; "Kopioi viesti"; a past day,
+  a weekend and a row without visits; and on the deployed site HTTPS, the response headers, a console without errors
+  or CSP violations and the actuator endpoints.
+- A line for the MIT licence.
