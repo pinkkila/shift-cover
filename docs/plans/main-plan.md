@@ -1127,7 +1127,8 @@ README.md           in Finnish
 
 The top of the README answers exactly what the assignment asks for, each under its own word: the problem, the most
 important choices, the testing and the unfinished things (items 3–6, in the assignment's order). From the title,
-items 1–2 fit one screen; items 3–7 follow, each kept short.
+the first screen shows the demo link, the screenshot at the column's full width (smaller, the board can't be read)
+and the start of Kokeile näin. The rest follows, each part kept short.
 
 1. **Title, one sentence, the demo link** (https://shift-cover.pinkkila.com), a one-line stack summary and one
    screenshot (the desktop board).
