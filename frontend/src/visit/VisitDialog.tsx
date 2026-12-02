@@ -527,8 +527,7 @@ function MoveSection({
   // name isn't inflected: "vakiosiivooja Aino", never "Ainolle".
   const backToVakiosiivooja = (
     <p className="text-muted-foreground">
-      Uuteen aikaan käynnin hoitaa vakiosiivooja{" "}
-      {visit.regularCleaner.firstName}.
+      Uuden ajan käynnin hoitaa vakiosiivooja {visit.regularCleaner.firstName}.
     </p>
   )
   if (collapsible) {

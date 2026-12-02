@@ -184,7 +184,7 @@ Peru käynti
 - Substitutes are shown as reasons, never as a numeric score. Blocked candidates are collapsed but one tap away.
 - The suggested times are buttons; a time of one's own uses native date and time inputs. A move always puts the
   visit back on its vakiosiivooja, and the suggested times are the vakiosiivooja's free times, so for every visit one
-  line says so, without inflecting the name: "Uuteen aikaan käynnin hoitaa vakiosiivooja Aino."
+  line says so, without inflecting the name: "Uuden ajan käynnin hoitaa vakiosiivooja Aino."
 - "Peru käynti" is a quiet text button. It turns its section into a confirmation in place, with no second dialog on
   top of the sheet: "Perutaanko käynti? Peruttua käyntiä ei voi palauttaa." with "Peru käynti" (destructive) and
   "Takaisin".
