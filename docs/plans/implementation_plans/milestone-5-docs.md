@@ -93,12 +93,16 @@ without one, all its boxes).
 
 ### Step 3 – ADRs 0003–0005: the ranking, the shared demo and the messages
 
-- [ ] **0003:** substitute ranking as a pure function over the shared `ScheduleRules`, with the simple travel-time
+- [x] **0003:** substitute ranking as a pure function over the shared `ScheduleRules`, with the simple travel-time
   model.
-- [ ] **0004:** one shared demo with data generated relative to today, the nightly reset and the day-level "past"
+- [x] **0004:** one shared demo with data generated relative to today, the nightly reset and the day-level "past"
   rule.
-- [ ] **0005:** a drafted customer message instead of sending, and how sending would be added (the outbox).
-- [ ] **Done when:** as in step 2.
+- [x] **0005:** a drafted customer message instead of sending, and how sending would be added (the outbox).
+- [x] **Done when:** as in step 2.
+    - The rejected alternatives are those the plans weighed: a routing API and a shown score (0003); seed data in
+      Flyway, per-visitor sandboxes, an hour-level "past" rule and a reset at 03.00 (0004); sending from the request
+      and storing the drafts (0005). One more in 0003, the rules in SQL, follows from the plan's rule that the
+      suggestions and the save use the same code.
 
 ### Step 4 – The screenshots
 
