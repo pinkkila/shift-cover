@@ -119,8 +119,15 @@ without one, all its boxes).
 
 ### Step 5 – README: the first screen (items 1–2)
 
-- [ ] The title, the sentence, the demo link, the stack line and `day-board.png`.
-- [ ] Kokeile näin: the three steps, the line on no login, the shared demo's sentence, and the phone pair.
+- [x] The title, the sentence, the demo link, the stack line and `day-board.png`.
+- [x] Kokeile näin: the three steps, the line on no login, the shared demo's sentence, and the phone pair.
+    - The steps were followed word for word in a browser against local `docker compose up` (the same code as the
+      deployed demo, which step 11's checklist covers): four visits open, the reasons, "Kopioi viesti" copies the
+      text, the four situations (the visit nobody can take opens "Siirrä toiseen aikaan" by itself and moves), a
+      move from the board, Muutosloki, and "Nollaa demo".
+    - Measured with GitHub's markdown sizes at 1440 × 900: with the desktop shot at the column's full width (~870
+      px), "Kokeile näin" starts at about 740 px and items 1–2 end at about 1030 px. Only a 640 px shot lets them fit,
+      and the board's text is then about 7 px.
 - [ ] **Done when:** from the title, items 1–2 fit a 1440 × 900 window on GitHub, and the steps work on the deployed
   demo as written.
 
