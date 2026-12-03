@@ -37,13 +37,33 @@ demo** -painikkeella. Demo toimii myös puhelimella:
   <img src="docs/images/phone-message.png" width="300" alt="Tuuraajan valinnan jälkeen asiakkaalle luonnosteltu viesti ja Kopioi viesti -painike.">
 </p>
 
+## Oletukset ja niiden vaikutus demo toimintaan
+
+- Vakiokäynnit ovat viikoittain tai joka toinen viikko. Kuukausittaisia käyntejä ja kertasiivouksia ei mallinneta.
+- Työpäivät ovat maanantaista perjantaihin. Työajat ovat kello 8:n ja 17:n välillä ja ne ovat työntekijäkohtaisia:
+  kokoaikaisilla 8–17, osa-aikaisilla 8–14 ja 11–17.
+- Käynnillä on yksi siivooja ja työpareja ei mallinneta.
+- Työntekijät hakevat tarvitsemansa avaimet työpäivän alussa, joten avainten noutoa ei mallinneta. Järjestelmä näyttää
+  vain, missä avain on.
+- Työntekijällä on noin kaksi käyntiä päivässä (pois lukien Aino demon alussa).
+- Kahden käynnin välissä on aina matka-aika ja sen jälkeen puolen tunnin tauko, joka ei ole työaikaa.
+- Päivän enimmäistyöaikaan lasketaan käyntien väliset matkat, mutta ei matkaa kotoa ensimmäiselle käynnille.
+- Matka-aika arvioidaan linnuntiestä: etäisyys kertaa 1,3 huomioiden tiet ja liikenne, nopeus 25 km/h ja 10 minuuttia
+  pysäköintiin.
+- Poissaolo kestää enintään 14 päivää.
+- Demossa esiintyvä "Mennyt" tarkoittaa mennyttä päivää, ei kellonaikaa, jotta demo toimii mihin aikaan tahansa. Oikea
+  järjestelmä
+  käyttäisi tietysti oikeaa aikaa.
+- Demossa on käyntejä kuudesta viikosta taaksepäin neljään viikkoon eteenpäin, joten kauempana olevat päivät ovat
+  tyhjiä.
+
 ## Tärkeimmät valinnat
 
 Valitsin itselleni tutuimmat teknologiat demon toteuttamiseen ja pyrin pitämään toiminnallisuuden rajattuna, mutta
 myös toteuttaen hyviä käytänteitä kuten ProblemDetails, validointi, logitus, monitasoinen eheyden varmistaminen, jossa
 tietokanta viimeinen suojaus ja tietosuojan ottaminen huomioon koko toteutuksessa.
 
-Muutamia tarkempia teknisiin toteutuksiin liittyviä valintoja voi lukea: [docs/plans/](docs/plans/) (englanniksi).
+Muutamia tarkempia teknisiin toteutuksiin liittyviä valintoja voi lukea: [docs/adr](docs/adr) (englanniksi).
 
 ## Testaus
 
@@ -139,14 +159,13 @@ pnpm dev                # http://localhost:5173, joka välittää /api-kutsut ba
 Backend on jaettu paketteihin toiminnon mukaan (`backend/src/main/java/com/pinkkila/backend/`):
 
 - [`scheduling`][scheduling] on sovelluksen ydin: aikataulusäännöt (`ScheduleRules`), tuuraajien järjestys
-  (`SubstituteRanker`), vapaiden aikojen haku (`SlotFinder`) ja matka-aika (`TravelTime`). Kaikki ovat puhtaita
-  funktioita ilman Springiä ja tietokantaa.
+  (`SubstituteRanker`), vapaiden aikojen haku (`SlotFinder`) ja matka-aika (`TravelTime`). 
 - [`visit`][visit]: käynnin toiminnot (`VisitService`: tuuraaja, siirto ja peruminen), niiden tarkistukset ja
   asiakasviestit.
 - [`absence`][absence]: poissaolon ilmoittaminen.
 - [`dayboard`][dayboard]: päivänäkymän ja avointen käyntien SQL-kyselyt.
 - [`audit`][audit]: muutosloki.
-- [`cleaner`][cleaner] ja [`customer`][customer]: siivoojat sekä asiakkaat sopimuksineen.
+- [`cleaner`][cleaner] ja [`customer`][customer]: työntekijät sekä asiakkaat sopimuksineen.
 - [`demo`][demo]: demodatan luonti suhteessa tähän päivään, Ainon esimerkkipäivä ja nollaus.
 - [`shared`][shared]: kello (`ClockConfig`) ja yhteiset luokat. `shared.web`: virheluettelo (`ProblemType`),
   virheenkäsittely ja pyyntötunniste.
@@ -214,22 +233,3 @@ ja kuvat [`docs/`][docs].
   odottamaton muoto näkyy virheilmoituksena eikä kaada näkymää. React näyttää tekstin aina tekstinä,
   `dangerouslySetInnerHTML` on kielletty ESLint-säännöllä.
 
-## Oletukset ja niiden vaikutus siihen miten demo on tehty
-
-- Vakiokäynnit ovat viikoittain tai joka toinen viikko. Kuukausittaisia käyntejä ja kertasiivouksia ei mallinneta.
-- Työpäivät ovat maanantaista perjantaihin. Työajat ovat kello 8:n ja 17:n välillä ja ne ovat työntekijäkohtaisia:
-  kokoaikaisilla 8–17, osa-aikaisilla 8–14 ja 11–17.
-- Käynnillä on yksi siivooja ja työpareja ei mallinneta.
-- Työntekijät hakevat tarvitsemansa avaimet työpäivän alussa, joten avainten noutoa ei mallinneta. Järjestelmä näyttää
-  vain, missä avain on.
-- Työntekijällä on noin kaksi käyntiä päivässä (pois lukien Aino demon alussa).
-- Kahden käynnin välissä on aina matka-aika ja sen jälkeen puolen tunnin tauko, joka ei ole työaikaa.
-- Päivän enimmäistyöaikaan lasketaan käyntien väliset matkat, mutta ei matkaa kotoa ensimmäiselle käynnille.
-- Matka-aika arvioidaan linnuntiestä: etäisyys kertaa 1,3 huomioiden tiet ja liikenne, nopeus 25 km/h ja 10 minuuttia
-  pysäköintiin.
-- Poissaolo kestää enintään 14 päivää.
-- Demossa esiintyvä "Mennyt" tarkoittaa mennyttä päivää, ei kellonaikaa, jotta demo toimii mihin aikaan tahansa. Oikea
-  järjestelmä
-  käyttäisi tietysti oikeaa aikaa.
-- Demossa on käyntejä kuudesta viikosta taaksepäin neljään viikkoon eteenpäin, joten kauempana olevat päivät ovat
-  tyhjiä.
