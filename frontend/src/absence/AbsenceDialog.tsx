@@ -31,7 +31,6 @@ import {
 } from "@/components/ui/dialog"
 import {
   Field,
-  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -256,7 +255,6 @@ function AbsenceForm({
                   {...field}
                   id="absence-type"
                   aria-invalid={fieldState.invalid}
-                  aria-describedby="absence-type-description"
                   className="w-full"
                 >
                   <NativeSelectOption value="">
@@ -268,9 +266,6 @@ function AbsenceForm({
                     </NativeSelectOption>
                   ))}
                 </NativeSelect>
-                <FieldDescription id="absence-type-description">
-                  Syytä ei kysytä, eikä tyyppiä näytetä päivänäkymässä.
-                </FieldDescription>
                 <FieldError errors={[fieldState.error]} />
               </Field>
             )}

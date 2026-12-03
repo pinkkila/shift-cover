@@ -193,11 +193,10 @@ Peru käynti
   muuttaa."
 
 **Absence dialog:** Siivooja, Alkaen (defaults to the board's date), Päättyen (defaults to the same day),
-Poissaolon tyyppi (Sairauspoissaolo, Tilapäinen hoitovapaa, Loma, Muu poissaolo) and a short line: "Syytä ei
-kysytä, eikä tyyppiä näytetä päivänäkymässä." "Aloita esimerkki" first moves the board to the scenario date and
-then opens this dialog (`dialog=example`) filled in for Aino, the scenario date and Sairauspoissaolo; the supervisor
-still saves it. Because it is in the URL, Back closes it and a reload keeps it filled in. After saving, a toast says
-how many visits are open, and the Avoimet käynnit panel updates.
+Poissaolon tyyppi (Sairauspoissaolo, Tilapäinen hoitovapaa, Loma, Muu poissaolo). "Aloita esimerkki" first moves
+the board to the scenario date and then opens this dialog (`dialog=example`) filled in for Aino, the scenario date
+and Sairauspoissaolo; the supervisor still saves it. Because it is in the URL, Back closes it and a reload keeps it
+filled in. After saving, a toast says how many visits are open, and the Avoimet käynnit panel updates.
 
 **Message dialog** (after every reassign, reschedule and cancel)
 
