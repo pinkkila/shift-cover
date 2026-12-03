@@ -59,9 +59,9 @@ demo** -painikkeella. Demo toimii myös puhelimella:
 
 ## Tärkeimmät valinnat
 
-Valitsin itselleni tutuimmat teknologiat demon toteuttamiseen ja pyrin pitämään toiminnallisuuden rajattuna, mutta
-myös toteuttaen hyviä käytänteitä kuten ProblemDetails, validointi, logitus, monitasoinen eheyden varmistaminen, jossa
-tietokanta viimeinen suojaus ja tietosuojan ottaminen huomioon koko toteutuksessa.
+Valitsin itselleni tutuimmat teknologiat demon toteuttamiseen ja pyrin pitämään toiminnallisuuden rajattuna, mutta myös
+toteuttaen hyviä käytänteitä kuten ProblemDetails, validointi, logitus, monitasoinen eheyden varmistaminen ja
+tietosuojan ottaminen huomioon koko toteutuksessa.
 
 Demo on toteutettu agenttisesti koodaamalla ja käyttämäni työkalut olivat Claude Code ja JetBrains Air.
 
@@ -161,7 +161,7 @@ pnpm dev                # http://localhost:5173, joka välittää /api-kutsut ba
 Backend on jaettu paketteihin toiminnon mukaan (`backend/src/main/java/com/pinkkila/backend/`):
 
 - [`scheduling`][scheduling] on sovelluksen ydin: aikataulusäännöt (`ScheduleRules`), tuuraajien järjestys
-  (`SubstituteRanker`), vapaiden aikojen haku (`SlotFinder`) ja matka-aika (`TravelTime`). 
+  (`SubstituteRanker`), vapaiden aikojen haku (`SlotFinder`) ja matka-aika (`TravelTime`).
 - [`visit`][visit]: käynnin toiminnot (`VisitService`: tuuraaja, siirto ja peruminen), niiden tarkistukset ja
   asiakasviestit.
 - [`absence`][absence]: poissaolon ilmoittaminen.
