@@ -63,6 +63,8 @@ Valitsin itselleni tutuimmat teknologiat demon toteuttamiseen ja pyrin pitämä�
 myös toteuttaen hyviä käytänteitä kuten ProblemDetails, validointi, logitus, monitasoinen eheyden varmistaminen, jossa
 tietokanta viimeinen suojaus ja tietosuojan ottaminen huomioon koko toteutuksessa.
 
+Demo on toteutettu agenttisesti koodaamalla ja käyttämäni työkalut olivat Claude Code ja JetBrains Air.
+
 Muutamia tarkempia teknisiin toteutuksiin liittyviä valintoja voi lukea: [docs/adr](docs/adr) (englanniksi).
 
 ## Testaus
