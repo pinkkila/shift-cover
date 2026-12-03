@@ -1,28 +1,35 @@
-# ShiftCover
+# shift-cover
 
-Selaimessa toimiva demo kotisiivousyrityksen työnjohtoon: kun siivooja sairastuu, ShiftCover ehdottaa hänen
-käynneilleen tuuraajat perusteluineen ja luonnostelee viestin jokaiselle asiakkaalle.
+Tämän projekti on tehtävän toteutus, jossa piti rakentaa selaimessa kokeiltava minidemo, joka helpottaa siivousyrityksen
+vuorosuunnittelua tai päivittäistä työnjohtoa.
+
+Toteutuksena valmistui demo, jossa työntekijän voi kirjata poissaolevaksi (esim. sairastapaus) ja jonka jälkeen
+sovellus helpottaa työntekijän vuorojen uudelleen järjestelyä ehdottamalla mahdollisia sopivia tuuraajia tai seuraavaa
+sopivaa aikaa. Demo kuvaa tilannetta aamulla, kun työvuorot eivät ole vielä alkaneet.
+
+Kaikki demon käyttämä data on kuvitteellista.
 
 **Demo:** https://shift-cover.pinkkila.com
-
-**Tekniikat:** Java 25 · Spring Boot 4 · Spring Data JDBC · PostgreSQL 18 · React 19 · TypeScript · Vite ·
-Tailwind CSS · shadcn/ui · Docker · GitHub Actions · AWS
 
 [![Päivänäkymä Ainon sairauspoissaolon jälkeen: kolme hänen käynneistään on avoimina, yksi on jo annettu tuuraajalle, ja oikealla näkyvät avoimet käynnit.](docs/images/day-board.png)](https://shift-cover.pinkkila.com)
 
 ## Kokeile näin
 
 1. Avaa [demo](https://shift-cover.pinkkila.com) ja paina **Aloita esimerkki**. Ainon sairauspoissaolo on valmiiksi
-   täytetty: paina **Tallenna**, niin hänen neljä käyntiään muuttuvat avoimiksi.
-2. Paina avoimen käynnin **Etsi tuuraaja** ja valitse tuuraaja. Ehdotukset kertovat perusteensa, ja valinnan jälkeen
-   saat asiakkaalle valmiin viestin (**Kopioi viesti**). Ainon käynnit näyttävät kukin eri tilanteen: selvä paras
-   tuuraaja, koirarajoitus, päivän enimmäistyöaika ja käynti, jota kukaan ei voi tuurata ja joka siirretään toiseen
-   aikaan.
-3. Avaa mikä tahansa muu käynti ja siirrä se toiseen aikaan, kuten asiakkaan pyynnöstä tehtäisiin. Kaikki muutokset
-   näkyvät **Muutosloki**-näkymässä.
+   täytetty: paina **Tallenna**, niin hänen neljä vuoroaan muuttuvat avoimiksi.
+2. Paina avoimen käynnin **Etsi tuuraaja** painiketta tai puneiseksi merkittyä vuoroa. Sovellus näyttää mahdolliset
+   tuuraajat listana järjestettynä tuuraajan sopivuuden mukaan. Valinnan jälkeen
+   sovellus antaa ehdotuksen asiakkaalle lähetettävästä viestistä. Ainon käynnit näyttävät kukin eri tilanteen:
+    1. tuuraaja jolle kohde on tuttu,
+    2. ei sopivien tuuraajien joukossa on työntekijä, jolle aika sopisi, mutta esteenä on lemmikkirajoitus
+    3. aika jota kukaan ei voi tuurata ja joka pitää siirtää
+    4. ei sopivien tuuraajien joukossa on työntekijä, jolle aika sopisi, mutta esteenä on enimmäistyöajan ylittyminen
+3. Bonuksena sovelluksessa voi siirtää mitä tahansa aikaa muuhun ajakohtaan painamalla vuoroa, joka avaa vuoron tiedot
+   ja vuoron siirtämisvalikot.
 
-Kirjautumista ei ole, koska demon tiedot ovat kuviteltuja. Demo on jaettu: kaikki kokeilijat näkevät samat tiedot.
-Tiedot nollautuvat joka yö, ja voit aloittaa alusta **Nollaa demo** -painikkeella. Demo toimii myös puhelimella:
+Demo on jaettu ja kaikki yhtäaikaiset käyttäjät näkevät samat tiedot. Tiedot nollautuvat joka yö ja demon voi aloittaa
+alusta **Nollaa
+demo** -painikkeella. Demo toimii myös puhelimella:
 
 <p>
   <img src="docs/images/phone-substitutes.png" width="300" alt="Avoin käynti puhelimella: tuuraajat järjestyksessä perusteluineen.">
@@ -30,64 +37,32 @@ Tiedot nollautuvat joka yö, ja voit aloittaa alusta **Nollaa demo** -painikkeel
   <img src="docs/images/phone-message.png" width="300" alt="Tuuraajan valinnan jälkeen asiakkaalle luonnosteltu viesti ja Kopioi viesti -painike.">
 </p>
 
-## Ongelma
-
-Säännöllisen kotisiivouksen lupaus on vakiosiivooja: sama siivooja joka kerta. Kun siivooja ilmoittaa aamulla
-sairastuneensa, työnjohtajalla on vähän aikaa järjestää hänen päivänsä käynnit, ja pidempi poissaolo koskee useaa
-päivää. Jokaiselle käynnille tarvitaan tuuraaja, jolla on aikaa, joka ehtii paikalle edellisestä kohteesta, jolle
-kohde sopii (esimerkiksi koira ja työrajoitus) ja jonka työpäivä ei veny liian pitkäksi, ja mieluiten joku, joka on
-käynyt asiakkaalla ennenkin. Jos ketään ei löydy, käynti siirretään toiseen aikaan tai viimeisenä keinona perutaan.
-Lopuksi jokaiselle asiakkaalle pitää kertoa muutoksesta.
-
-ShiftCover tekee tästä ohjatun työnkulun, joka toimii myös puhelimella, koska sairastumisilmoitus tulee usein ennen
-kuin työnjohtaja on koneen ääressä. Demon tavallinen työnkulku on käynnin siirto toiseen aikaan asiakkaan pyynnöstä,
-ja poikkeustilanne on siivoojan poissaolo. Siirto on molemmissa sama toiminto samoine sääntöineen.
-
 ## Tärkeimmät valinnat
 
-Kirjasin näistä valinnoista perustelut ja hylätyt vaihtoehdot ADR:iin (englanniksi):
+Valitsin itselleni tutuimmat teknologiat demon toteuttamiseen ja pyrin pitämään toiminnallisuuden rajattuna, mutta
+myös toteuttaen hyviä käytänteitä kuten ProblemDetails, validointi, logitus, monitasoinen eheyden varmistaminen, jossa
+tietokanta viimeinen suojaus ja tietosuojan ottaminen huomioon koko toteutuksessa.
 
-- [Spring Data JDBC ja SQL-kyselyt JPA:n sijaan](docs/adr/0001-spring-data-jdbc-instead-of-jpa.md): aggregaatit
-  tallennetaan Spring Data JDBC:llä, ja näkymät luetaan suoraan SQL:llä. Ei laiskaa latausta eikä piilotettuja
-  kyselyjä.
-- [Tietokannan turvaverkot](docs/adr/0002-database-safety-nets.md): Postgresin poissulkemisrajoitteet (exclusion
-  constraints) estävät päällekkäiset käynnit ja poissaolot myös silloin, kun kaksi työnjohtajaa toimii yhtä aikaa.
-  Optimistinen lukitus estää muutoksen vanhentuneelta näytöltä, ja muutos ja sen muutoslokimerkintä tallennetaan
-  samassa transaktiossa.
-- [Tuuraajien järjestys yhteisten sääntöjen päällä](docs/adr/0003-substitute-ranking-on-shared-rules.md): ehdotukset,
-  vapaat ajat, tallennuksen tarkistus ja demodatan luonti käyttävät samaa sääntökoodia, joten ehdotettua tuuraajaa ei
-  koskaan hylätä säännön takia. Matka-aika on yksinkertainen ja testattava arvio.
-- [Yksi jaettu demo, joka luodaan suhteessa tähän päivään](docs/adr/0004-shared-demo-relative-to-today.md): demo
-  toimii minä päivänä ja mihin aikaan tahansa. Tiedot luodaan uudelleen joka yö, ja "mennyt" tarkoittaa mennyttä
-  päivää, ei kellonaikaa.
-- [Asiakasviesti luonnoksena](docs/adr/0005-drafted-customer-messages.md): järjestelmä kirjoittaa viestin, ja
-  työnjohtaja lähettää sen. ADR kertoo myös, miten lähetys lisättäisiin luotettavasti.
-- Ilman ADR:ää: yksi Docker-image, jossa Spring Boot tarjoaa myös käyttöliittymän, joten CORSia ei tarvita. Vite
-  Next.js:n sijaan, koska kyse on sisäisestä työkalusta, jonka taustalla on Spring-rajapinta: hakukoneoptimointia ja
-  palvelinrenderöintiä ei tarvita.
-
-Kaikki päätökset perusteluineen ovat suunnitelmissa: [docs/plans/](docs/plans/) (englanniksi).
+Muutamia tarkempia teknisiin toteutuksiin liittyviä valintoja voi lukea: [docs/plans/](docs/plans/) (englanniksi).
 
 ## Testaus
 
-GitHub Actions ajaa backendin ja frontendin testit jokaisessa pushissa, ja `main`-haaran image julkaistaan vasta, kun
-molemmat menevät läpi.
+GitHub Actions ajaa backendin ja frontendin testit jokaisessa pushissa, ja `main`-haarassa image julkaistaan vasta, kun
+testit menevät läpi.
 
-- **Säännöt ilman Springiä:** aikataulusäännöt, tuuraajien järjestys, vapaiden aikojen haku, matka-aika ja
-  asiakasviestit ovat puhtaita funktioita, joten yksikkötestit tarkistavat rajat minuutin tarkkuudella. Aika tulee
+- **Säännöt:** aikataulusäännöt, tuuraajien järjestys, vapaiden aikojen haku, matka-aika ja
+  asiakasviestit ovat puhtaita funktioita ja yksikkötestit tarkistavat rajat minuutin tarkkuudella. Aika tulee
   injektoidusta `Clock`ista: testit siirtävät kelloa eivätkä koskaan odota.
 - **Demodata:** kun jokainen siivooja on vuorollaan poissa, 75–90 %:lle hänen käynneistään löytyy tuuraaja ja
   vähintään 30 %:lle kaksi tai useampi. Generaattorin tiedot läpäisevät tietokannan rajoitteet ja aikataulusäännöt
-  viikon jokaisena päivänä, ja `DemoScenarioTests` käy Ainon esimerkin läpi API:n kautta tiistaina klo 16 ja
-  lauantaina.
-- **Tietokanta:** repository- ja kyselytestit ajetaan oikeaa PostgreSQL 18:aa vasten (Testcontainers), myös
-  rajoitteet: päällekkäinen käynti hylätään, peräkkäinen sallitaan.
-- **API:** integraatiotestit kulkevat HTTP:n kautta: 409- ja 422-vastaukset, muutos ja sen muutoslokimerkintä samassa
-  transaktiossa, ja tietokannan turvaverkko yksinään, kun säännöt on korvattu kaiken sallivalla tyngällä.
+  viikon jokaisena päivänä. `DemoScenarioTests` käy Ainon esimerkin läpi API:n kautta.
+- **Tietokanta:** repository- ja kyselytestit ajetaan oikeaa PostgreSQL 18:aa vasten (Testcontainers).
+- **API:** integraatiotestit kulkevat HTTP:n kautta: 409- ja 422-vastaukset. Muutos ja sen muutoslokimerkintä samassa
+  transaktiossa. Tietokannan turvaverkko testataan erikseen.
 - **Virheenkäsittely:** jokainen virhe on ProblemDetail, eikä vastaukseen päädy luokkien nimiä, SQL:ää tai syötettyä
   arvoa. 500-virheen virhetunnus on sama kuin lokirivin pyyntötunniste.
 - **Frontend (Vitest):** API-vastausten ja virheiden jäsentäminen, URL-tila (Takaisin-painike sulkee dialogin),
-  vihjeen tekstit, lomakkeiden validointi ja ESLint-sääntö, joka kieltää `dangerouslySetInnerHTML`:n.
+  vihjeen tekstit, lomakkeiden validointi ja ESLint-sääntö, joka kieltää `dangerouslySetInnerHTML`.
 - **E2E (Playwright):** molemmat työnkulut sekä työpöydän leveydellä että 375 px:n puhelimella.
 
 ```sh
@@ -109,27 +84,21 @@ E2E-testit nollaavat demon jokaisen testin alussa, joten niitä ei koskaan ajeta
 
 - Virhetyyppien ohjesivut: jokaisen virhevastauksen `type` osoittaa sivulle
   `https://shift-cover.pinkkila.com/problems/{slug}`, mutta sivuja ei vielä ole, joten osoite palauttaa 404:n.
-- Tuotannon lokit rakenteisena JSONina. Nyt ne ovat tekstiä, ja jokaisella rivillä on pyynnön tunniste.
-- Testi, joka varmistaa, ettei asiakkaan nimi päädy lokiin.
-- Testi, jossa kaksi pyyntöä varaa saman siivoojan oikeasti samaan aikaan. Tietokannan turvaverkon testaa jo
-  deterministinen testi (ks. ADR 0002).
+- Tuotannon lokit rakenteisena JSONina. Nyt ne ovat tekstiä ja jokaisella rivillä on pyynnön tunniste.
 - E2E-testit CI:ssä Docker Composea vasten. Nyt ne ajetaan paikallisesti.
 
 **Rajattu tietoisesti pois:**
 
-- kirjautuminen ja roolit, pyyntöjen rajoittaminen (rate limiting) ja palkanlaskenta;
-- viestien todellinen lähetys asiakkaille (ks. ADR 0005);
-- sopimusten ja toistosääntöjen muokkaus, myös vakiosiivoojan vaihto, jolla yli 14 päivän poissaolo hoidettaisiin;
-- käyntien luonti käsin (jokainen käynti tulee sopimuksesta) ja ilmoitetun poissaolon peruminen tai lyhentäminen;
-- työparit, avainten noutaminen ja kartta- tai reitityspalvelu.
-
-**Seuraavaksi** tekisin viestien lähetyksen outboxin kautta (ADR 0005), käyntien luonnin sopimuksista ajastetulla
-työllä, säännön, joka estää jo alkaneiden käyntien muuttamisen, ja kirjautumisen, jotta muutosloki kertoo, kuka
-muutoksen teki.
+- kirjautuminen
+- viestien todellinen lähetys asiakkaille (ks. ADR 0005)
+- käyntien luonti käsin
+- ilmoitetun poissaolon peruminen tai lyhentäminen
+- työparit
+- kartta- tai reitityspalvelu.
 
 ## Käynnistysohje
 
-**Demo omalla koneella** tarvitsee vain Dockerin ja Docker Composen:
+**Demo omalla koneella** Dockerin ja Docker Composen tulee olla asennettuna:
 
 ```sh
 git clone https://github.com/pinkkila/shift-cover.git
@@ -137,13 +106,14 @@ cd shift-cover
 docker compose up
 ```
 
-Avaa http://localhost:8080. Ensimmäinen käynnistys rakentaa imagen, mikä kestää muutaman minuutin. Pysäytä
-komennolla `docker compose down`.
+Avaa http://localhost:8080.
+
+Pysäytä komennolla `docker compose down`.
 
 **Kehitykseen** tarvitaan:
 
-- JDK 25. Gradle etsii sen tavallisista asennuspaikoista, mutta ei lataa sitä itse.
-- Docker käynnissä: kehityksen Postgres ja testien Testcontainers käyttävät sitä.
+- JDK 25.
+- Docker tulee olla päällä, koska kehityksen Postgres ja testien Testcontainers tarvitsevat sen.
 - Node 26 ja pnpm Corepackin kautta. Node 25:stä alkaen Corepack ei tule Noden mukana, joten se asennetaan
   erikseen; Corepack ottaa pnpm:n version `package.json`:n `packageManager`-kentästä ja kysyy ensimmäisellä kerralla
   luvan ladata sen:
@@ -222,69 +192,44 @@ ja kuvat [`docs/`][docs].
 
 ## Virheenkäsittely, lokitus ja validointi
 
-- **Jokainen virhe on ProblemDetail** (RFC 9457): `type`, `title`, `status` ja `detail` sekä `code`, jonka mukaan
-  käyttöliittymä valitsee suomenkielisen viestin, ja `errorId`. Kaikki tulevat yhdestä luettelosta (`ProblemType`),
+- **Jokainen virhe on ProblemDetail** (RFC 9457): `type`, `title`, `status` ja `detail` sekä `code` ja `errorId`. Kaikki
+  tulevat yhdestä luettelosta (`ProblemType`),
   joten ne vastaavat aina toisiaan. Validointivirheessä on `errors[]` kenttäkohtaisine viesteineen ja
   sääntörikkeessä (422) `violations[]` samoilla koodeilla kuin tuuraajaehdotusten esteissä.
-- **Mitään ei vuoda:** `detail` on aina oma tekstimme. Vastaukseen ei päädy poikkeuksen viestiä, luokkien nimiä,
-  SQL:ää, rajoitteiden nimiä eikä syötettyä arvoa, ja 500-virheessä on vain "Odottamaton virhe. Virhetunnus: …".
-  Ohjaimet palauttavat vain DTO-luokkia, eivät koskaan aggregaatteja.
+- **Tietoturvan huomioiminen:** `detail` on aina ennalta määritettyä tekstiä. Vastaukseen ei päädy poikkeuksen viestiä,
+  luokkien nimiä,
+  SQL:ää, rajoitteiden nimiä eikä syötettyä arvoa. 500-virheessä on "Odottamaton virhe. Virhetunnus: …".
+  Controller-metodit palauttavat vain DTO-luokkia, eivät koskaan aggregaatteja.
 - **Pyyntötunniste yhdistää virheen lokiin:** jokainen pyyntö saa tunnisteen (saapuva `X-Request-Id` kelpaa, jos se on
-  muodoltaan turvallinen), ja se on pyynnön jokaisella lokirivillä. Sama tunniste on virheen `errorId`, jonka
+  muodoltaan turvallinen) ja se on pyynnön jokaisella lokirivillä. Sama tunniste on virheen `errorId`, jonka
   käyttöliittymä näyttää 500-virheessä ("Virhetunnus: …").
-- **Lokit:** liiketapahtumat INFO-tasolla pelkin tunnistein (`absence.reported absenceId=12 cleanerId=3 days=1
-  affectedVisits=4`), odotetut asiakasvirheet DEBUG-tasolla, tietokannan kiinni ottama kilpatilanne WARN-tasolla ja
-  500-virheet ERROR-tasolla pinojälkineen.
-- **Validointi kolmessa kerroksessa:** (1) pyynnöt Bean Validationilla suomenkielisin viestein, ja tuntematon kenttä
-  on virhe; (2) liiketoimintasäännöt palvelussa injektoidulla kellolla; (3) tietokannan `NOT NULL`-, viite-, `CHECK`-
-  ja poissulkemisrajoitteet viimeisenä puolustuslinjana.
+- **Lokit:** INFO-tasolla pelkin tunnistein (`absence.reported absenceId=12 cleanerId=3 days=1
+  affectedVisits=4`), odotetut asiakasvirheet DEBUG-tasolla, tietokannan kiinniottama kilpatilanne WARN-tasolla ja
+  500-virheet ERROR-tasolla.
+- **Validointi kolmessa kerroksessa:** (1) pyynnöt Bean Validationilla suomenkielisin viestein. (2) bisneslogiikan
+  sääntöjen noudattamisen tarkistus (3) tietokannan `NOT NULL`-, viite-, `CHECK`- ja poissulkemisrajoitteet viimeisenä
+  puolustuslinjana.
 - **Frontendin validointi on käytettävyyttä, ei tietoturvaa:** Zod-skeemat toistavat palvelimen säännöt nopeaa
   palautetta varten, mutta palvelin tarkistaa kaiken uudelleen. Myös API-vastaukset jäsennetään Zodilla, joten
   odottamaton muoto näkyy virheilmoituksena eikä kaada näkymää. React näyttää tekstin aina tekstinä,
-  `dangerouslySetInnerHTML` on kielletty ESLint-säännöllä, ja tuotannossa CSP sallii skriptit vain omalta
-  palvelimelta.
+  `dangerouslySetInnerHTML` on kielletty ESLint-säännöllä.
 
-## Tietosuoja
+## Oletukset ja niiden vaikutus siihen miten demo on tehty
 
-Demossa on vain kuviteltuja tietoja, mutta tein sen niin kuin oikean järjestelmän, joka käsittelee työntekijöiden ja
-asiakkaiden tietoja:
-
-- **Ei diagnooseja.** Jo tieto siitä, että työntekijä on sairauslomalla, on terveystieto, ja laki yksityisyyden
-  suojasta työelämässä sallii työnantajan käsitellä terveystietoja vain tiettyihin tarkoituksiin, kuten sairausajan
-  palkan maksamiseen. Siksi järjestelmä tallentaa vain poissaolon tyypin eikä koskaan vapaata tekstiä: vapaaseen
-  kenttään kirjoitettaisiin pian "flunssa" tai "selkä kipeä". Lomakkeessa lukee: "Syytä ei kysytä, eikä tyyppiä
-  näytetä päivänäkymässä."
-- **"Poissa" kaikille tyypeille,** myös lomalle. Jos loma näkyisi lomana, muut poissaolot paljastuisivat
-  terveyteen liittyviksi. Muutoslokikaan ei kerro tyyppiä.
-- **Tilapäinen hoitovapaa** eikä "lapsen sairaus": termi nimeää vapaan, ei lapsen sairautta.
-- **Työrajoitukset allergioiden sijaan:** järjestelmä tietää "Ei koirakohteita", ei syytä.
-- **Asiakasviesti ei kerro syytä:** vakiosiivooja "on estynyt", ja viesteissä on vain etunimet.
-- **Tietojen minimointi:** avaimista tallennetaan vain käsittelytapa, ei koskaan koodeja. Henkilötunnuksia ja
-  sähköpostiosoitteita ei ole, asiakkaan huomautuksilla on pituusraja, eikä luonnosteltuja viestejä tallenneta.
-  Asiakkaan puhelinnumero on vain muutoksen vastauksessa viestidialogia varten, ei päivänäkymässä, ja numerot ovat
-  selvästi keksittyjä.
-- **Lokeissa on tunnisteita, ei henkilötietoja:** ei nimiä, osoitteita, puhelinnumeroita, viestejä, pyyntöjen
-  sisältöä eikä poissaolon tyyppiä.
-
-## Oletukset
-
-En tunne työnjohdon todellista prosessia, joten tein nämä oletukset:
-
-- "Mennyt" tarkoittaa mennyttä päivää, ei kellonaikaa, jotta demo toimii mihin aikaan tahansa. Oikea järjestelmä
-  estäisi myös jo alkaneiden käyntien muuttamisen.
-- Siivoojat hakevat tarvitsemansa avaimet työpäivän alussa, joten avainten noutoa ei mallinneta. Järjestelmä näyttää
-  vain, missä avain on.
-- Käynnillä on yksi siivooja; työpareja ei mallinneta.
-- Poissaolo kestää enintään 14 päivää. Pidempi poissaolo vaihtaisi sopimuksen vakiosiivoojan, mikä on rajattu pois.
-- Työpäivät ovat maanantaista perjantaihin, ja työajat ovat kello 8:n ja 17:n välillä. Ne sovitaan
-  siivoojakohtaisesti: kokoaikaisilla 8–17, osa-aikaisilla 8–14 ja 11–17.
-- Siivoojalla on noin kaksi käyntiä päivässä: vakioasiakkaita noin 1,5, ja kertasiivoukset, joita ei mallinneta,
-  täyttävät loput. Kokoaikaisella on yksi ja osa-aikaisella kaksi arkipäivää ilman vakioasiakkaita, ja tämä vapaa
-  kalenteriaika on tilaa tuuraukselle.
-- Kahden käynnin välissä on aina matka-aika ja sen jälkeen puolen tunnin tauko, joka ei ole työaikaa.
-- Matka-aika arvioidaan linnuntiestä: etäisyys kertaa 1,3 teiden vuoksi, nopeus 25 km/h ja 10 minuuttia pysäköintiin.
-- Päivän enimmäistyöaikaan lasketaan käyntien väliset matkat mutta ei matkaa kotoa ensimmäiselle käynnille.
 - Vakiokäynnit ovat viikoittain tai joka toinen viikko. Kuukausittaisia käyntejä ja kertasiivouksia ei mallinneta.
+- Työpäivät ovat maanantaista perjantaihin. Työajat ovat kello 8:n ja 17:n välillä ja ne ovat työntekijäkohtaisia:
+  kokoaikaisilla 8–17, osa-aikaisilla 8–14 ja 11–17.
+- Käynnillä on yksi siivooja ja työpareja ei mallinneta.
+- Työntekijät hakevat tarvitsemansa avaimet työpäivän alussa, joten avainten noutoa ei mallinneta. Järjestelmä näyttää
+  vain, missä avain on.
+- Työntekijällä on noin kaksi käyntiä päivässä (pois lukien Aino demon alussa).
+- Kahden käynnin välissä on aina matka-aika ja sen jälkeen puolen tunnin tauko, joka ei ole työaikaa.
+- Päivän enimmäistyöaikaan lasketaan käyntien väliset matkat, mutta ei matkaa kotoa ensimmäiselle käynnille.
+- Matka-aika arvioidaan linnuntiestä: etäisyys kertaa 1,3 huomioiden tiet ja liikenne, nopeus 25 km/h ja 10 minuuttia
+  pysäköintiin.
+- Poissaolo kestää enintään 14 päivää.
+- Demossa esiintyvä "Mennyt" tarkoittaa mennyttä päivää, ei kellonaikaa, jotta demo toimii mihin aikaan tahansa. Oikea
+  järjestelmä
+  käyttäisi tietysti oikeaa aikaa.
 - Demossa on käyntejä kuudesta viikosta taaksepäin neljään viikkoon eteenpäin, joten kauempana olevat päivät ovat
   tyhjiä.
-- Yksi jaettu demo kokeilijakohtaisten hiekkalaatikoiden sijaan.
